@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-13
+
+### Fixed
+- **TrueHRV Cloud uploads no longer wait for the next summary screen.** A reading whose upload failed (phone away, no signal, a server error) stayed queued until you finished another measurement, so its beat data could arrive days late, or never if two newer readings pushed it out of the two-reading queue. The watch now retries every 30 seconds, up to three times, while the app is open, and sends anything still queued whenever the Home screen opens. Watches without the cloud client (fēnix 6/6S, FR245, Enduro) are unaffected.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added

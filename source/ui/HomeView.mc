@@ -8,6 +8,12 @@ class HomeView extends WatchUi.View {
         View.initialize();
     }
 
+    // A reading whose upload failed (phone away, no signal) stays queued;
+    // opening the home screen is the cheap moment to try again.
+    public function onShow() as Void {
+        Cloud.go(Cloud.OP_FLUSH, null, null);
+    }
+
     public function onUpdate(dc as Graphics.Dc) as Void {
         Theme.enableAA(dc);
 

@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.1.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.1.1 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -151,9 +151,9 @@ describe compatibility.
 
 ---
 
-## What's New in v1.1.0
+## What's New in v1.1.1
 
-Added: optional "Watch check-in" toggle so you can skip the on-watch sliders after measuring and jump straight to Summary + Cloud sync for the 10-second web check-in.
+Fixed: TrueHRV Cloud uploads that failed (phone away, no signal) are now retried in the background and when you open the Home screen, so your beat data no longer waits for the next measurement.
 
 ## Keywords / tags
 
