@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.1.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.1.1 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -154,9 +154,9 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.1.0
+## Novedades de la v1.1.1
 
-Añadido: ajuste opcional "Check-in en reloj" para omitir el cuestionario en el reloj tras medir y pasar directo al Resumen + sincronización Cloud para completar el check-in en la web.
+Corregido: las subidas a TrueHRV Cloud que fallaban (móvil lejos, sin cobertura) ahora se reintentan en segundo plano y al abrir la pantalla de inicio, así que tus latidos ya no esperan a la siguiente medición.
 
 ## Palabras clave
 

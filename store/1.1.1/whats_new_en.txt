@@ -1,0 +1,3 @@
+What's new in 1.1.1
+
+Fixed: TrueHRV Cloud uploads that failed (phone away, no signal) are now retried in the background and when you open the Home screen, so your beat data no longer waits for the next measurement.

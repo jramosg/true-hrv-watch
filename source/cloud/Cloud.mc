@@ -4,6 +4,7 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.StringUtil;
 import Toybox.System;
+import Toybox.Timer;
 import Toybox.WatchUi;
 
 // TrueHRV Cloud client (optional, off until the user sets a server URL and
@@ -333,17 +334,30 @@ module Cloud {
 
 (:cloud)
 class CloudSync {
-    private var _inFlight as Boolean = false;
+    const RETRY_MS = 30000;
+    const MAX_RETRIES = 3;
 
+    private var _inFlight as Boolean = false;
+    private var _retries as Number = 0;
+    private var _timer as Timer.Timer? = null;
+
+    // Entry point for the screens. The retry timer calls `send` instead, so
+    // its attempts count against MAX_RETRIES and a fresh request starts over.
     public function flush() as Void {
+        _retries = 0;
+        send();
+    }
+
+    private function send() as Void {
         if (_inFlight || !Cloud.isLinked()) {
-            return;
-        }
-        if (!System.getDeviceSettings().phoneConnected) {
             return;
         }
         var box = Cloud.readOutbox();
         if (box.size() == 0) {
+            return;
+        }
+        if (!System.getDeviceSettings().phoneConnected) {
+            scheduleRetry();
             return;
         }
         var options = {
@@ -361,7 +375,25 @@ class CloudSync {
             );
         } catch (ex) {
             _inFlight = false;
+            scheduleRetry();
         }
+    }
+
+    // A failed attempt (no phone, no signal, a 5xx) used to wait for the next
+    // summary screen. Try again while the app is open, a few times.
+    private function scheduleRetry() as Void {
+        if (_timer != null || _retries >= MAX_RETRIES) {
+            return;
+        }
+        _retries += 1;
+        var t = new Timer.Timer();
+        _timer = t;
+        t.start(method(:onRetry), RETRY_MS, false);
+    }
+
+    public function onRetry() as Void {
+        _timer = null;
+        send();
     }
 
     public function onUploadResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
@@ -373,6 +405,8 @@ class CloudSync {
             flush();
         } else if (responseCode == 401) {
             Cloud.clearToken();
+        } else {
+            scheduleRetry();
         }
     }
 }
