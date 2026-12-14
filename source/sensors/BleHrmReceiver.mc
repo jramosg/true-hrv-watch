@@ -16,7 +16,6 @@ const BLE_ENABLE = 3;     // connected, turning HR notifications on
 const BLE_STREAM = 4;     // notifications on
 const BLE_RECONNECT = 5;  // link dropped, the system is reconnecting
 
-
 // True if raw advertising data lists the Heart Rate service: 16-bit UUID lists
 // (AD types 0x02, 0x03), 16-bit service data (0x16) or 128-bit UUID lists
 // (0x06, 0x07) holding 0x180D on the Bluetooth base UUID. AD structures are
