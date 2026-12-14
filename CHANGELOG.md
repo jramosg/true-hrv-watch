@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Bluetooth straps no longer leave the app on "Searching Strap" for good.** Several failures in the BLE connection returned without trying again and left the radio idle: the watch refusing to pair (most often because the strap was still paired from a dropped link), a connection that never completed, a missing heart rate service, a failed request to turn on heart rate notifications, a scan that did not start, and a failed profile registration. Each step now has a time limit and a way back to scanning. A dropped strap gets 8 seconds to reconnect by itself, and one that stays connected but goes silent for 10 seconds is dropped and searched again.
+- **While a Bluetooth sensor connects, the search screen says so** ("Connecting" and the sensor name). Before, a sensor that connected and dropped left no trace.
+- **Sensors that leave the heart rate service out of the packet with their name are found.** A device that sends the service only in its raw advertising data, or whose name is that of a heart rate sensor (Rhythm, TICKR, HRM, Polar H…), is tried after 4 seconds without one that advertises the service. A device tried by name is dropped, and skipped for the rest of the measurement, if it has no heart rate service.
+
 ## [1.1.1] - 2026-12-13
 
 ### Fixed
