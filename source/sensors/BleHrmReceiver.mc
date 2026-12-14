@@ -164,9 +164,6 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private var _noRrPackets as Number = 0;
     private var _emittedNoRrError as Boolean = false;
     // For the test build's status line.
-    private var _seen as Number = 0;
-    private var _seenHr as Number = 0;
-    private var _drops as Number = 0;
     private var _err as Number = BLE_E_NONE;
 
     public function initialize(listener as SensorManager) {
@@ -207,9 +204,6 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _profileThrew = false;
         _noRrPackets = 0;
         _emittedNoRrError = false;
-        _seen = 0;
-        _seenHr = 0;
-        _drops = 0;
         _err = BLE_E_NONE;
         _running = true;
         // Pairings left by an earlier receiver in this run would make
@@ -256,12 +250,6 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         return _err;
     }
 
-    (:bletest)
-    public function getDiag() as String {
-        return "P" + _phase + " adv" + _seen + " hr" + _seenHr + " drop" + _drops
-            + " e" + _err + ((_profile == 2) ? "" : (" reg" + _profile));
-    }
-
     // Once a second while a measurement runs.
     public function tick() as Void {
         if (!_running) {
@@ -302,7 +290,6 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _quietT += 1;
             if (_quietT >= QUIET_S) {
                 _err = BLE_E_DROP;
-                _drops += 1;
                 dropDevice();
                 _listener.onBleDisconnected();
                 beginScan();
@@ -470,12 +457,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
 
         var res = scanResults.next() as BluetoothLowEnergy.ScanResult?;
         while (res != null) {
-            _seen += 1;
             var devName = res.getDeviceName();
             var isPreferred = hasPreferred && devName != null && devName.equals(_preferredName);
             var rssi = res.getRssi();
             if (advertisesHeartRate(res)) {
-                _seenHr += 1;
                 if (isPreferred) {
                     hrBest = res;
                     hrRssi = 999;
@@ -574,7 +559,6 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 // The device stays paired: the system reconnects it by itself,
                 // and tick() gives up after RECONNECT_S.
                 _gattBusy = GATT_NONE;
-                _drops += 1;
                 setPhase(BLE_RECONNECT);
                 _listener.onBleDisconnected();
             } else if (_phase == BLE_ENABLE) {
@@ -582,7 +566,6 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 // told it connected. Wait for the reconnection a few times,
                 // then give the device up.
                 _gattBusy = GATT_NONE;
-                _drops += 1;
                 _enableDrops += 1;
                 if (_enableDrops >= ENABLE_DROPS_MAX) {
                     _err = BLE_E_DROP;

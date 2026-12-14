@@ -26,14 +26,12 @@ base.resourcePath = resources
 # keep 0 bytes (fr245 stub, and the fenix7pro client while unlinked), and it
 # fails when a hook leaks. It sees memory that stays allocated, not a transient
 # peak, and not how much heap the real app has free.
-# `bletest` is the BLE status line of the test build (bletest.jungle); every
-# Store build leaves it out and keeps the `nobletest` stand-ins.
-base.excludeAnnotations = nocloud;solar;bletest
-enduro.excludeAnnotations = cloud;cloudtest;bigtest;solar;bletest
-fenix6.excludeAnnotations = cloud;cloudtest;bigtest;solar;bletest
-fenix6s.excludeAnnotations = cloud;cloudtest;bigtest;solar;bletest
-fr245.excludeAnnotations = cloud;cloudtest;bigtest;solar;bletest
-instinct3solar45mm.excludeAnnotations = cloud;cloudtest;bigtest;nosolar;bletest
+base.excludeAnnotations = nocloud;solar
+enduro.excludeAnnotations = cloud;cloudtest;bigtest;solar
+fenix6.excludeAnnotations = cloud;cloudtest;bigtest;solar
+fenix6s.excludeAnnotations = cloud;cloudtest;bigtest;solar
+fr245.excludeAnnotations = cloud;cloudtest;bigtest;solar
+instinct3solar45mm.excludeAnnotations = cloud;cloudtest;bigtest;nosolar
 
 # The compact layout of the Instinct 3 Solar (Theme.slot, drawFitted, ...) is
 # annotated `solar`; every other watch excludes it and gets the `nosolar`

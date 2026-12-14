@@ -142,12 +142,6 @@ class SensorManager {
         return (b != null) ? b.getDeviceLabel() : "";
     }
 
-    (:bletest)
-    public function getBleDiag() as String {
-        var b = _ble;
-        return (b != null) ? b.getDiag() : "BLE off";
-    }
-
     // --- Callbacks from AntHrmReceiver ---
 
     public function onAntConnected(label as String, deviceId as Number) as Void {
