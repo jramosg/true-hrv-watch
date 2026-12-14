@@ -339,14 +339,23 @@ El comentario siempre empieza con la marca `TrueHRV` seguida de las
 etiquetas y, en el test ortostático, un resumen supino / de pie / FC máxima /
 ΔFC.
 
+**Evitar que Garmin sobrescriba FC en reposo y HRV:** si además tienes
+activada la descarga de bienestar de Garmin Connect en Intervals.icu, entra en
+**Settings → Connections → Garmin Connect → Wellness** (icono del lápiz) y
+desmarca **Resting HR** y **HRV (rMSSD)**. Si no, el resumen diario de Garmin
+puede pisar más tarde durante el día la FC en reposo de tu medición matutina,
+mezclando dos fuentes distintas en la gráfica `HRV:HR` de Intervals.icu y al
+restaurar historial en el reloj.
+
 **Restaurar historial desde Intervals.icu:** si cambias de reloj o reinstalas
 la app, abre el menú de TrueHRV en el reloj y pulsa **Restaurar desde
 Intervals**. El reloj descarga los últimos 75 días en bloques de 15 días (o
 día a día automáticamente en relojes que no pueden leer listas JSON, en cuyo
 caso puede tardar unos minutos) e importa **únicamente los días cuyo comentario
 lleva la marca `TrueHRV`** (con `hrv > 0`), sin sobrescribir ningún día que ya
-esté guardado en el reloj. Así nunca se mezclan los valores de HRV nocturna de
-Garmin con tu línea base matutina de TrueHRV.
+esté guardado en el reloj. Así no se mezclan los valores de HRV nocturna de
+Garmin con tu línea base matutina de TrueHRV, siempre que hayas desmarcado
+**Resting HR** y **HRV (rMSSD)** en la conexión de Garmin (ver arriba).
 
 La clave API es privada. No la compartas ni la publiques.
 
@@ -461,12 +470,17 @@ create an API key. In the TrueHRV settings (Garmin Connect) enable Sync to
 Intervals.icu, paste the key and keep Athlete ID at 0 (or enter yours). Your
 phone must be connected to the watch. Unsynced days are sent in batch from
 the "Sync Intervals.icu" menu item. Every upload writes a `TrueHRV` marker at
-the start of the wellness `comments` field. After a reinstall or on a new
-watch, use **Restore from Intervals** in the watch menu to fetch the last 75
-days (in 15-day chunks, or automatically day-by-day on watches that cannot read
-lists, where restore may take a few minutes): only days marked with `TrueHRV`
-are restored, so Garmin's overnight HRV is never imported into your morning
-baseline and existing local days are never overwritten.
+the start of the wellness `comments` field. If Intervals.icu also downloads
+wellness from Garmin Connect, uncheck **Resting HR** and **HRV (rMSSD)** under
+*Settings → Connections → Garmin Connect → Wellness*; otherwise Garmin's daily
+summary can overwrite TrueHRV's same-session resting HR later in the day,
+skewing Intervals.icu's `HRV:HR` chart and watch restore. After a reinstall or
+on a new watch, use **Restore from Intervals** in the watch menu to fetch the
+last 75 days (in 15-day chunks, or automatically day-by-day on watches that
+cannot read lists, where restore may take a few minutes): only days marked with
+`TrueHRV` are restored, so existing local days are never overwritten and
+Garmin's overnight values stay out of your morning baseline as long as
+**Resting HR** and **HRV (rMSSD)** are unchecked on the Garmin connection above.
 
 **History and deleting readings:** the History screen (`UP` from Home, or
 `DOWN` from Trends) highlights the selected reading. `START` or a tap on the
