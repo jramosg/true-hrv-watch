@@ -709,7 +709,7 @@ De este modo, $z = 0 \mapsto 5.0$, los límites SWC ($z = \pm 0.5$) corresponden
 
 Los siguientes cuatro indicadores se calculan únicamente para enriquecer la interpretación en `SummaryView` y **no** modifican `adviceCode`, `reasonCode` ni los umbrales de `BaselineEngine`:
 
-1. **Posición respecto al rango normal (`rangePos`):** cuando `daysCollected >= 4`, vale `-1` si $\mathrm{todayLn} < \mathrm{swcLow}$, `+1` si $\mathrm{todayLn} > \mathrm{swcHigh}$ y `0` si está dentro; mientras `daysCollected < 4`, se fija en `0` `[BaselineEngine.mc:151-166]`. Se muestra bajo el título de consejo en la página 1 de `SummaryView` solo cuando `daysCollected >= 4` `[SummaryView.mc:92,107-112]`.
+1. **Posición respecto al rango normal (`rangePos`):** cuando `daysCollected >= 4`, vale `-1` si $\mathrm{todayLn} < \mathrm{swcLow}$, `+1` si $\mathrm{todayLn} > \mathrm{swcHigh}$ y `0` si está dentro; mientras `daysCollected < 4`, se fija en `0` `[BaselineEngine.mc:151-166]`. Se muestra bajo el título de consejo en la página 1 de `SummaryView` solo cuando `daysCollected >= 4` `[SummaryView.mc:102,115-118]`.
 2. **Coeficiente de variación de 7 días de $\ln\mathrm{rMSSD}$ (`cv7`, `cv7Valid`):** requiere `count7 >= MIN_CV_SAMPLES` (`4`) y `baseline7d > 0.0f` `[BaselineEngine.mc:7,71-88]`. Usa los mismos $n_7$ registros elegibles de la ventana $W_7$ centrados en la media de 7 días $\mu_7 = \mathrm{baseline7d}$, con desviación estándar muestral ($n_7 - 1$):
 
 **Ec. (16)**
@@ -722,19 +722,19 @@ $$
 \mathrm{CV}_7 = \frac{s_7}{\mu_7} \times 100\%
 $$
 
-Se muestra en la página *Context* de `SummaryView` (o `n/a (<4)` si `!cv7Valid`) `[SummaryView.mc:213-216]`. El seguimiento del CV semanal de $\ln\mathrm{rMSSD}$ como índice de estabilidad autonómica es práctica reconocida en monitorización deportiva (ver `[Plews 2013]`, `[Nakamura 2015]` *(por verificar)*).
+Se muestra en la página *Context* de `SummaryView` (o `n/a (<4)` si `!cv7Valid`) `[SummaryView.mc:211-214]`. El seguimiento del CV semanal de $\ln\mathrm{rMSSD}$ como índice de estabilidad autonómica es práctica reconocida en monitorización deportiva (ver `[Plews 2013]`, `[Nakamura 2015]` *(por verificar)*).
 
-3. **Relación $\mathrm{rMSSD}/\overline{RR}$ (%):** calculada directamente en la página *Context* de `SummaryView` cuando `meanRr > 0.0f` `[SummaryView.mc:220-223]`:
+3. **Relación $\mathrm{rMSSD}/\overline{RR}$ (%):** calculada directamente en la página *Context* de `SummaryView` (y en las filas compactas del layout `:solar`) cuando `meanRr > 0.0f` `[SummaryView.mc:218-221,314-315]`:
 
 **Ec. (17)**
 
 $$
-\mathrm{rMSSD}/\overline{RR} = \frac{\mathrm{rMSSD}}{\overline{RR}} \times 100\%
+\mathrm{rMSSD}/\overline{RR} = \frac{\mathrm{rMSSD}}{\overline{RR}} \times 100\% = \frac{\mathrm{rMSSD} \times \mathrm{RHR}}{600}
 $$
 
-No se persiste en `DailyRecord`. Su motivación es contextualizar la variabilidad vagal frente a la longitud media del ciclo cardiaco (práctica explorada en literatura HRV para mitigar la dependencia matemática de rMSSD respecto a la FC; ver `[Plews 2013]` *(por verificar referencia específica sobre normalización rMSSD/RR)*).
+La segunda igualdad se cumple de forma exacta en lecturas directas porque $\mathrm{RHR} = 60000 / \overline{RR}$ `[HrvCalculator.mc:191]` (coincide con la métrica `HRV:HR` de Intervals.icu). En el test ortostático se calcula únicamente sobre la fase supina, nunca sobre la fase de pie `[HrvCalculator.mc:223-233]`. No se persiste como campo independiente en `DailyRecord` (aunque `rmssd` y `rhr` sí se almacenan; en registros restaurados desde Intervals.icu ambos llegan como enteros y `rhr` puede ser `0` si falta). Su motivación es aplicar una normalización lineal ($k = 1$) parcial frente a la dependencia matemática entre HRV y FC (Sacha, 2014, *Ann Noninvasive Electrocardiol*, 19(3):207–216, doi:10.1111/anec.12148); es una razón distinta del cociente logarítmico $\ln(\mathrm{rMSSD}):\overline{RR}$ empleado por Plews et al. (2013, *Sports Med*, 43:773–781) para monitorizar saturación parasimpática.
 
-4. **Referencia personal ortostática (`orthoDhrMean60d`, `orthoCount60d`):** durante el recorrido de `refWindow`, `BaselineEngine` promedia `dHr` sobre los registros elegibles con `ortho == true`; si `orthoCount60d >= MIN_ORTHO_REF_SAMPLES` (`5`), rellena `orthoDhrMean60d` `[BaselineEngine.mc:10,105-120]`. En la página ortostática de `SummaryView`, si se cumple el umbral, se muestra `round(orthoDeltaHr - orthoDhrMean60d)` como `+X vs your avg` `[SummaryView.mc:246,277-284]`. No sustituye los umbrales fijos de `25`/`28 bpm`.
+4. **Referencia personal ortostática (`orthoDhrMean60d`, `orthoCount60d`):** durante el recorrido de `refWindow`, `BaselineEngine` promedia `dHr` sobre los registros elegibles con `ortho == true`; si `orthoCount60d >= MIN_ORTHO_REF_SAMPLES` (`5`), rellena `orthoDhrMean60d` `[BaselineEngine.mc:10,105-120]`. En la página ortostática de `SummaryView`, si se cumple el umbral, se muestra `round(orthoDeltaHr - orthoDhrMean60d)` como `+X vs your avg` `[SummaryView.mc:244,274-281]`. No sustituye los umbrales fijos de `25`/`28 bpm`.
 
 ### 4.6 Test ortostático
 
@@ -762,7 +762,7 @@ $$
 \mathrm{peakStandHr} = \max(\mathrm{\_peakStandHr},\; \mathrm{standRes.maxHr})
 $$
 
-Además, se suman `totalBeats`, `validBeats`, `artifactCount` y `durationSec`, se recalcula `artifactPct = 100 * artifactCount / totalBeats` y se conserva `quality = max(supineRes.quality, standRes.quality)` `[HrvCalculator.mc:240-249]`. Obsérvese que `standLnRmssd` y `orthoRmssdRatio` se calculan en `HrvMeasurementResult` (`orthoRmssdRatio` se muestra en `SummaryView.mc:289-290`), pero no se almacenan en `DailyRecord` (que guarda `ortho`, `sRmssd`, `sHr`, `pHr` y `dHr`) `[HrvModels.mc:175-180]`.
+Además, se suman `totalBeats`, `validBeats`, `artifactCount` y `durationSec`, se recalcula `artifactPct = 100 * artifactCount / totalBeats` y se conserva `quality = max(supineRes.quality, standRes.quality)` `[HrvCalculator.mc:240-249]`. Obsérvese que `standLnRmssd` y `orthoRmssdRatio` se calculan en `HrvMeasurementResult` (`orthoRmssdRatio` se muestra en `SummaryView.mc:286-287`), pero no se almacenan en `DailyRecord` (que guarda `ortho`, `sRmssd`, `sHr`, `pHr` y `dHr`) `[HrvModels.mc:175-180]`.
 
 ---
 
@@ -1075,7 +1075,7 @@ Para mantener el rigor metodológico, se enumeran explícitamente las limitacion
 | Ventana de 7 días (`cutoff7`, hasta 7 registros, `MIN_7D_SAMPLES=3`) y ventana de 60 días (`refSource`, hasta 60 registros, suelos SD `0.08` y `1.5 bpm`, SWC `±0.5 SD`, `severeLow -1.0 SD`, `rhrHigh +1.5 SD`) | `source/hrv/BaselineEngine.mc:5-6,46-68,90-148,168` |
 | Confirmación a dos días (`MAX_CONFIRM_GAP_DAYS=3`, `prevLn`, `hasPrev`, `lowToday`, `severeToday`, `confirmedSevere`, `confirmedLow`) y orden exacto de reglas de decisión en `BaselineEngine.evaluate` (reglas 1–15, `BUILDING <4`, `confirmedSevere && >=7`, `severeToday \|\| confirmedLow`, orto `28`/`25 bpm`, fatiga/sueño) | `source/hrv/BaselineEngine.mc:9,168-244` |
 | Puntuación 1–10: `5.0 + 2.5*z` (calibrado `>=4`) vs `(ln - 1.5)*2` (fallback), guardado FIT provisional y evaluación final previa a `saveRecordInto` | `source/hrv/BaselineEngine.mc:151-166`, `source/hrv/HrvCalculator.mc:209-215`, `source/ui/MeasureView.mc:265-268`, `source/ui/QuestionnaireDelegate.mc:94-101` |
-| Indicadores informativos: `rangePos`, `cv7` (`count7 >= 4`, $n-1$), `rMSSD/RR %` y `orthoDhrMean60d` (`orthoCount60d >= 5`) | `source/hrv/BaselineEngine.mc:7,10,70-88,105-120,154-166`, `source/ui/SummaryView.mc:107-112,213-223,246,277-284` |
+| Indicadores informativos: `rangePos`, `cv7` (`count7 >= 4`, $n-1$), `rMSSD/RR %` y `orthoDhrMean60d` (`orthoCount60d >= 5`) | `source/hrv/BaselineEngine.mc:7,10,70-88,105-120,154-166`, `source/ui/SummaryView.mc:115-118,211-221,244,274-281,314-315` |
 | `InsightsEngine.computeTagInsights`: 6 etiquetas candidatas, `>=3` etiquetados, `>=10` no etiquetados, `<6` muestra baja, `Math.pow(e, deltaLn)`, orden por magnitud | `source/hrv/InsightsEngine.mc:5-7,39-107` |
 | `InsightsEngine.computeConsistency` (máscara 14 bits, umbral `<5` de 7 días; en la clase de 128 KB `HomeView` muestra `days7/7`) y `parseDateToDayNumber` (algoritmo de Hinnant) | `source/hrv/InsightsEngine.mc:9-11,111-200`, `source/ui/HomeView.mc:77-87` |
 | Almacenamiento `HistoryStore`: claves `hrv_history_v1` y `hrv_glance_v1`, arreglo posicional de 24 campos (`toCompact`), `glance` reescrito en `saveAll`, `sortByTimestamp`, `dateKeyToTimestamp` | `source/storage/HistoryStore.mc:8-9,69-104,190-231,349-360`, `source/models/HrvModels.mc:206-275` |
