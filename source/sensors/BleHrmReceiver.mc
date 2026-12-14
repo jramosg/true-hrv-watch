@@ -124,7 +124,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // A connected device was unpaired on purpose: its DISCONNECTED may still
     // arrive and must not tear down the next one.
     private var _ignoreDrop as Boolean = false;
-    private var _skip as Array<BluetoothLowEnergy.ScanResult> = [];
+    private var _skip as Array<BluetoothLowEnergy.ScanResult?> = new Array<BluetoothLowEnergy.ScanResult?>[SKIP_MAX];
+    private var _skipNext as Number = 0;
     private var _phase as Number = BLE_IDLE;
     private var _phaseT as Number = 0;
     private var _quietT as Number = 0;
@@ -528,29 +529,42 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     }
 
     private function unpairAll() as Void {
-        try {
-            var found = [] as Array<BluetoothLowEnergy.Device>;
-            var it = BluetoothLowEnergy.getPairedDevices();
-            var d = it.next() as BluetoothLowEnergy.Device?;
-            while (d != null) {
-                found.add(d);
-                d = it.next() as BluetoothLowEnergy.Device?;
-            }
-            for (var i = 0; i < found.size(); i++) {
-                if (found[i].isConnected()) {
-                    _ignoreDrop = true;
+        // Collected first, then unpaired, so the iterator is not walked while
+        // the list changes. An app has at most a few pairings; extra rounds
+        // pick up any beyond the buffer.
+        for (var round = 0; round < 3; round++) {
+            var found = new Array<BluetoothLowEnergy.Device?>[4];
+            var n = 0;
+            try {
+                var it = BluetoothLowEnergy.getPairedDevices();
+                var d = it.next() as BluetoothLowEnergy.Device?;
+                while (d != null && n < found.size()) {
+                    found[n] = d;
+                    n += 1;
+                    d = it.next() as BluetoothLowEnergy.Device?;
                 }
-                BluetoothLowEnergy.unpairDevice(found[i]);
+                for (var i = 0; i < n; i++) {
+                    var f = found[i] as BluetoothLowEnergy.Device;
+                    if (f.isConnected()) {
+                        _ignoreDrop = true;
+                    }
+                    BluetoothLowEnergy.unpairDevice(f);
+                }
+            } catch (ex) {
+                n = 0;
             }
-        } catch (ex) {
+            if (n < found.size()) {
+                break;
+            }
         }
         _device = null;
         _gattBusy = false;
     }
 
     private function isSkipped(res as BluetoothLowEnergy.ScanResult) as Boolean {
-        for (var i = 0; i < _skip.size(); i++) {
-            if (_skip[i].isSameDevice(res)) {
+        for (var i = 0; i < SKIP_MAX; i++) {
+            var s = _skip[i];
+            if (s != null && s.isSameDevice(res)) {
                 return true;
             }
         }
@@ -561,10 +575,9 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         if (isSkipped(res)) {
             return;
         }
-        if (_skip.size() >= SKIP_MAX) {
-            _skip = _skip.slice(1, null);
-        }
-        _skip.add(res);
+        // Ring buffer: the oldest entry goes first.
+        _skip[_skipNext] = res;
+        _skipNext = (_skipNext + 1) % SKIP_MAX;
     }
 
     private function advertisesHeartRate(res as BluetoothLowEnergy.ScanResult) as Boolean {
