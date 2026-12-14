@@ -90,7 +90,6 @@
         <string id="MeasureSearchingHint">Use H10/HRM chest strap</string>
         <string id="MeasureSearchingHintShort">Use H10/HRM strap</string>
         <string id="MeasureConnecting">Connecting</string>
-        <string id="AppNameTest">TrueHRV Test</string>
         <string id="MeasureWarmup">Stabilizing</string>
         <string id="MeasureHoldStill">Breathe easy, hold still</string>
         <string id="MeasureRecording">Measuring HRV</string>

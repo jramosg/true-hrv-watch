@@ -450,26 +450,9 @@ class MeasureView extends WatchUi.View {
             hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
             hint = hintShort + " " + _sensorMgr.getBleName();
         }
-        var status = searchStatus();
-        if (status != null) {
-            hint = status;
-            hintShort = null;
-        }
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY,
             hint, hintShort);
-    }
-
-    // The test build (bletest.jungle) shows the BLE receiver's state instead
-    // of the hint; the Store build shows the hint.
-    (:bletest)
-    private function searchStatus() as String? {
-        return "T1 " + _sensorMgr.getBleDiag();
-    }
-
-    (:nobletest)
-    private function searchStatus() as String? {
-        return null;
     }
 
     private function drawNoRrError(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number, penW as Number) as Void {
