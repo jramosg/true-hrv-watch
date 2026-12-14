@@ -42,9 +42,10 @@ instinct3solar45mm.excludeAnnotations = cloud;cloudtest;bigtest;nosolar;bletest
 # main 99.6 kB used of 123.8, this build 103.1 (it was 107.5 with all the
 # Solar code compiled in).
 # The BLE connection watchdog (fix/ble-connect-hangs), release, static:
-# fr245 85290 -> 88588 bytes (+3.3 KB, 67.6%), instinct3solar45mm 72484 ->
-# 74999 (+2.5 KB). The heap minimum of docs/VALIDATION.md 5.6 was NOT
-# re-measured; it shrinks by about the same amount.
+# fr245 85290 -> 89618 bytes (+4.3 KB, 68.4%), instinct3solar45mm 72484 ->
+# 75721 (+3.2 KB). The heap minimum of docs/VALIDATION.md 5.6 (18584 B free,
+# orthostatic, release fr245) was NOT re-measured: the harness is outside the
+# repo. Expect about 14 KB; measure it before a Store release.
 
 # The Instinct 3 Solar has a 176 px screen and a 23 px font: shorter texts.
 instinct3solar45mm.resourcePath = $(base.resourcePath);resources-solar
