@@ -118,8 +118,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private const PROFILE_WAIT_S = 6;
     private const PROFILE_TRIES = 3;
     private const PROFILE_RETRY_S = 15;
-    // Name-matched devices given up on this session (connected without the HR
-    // service, or failed to connect twice). No address is exposed, so the
+    // Name-matched devices given up on this session (two attempts in a row
+    // that failed to connect or showed no HR service). No address is exposed, so the
     // ScanResults are kept, in a fixed ring for the 128 KB watches. The saved
     // strap and devices that advertise the HR service are never skipped.
     private const SKIP_MAX = 8;
@@ -136,6 +136,9 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private var _gattBusy as Number = GATT_NONE;
     private var _device as BluetoothLowEnergy.Device? = null;
     private var _candidate as BluetoothLowEnergy.ScanResult? = null;
+    // The last device that streamed this session: never treated as a name
+    // candidate again, even after a full rescan.
+    private var _proven as BluetoothLowEnergy.ScanResult? = null;
     // The current device was picked by a heart-rate-sensor name only.
     private var _byName as Boolean = false;
     // Failed attempts on the current candidate: connect timeouts, and
@@ -188,6 +191,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _gattBusy = GATT_NONE;
         _device = null;
         _candidate = null;
+        _proven = null;
         _byName = false;
         _nameFails = 0;
         _sawHrService = false;
@@ -233,6 +237,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _phase = BLE_IDLE;
         // Release the kept ScanResults (heap on the 128 KB watches).
         _candidate = null;
+        _proven = null;
         for (var i = 0; i < SKIP_MAX; i++) {
             _skip[i] = null;
         }
@@ -504,7 +509,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _nameFails = 0;
         }
         _candidate = res;
-        _byName = byName;
+        var proven = _proven;
+        _byName = byName && (proven == null || !proven.isSameDevice(res));
         _enableDrops = 0;
         _sawHrService = false;
         var name = res.getDeviceName();
@@ -611,6 +617,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             return;
         }
         _sawHrService = true;
+        // Failures must be consecutive to skip a device.
+        _nameFails = 0;
         try {
             _gattBusy = GATT_WRITE;
             cccd.requestWrite([0x01, 0x00]b);
@@ -635,6 +643,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _enableDrops = 0;
             // Proven: never skipped from now on.
             _byName = false;
+            _proven = _candidate;
             _resubscribed = false;
             _listener.onBleConnected(_deviceName);
         } else {
