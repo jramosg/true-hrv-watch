@@ -200,6 +200,7 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onTick() as Void {
+        _sensorMgr.tick();
         if (_cancelArmed) {
             _cancelTicks += 1;
             if (_cancelTicks >= 3) {
@@ -440,10 +441,35 @@ class MeasureView extends WatchUi.View {
             radios, Theme.SURFACE, Theme.CYAN, Theme.CYAN, Graphics.FONT_XTINY
         );
 
+        // While a BLE device is connecting, say so and name it: before, a
+        // strap that connected and dropped left no trace on this screen.
+        var hint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
+        var hintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
+        var phase = _sensorMgr.getBlePhase();
+        if (phase == BLE_CONNECT || phase == BLE_ENABLE || phase == BLE_RECONNECT) {
+            hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
+            hint = hintShort + " " + _sensorMgr.getBleName();
+        }
+        var status = searchStatus();
+        if (status != null) {
+            hint = status;
+            hintShort = null;
+        }
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY,
-            WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String,
-            WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String);
+            hint, hintShort);
+    }
+
+    // The test build (bletest.jungle) shows the BLE receiver's state instead
+    // of the hint; the Store build shows the hint.
+    (:bletest)
+    private function searchStatus() as String? {
+        return "T1 " + _sensorMgr.getBleDiag();
+    }
+
+    (:nobletest)
+    private function searchStatus() as String? {
+        return null;
     }
 
     private function drawNoRrError(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number, penW as Number) as Void {

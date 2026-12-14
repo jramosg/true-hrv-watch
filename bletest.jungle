@@ -1,0 +1,16 @@
+# Test build for BLE connection problems: a separate app ("TrueHRV Test",
+# its own app id, so it installs next to the Store app and leaves its history
+# alone), FR 970 and fēnix 7 Pro only, with the BLE status line on the search
+# screen. Sideload it, never upload it to the Store:
+#
+#   monkeyc -d fr970 -f bletest.jungle -o bin/TrueHRV-Test-fr970.prg -y $CONNECTIQ_KEY -r
+#
+# Status line: T1 P<phase> adv<scan results> hr<HR advertisers> drop<drops> e<last error>
+# [reg<profile state>]. Phases and error codes are the BLE_* constants at the
+# top of source/sensors/BleHrmReceiver.mc.
+# Standalone (a second jungle cannot replace project.manifest): mirrors the
+# base settings of monkey.jungle for these two watches.
+project.manifest = manifest-bletest.xml
+base.sourcePath = source
+base.resourcePath = resources
+base.excludeAnnotations = nocloud;solar;nobletest
