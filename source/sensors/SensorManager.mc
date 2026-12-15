@@ -6,6 +6,10 @@ class SensorManager {
     const STATUS_CONNECTED = 2;
     const STATUS_ERROR_NO_RR = 3;
 
+    // Seconds an ANT+ search for the saved strap runs before it is widened to
+    // any ANT+ heart rate strap: a little over one low-priority search (25 s).
+    private const ANT_PIN_S = 30;
+
     private var _ant as AntHrmReceiver?;
     private var _ble as BleHrmReceiver?;
     private var _delegate as MeasureView?;
@@ -14,6 +18,9 @@ class SensorManager {
     private var _sensorLabel as String = "";
     private var _status as Number = STATUS_IDLE;
     private var _running as Boolean = false;
+    // ANT+ device number searched for: the saved strap, or 0 for any strap.
+    private var _antId as Number = 0;
+    private var _antPinT as Number = 0;
 
     public function initialize(delegate as MeasureView) {
         _delegate = delegate;
@@ -25,13 +32,15 @@ class SensorManager {
         _sensorLabel = "";
         _status = STATUS_SEARCHING;
         _running = true;
+        _antId = AppConfig.getPreferredAntId();
+        _antPinT = 0;
 
         var useAnt = (mode == HrvModels.SENSOR_AUTO || mode == HrvModels.SENSOR_ANT);
         var useBle = (mode == HrvModels.SENSOR_AUTO || mode == HrvModels.SENSOR_BLE);
 
         if (useAnt) {
             var ant = new AntHrmReceiver(self);
-            if (ant.start(AppConfig.getPreferredAntId())) {
+            if (ant.start(_antId)) {
                 _ant = ant;
             }
         }
@@ -60,7 +69,7 @@ class SensorManager {
                     _ant = null;
                 }
                 var ant = new AntHrmReceiver(self);
-                if (ant.start(AppConfig.getPreferredAntId())) {
+                if (ant.start(_antId)) {
                     _ant = ant;
                 }
             }
@@ -124,11 +133,38 @@ class SensorManager {
         return _ble != null;
     }
 
-    // Once a second while measuring: the BLE receiver's watchdog.
+    // Once a second while measuring: the BLE receiver's watchdog, and the
+    // time limit of an ANT+ search pinned to the saved strap.
     public function tick() as Void {
         var b = _ble;
         if (b != null) {
             b.tick();
+        }
+        widenAntSearch();
+    }
+
+    // A saved ANT+ device number pins the search to that one strap, so a new
+    // or replaced strap was never found until the user chose "Forget Paired
+    // Sensor". When the saved strap has not answered for ANT_PIN_S seconds,
+    // search for any ANT+ heart rate strap instead; the one that connects
+    // becomes the saved strap. A new receiver is opened rather than changing
+    // the device number of the open channel.
+    private function widenAntSearch() as Void {
+        var a = _ant;
+        if (!_running || _antId == 0 || a == null || a.isConnected()
+                || _lockedSource.length() > 0) {
+            return;
+        }
+        _antPinT += 1;
+        if (_antPinT < ANT_PIN_S) {
+            return;
+        }
+        _antId = 0;
+        a.stop();
+        _ant = null;
+        var ant = new AntHrmReceiver(self);
+        if (ant.start(_antId)) {
+            _ant = ant;
         }
     }
 
