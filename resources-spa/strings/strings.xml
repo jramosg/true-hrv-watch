@@ -93,6 +93,17 @@
         <string id="MeasureSearchingHint">Usa banda de pecho (H10)</string>
         <string id="MeasureSearchingHintShort">Usa banda H10</string>
         <string id="MeasureConnecting">Conectando</string>
+        <!-- No strap after 20 s: title and rotating tips -->
+        <string id="MeasureNoStrap">Aún sin banda</string>
+        <string id="MeasureNoStrapShort">Sin banda</string>
+        <string id="TipPhoneBt">Apaga el BT del móvil</string>
+        <string id="TipPhoneBtShort">Apaga BT móvil</string>
+        <string id="TipModeAnt">Prueba Sensor: Solo ANT+</string>
+        <string id="TipModeAntShort">Prueba Solo ANT+</string>
+        <string id="TipModeAuto">Prueba Sensor: Auto</string>
+        <string id="TipModeAutoShort">Prueba modo Auto</string>
+        <string id="TipWetPads">Moja los electrodos</string>
+        <string id="TipWetPadsShort">Moja la banda</string>
         <string id="MeasureWarmup">Estabilizando</string>
         <string id="MeasureHoldStill">Respira normal, quieto</string>
         <string id="MeasureRecording">Midiendo HRV</string>

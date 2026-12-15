@@ -14,6 +14,11 @@ class MeasureView extends WatchUi.View {
     const STATE_ERROR_NO_RR = 5;
 
     private const STAND_TRANSITION_SEC = 15;
+    // With no strap after HELP_AFTER_S seconds of searching, the search screen
+    // says so and its hint line cycles through what usually fixes it,
+    // HELP_STEP_S seconds per tip.
+    private const HELP_AFTER_S = 20;
+    private const HELP_STEP_S = 3;
 
     private var _sensorMgr as SensorManager;
     private var _supineCalc as HrvCalculator;
@@ -27,6 +32,7 @@ class MeasureView extends WatchUi.View {
     private var _recordSec as Number = 60;
     private var _orthoPhaseSec as Number = 120;
     private var _guidedBreathing as Boolean = false;
+    private var _sensorMode as Number = HrvModels.SENSOR_AUTO;
 
     private var _phaseElapsed as Number = 0;
     private var _searchTicks as Number = 0;
@@ -59,7 +65,9 @@ class MeasureView extends WatchUi.View {
     public function onShow() as Void {
         if (!_started && !_completed) {
             _started = true;
-            _sensorMgr.start(AppConfig.getSensorMode());
+            _searchTicks = 0;
+            _sensorMode = AppConfig.getSensorMode();
+            _sensorMgr.start(_sensorMode);
             var t = new Timer.Timer();
             _timer = t;
             t.start(method(:onTick), 1000, true);
@@ -129,6 +137,7 @@ class MeasureView extends WatchUi.View {
             Cloud.go(Cloud.OP_DISCARD, null, null);
             _supineCalc.reset();
             _state = STATE_SEARCHING;
+            _searchTicks = 0;
             _phaseElapsed = 0;
             _liveHr = 0;
             _beatFlash = false;
@@ -212,7 +221,7 @@ class MeasureView extends WatchUi.View {
         if (_state == STATE_SEARCHING) {
             _searchTicks += 1;
             if (_searchTicks % 12 == 0) {
-                _sensorMgr.ensureSearching(AppConfig.getSensorMode());
+                _sensorMgr.ensureSearching(_sensorMode);
             }
         } else if (_state == STATE_WARMUP) {
             _phaseElapsed += 1;
@@ -421,10 +430,11 @@ class MeasureView extends WatchUi.View {
             dc.drawCircle(cx, cy, (minDim * 0.45f).toNumber());
         }
 
+        var help = (_searchTicks >= HELP_AFTER_S);
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
-            WatchUi.loadResource(Rez.Strings.MeasureSearching) as String,
-            WatchUi.loadResource(Rez.Strings.MeasureSearchingShort) as String);
+            WatchUi.loadResource(help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching) as String,
+            WatchUi.loadResource(help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort) as String);
 
         if (!compact) {
             Theme.drawEcgPulse(dc, cx, (h * 0.44f).toNumber(), (w * 0.48f).toNumber(), (h * 0.08f).toNumber(), Theme.CYAN);
@@ -449,10 +459,38 @@ class MeasureView extends WatchUi.View {
         if (phase == BLE_CONNECT || phase == BLE_ENABLE || phase == BLE_RECONNECT) {
             hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
             hint = hintShort + " " + _sensorMgr.getBleName();
+        } else if (help) {
+            var tip = searchTip((_searchTicks - HELP_AFTER_S) / HELP_STEP_S);
+            if (tip != null) {
+                hint = WatchUi.loadResource(tip[0]) as String;
+                hintShort = WatchUi.loadResource(tip[1]) as String;
+            }
         }
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY,
             hint, hintShort);
+    }
+
+    // Tip `step` of the no-strap help as [text, short text], or null for the
+    // usual hint. A strap held by the phone over Bluetooth does not advertise,
+    // and an HRM-Pro/HRM 600 class strap also sends ANT+, so Auto and BLE Only
+    // suggest the phone and ANT+ Only. ANT+ Only, which no phone can block,
+    // suggests Auto for a Bluetooth-only strap (Polar H7) instead.
+    private function searchTip(step as Number) as Array<ResourceId>? {
+        var antOnly = (_sensorMode == HrvModels.SENSOR_ANT);
+        var i = step % (antOnly ? 3 : 4);
+        if (i == 1) {
+            return antOnly
+                ? [Rez.Strings.TipModeAuto, Rez.Strings.TipModeAutoShort]
+                : [Rez.Strings.TipPhoneBt, Rez.Strings.TipPhoneBtShort];
+        }
+        if (i == 2 && !antOnly) {
+            return [Rez.Strings.TipModeAnt, Rez.Strings.TipModeAntShort];
+        }
+        if (i >= 2) {
+            return [Rez.Strings.TipWetPads, Rez.Strings.TipWetPadsShort];
+        }
+        return null;
     }
 
     private function drawNoRrError(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number, penW as Number) as Void {

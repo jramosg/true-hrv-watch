@@ -93,6 +93,17 @@
         <string id="MeasureSearchingHint">Use H10/HRM chest strap</string>
         <string id="MeasureSearchingHintShort">Use H10/HRM strap</string>
         <string id="MeasureConnecting">Connecting</string>
+        <!-- No strap after 20 s: title and rotating tips -->
+        <string id="MeasureNoStrap">No strap yet</string>
+        <string id="MeasureNoStrapShort">No strap</string>
+        <string id="TipPhoneBt">Turn off phone Bluetooth</string>
+        <string id="TipPhoneBtShort">Phone BT off</string>
+        <string id="TipModeAnt">Try Sensor: ANT+ Only</string>
+        <string id="TipModeAntShort">Try ANT+ Only</string>
+        <string id="TipModeAuto">Try Sensor: Auto</string>
+        <string id="TipModeAutoShort">Try Auto mode</string>
+        <string id="TipWetPads">Wet the strap pads</string>
+        <string id="TipWetPadsShort">Wet strap pads</string>
         <string id="MeasureWarmup">Stabilizing</string>
         <string id="MeasureHoldStill">Breathe easy, hold still</string>
         <string id="MeasureRecording">Measuring HRV</string>
