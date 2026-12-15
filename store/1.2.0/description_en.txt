@@ -22,7 +22,7 @@ PERSONAL BASELINE, NOT POPULATION AVERAGES
 
 FAST CHECK-IN: WATCH OR 10-SECOND WEB FLOW
 • Rate sleep, fatigue, soreness, stress, physical readiness (1–5) and 8 lifestyle tags directly on the watch, with on-watch Tag Insights (SELECT on the 14-day trend) and 14-day consistency tracking.
-• Or disable "Watch check-in" in Settings (v1.2.0) to quick-save straight to Summary + Cloud sync, then complete your check-in in 10 seconds on the web app with pre-filled sleep and multi-sport training context.
+• Or disable "Watch check-in" in Settings to quick-save straight to Summary + Cloud sync, then complete your check-in in 10 seconds on the web app with pre-filled sleep and multi-sport training context.
 
 YOUR DATA, YOUR FILES
 • FIT activity saved to Garmin Connect (optional) with up to 13 custom fields (0–12), closed at the end of the measurement so check-in time never skews duration or RR charts.

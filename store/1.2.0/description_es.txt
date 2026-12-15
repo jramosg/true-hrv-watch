@@ -22,7 +22,7 @@ TU PROPIA LÍNEA BASE, NO UNA MEDIA POBLACIONAL
 
 CHECK-IN RÁPIDO: EN EL RELOJ O EN 10 SEGUNDOS EN LA WEB
 • Valora sueño, fatiga, agujetas, estrés y disposición (1–5) más 8 etiquetas de estilo de vida en el reloj, con pantalla de impacto por etiqueta y consistencia de 14 días.
-• O desactiva "Check-in en reloj" en Ajustes (v1.2.0) para guardar directo al instante e ir al Resumen + Cloud, completando el check-in en 10 segundos en la web con sueño y entrenamientos multideporte pre-rellenados.
+• O desactiva "Check-in en reloj" en Ajustes para guardar directo al instante e ir al Resumen + Cloud, completando el check-in en 10 segundos en la web con sueño y entrenamientos multideporte pre-rellenados.
 
 TUS DATOS, TUS ARCHIVOS
 • Actividad FIT en Garmin Connect (opcional) con hasta 13 campos personalizados (0–12), cerrada al terminar la medición para no distorsionar tiempos ni gráficos RR.

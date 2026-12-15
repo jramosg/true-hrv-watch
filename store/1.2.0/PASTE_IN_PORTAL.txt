@@ -12,7 +12,7 @@ TrueHRV
 
 TrueHRV
 
-##### DESCRIPTION (English) (3710 chars) #####
+##### DESCRIPTION (English) (3701 chars) #####
 
 TrueHRV turns your Garmin watch and a chest strap into an honest daily HRV check. Wear the strap, press START, and get a clear Green / Amber / Red readiness call in about a minute.
 
@@ -38,7 +38,7 @@ PERSONAL BASELINE, NOT POPULATION AVERAGES
 
 FAST CHECK-IN: WATCH OR 10-SECOND WEB FLOW
 • Rate sleep, fatigue, soreness, stress, physical readiness (1–5) and 8 lifestyle tags directly on the watch, with on-watch Tag Insights (SELECT on the 14-day trend) and 14-day consistency tracking.
-• Or disable "Watch check-in" in Settings (v1.2.0) to quick-save straight to Summary + Cloud sync, then complete your check-in in 10 seconds on the web app with pre-filled sleep and multi-sport training context.
+• Or disable "Watch check-in" in Settings to quick-save straight to Summary + Cloud sync, then complete your check-in in 10 seconds on the web app with pre-filled sleep and multi-sport training context.
 
 YOUR DATA, YOUR FILES
 • FIT activity saved to Garmin Connect (optional) with up to 13 custom fields (0–12), closed at the end of the measurement so check-in time never skews duration or RR charts.
@@ -50,7 +50,7 @@ Forerunner (70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fenix 5 
 
 Not a medical device; does not diagnose, treat or prevent any condition. Independent app, not affiliated with Garmin, Polar, Wahoo, COROS or Intervals.icu.
 
-##### DESCRIPTION (Spanish) (3795 chars) #####
+##### DESCRIPTION (Spanish) (3786 chars) #####
 
 TrueHRV convierte tu reloj Garmin y una banda pectoral en un control diario honesto de tu HRV. Colócate la banda, pulsa START y obtén una recomendación clara Verde / Ámbar / Rojo en alrededor de un minuto.
 
@@ -76,7 +76,7 @@ TU PROPIA LÍNEA BASE, NO UNA MEDIA POBLACIONAL
 
 CHECK-IN RÁPIDO: EN EL RELOJ O EN 10 SEGUNDOS EN LA WEB
 • Valora sueño, fatiga, agujetas, estrés y disposición (1–5) más 8 etiquetas de estilo de vida en el reloj, con pantalla de impacto por etiqueta y consistencia de 14 días.
-• O desactiva "Check-in en reloj" en Ajustes (v1.2.0) para guardar directo al instante e ir al Resumen + Cloud, completando el check-in en 10 segundos en la web con sueño y entrenamientos multideporte pre-rellenados.
+• O desactiva "Check-in en reloj" en Ajustes para guardar directo al instante e ir al Resumen + Cloud, completando el check-in en 10 segundos en la web con sueño y entrenamientos multideporte pre-rellenados.
 
 TUS DATOS, TUS ARCHIVOS
 • Actividad FIT en Garmin Connect (opcional) con hasta 13 campos personalizados (0–12), cerrada al terminar la medición para no distorsionar tiempos ni gráficos RR.
