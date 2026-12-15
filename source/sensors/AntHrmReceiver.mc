@@ -178,4 +178,9 @@ class AntHrmReceiver {
         _lastBeatCount = beatCount;
         _lastBeatTime = beatTime;
     }
+
+    // A strap is being tracked (broadcasts arrive); false while searching.
+    public function isConnected() as Boolean {
+        return _connected;
+    }
 }
