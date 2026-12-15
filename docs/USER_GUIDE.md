@@ -412,7 +412,7 @@ muestra estos consejos; pruébalos en este orden:
 1. **Humedece los electrodos** y colócate la banda. Muchas bandas (Garmin HRM
    600, HRM-Pro, Polar H9/H10) no transmiten hasta detectar el pulso.
 2. **Libera la banda del móvil.** Una banda Bluetooth conectada a una app del
-   móvil (Garmin Connect, Polar Beat/Flow, Zwift, Strava…) deja de anunciarse y
+   móvil (Garmin Connect, Polar Beat/Flow, Zwift, Strava…) suele dejar de anunciarse y
    TrueHRV no la ve. Cierra esa app o apaga el Bluetooth del móvil durante la
    medición. Si Garmin Connect muestra la banda como "Conectada", es que la
    tiene el móvil.
@@ -425,11 +425,8 @@ muestra estos consejos; pruébalos en este orden:
 5. **Olvidar sensor** en el menú, si cambiaste de banda y quieres que la busque
    ya (sin esperar los 30 s).
 
-Si sigue sin aparecer, escribe indicando modelo de reloj, banda, versión de
-TrueHRV y el protocolo de sensor elegido.
-
 Si algo no se resuelve, contacta en jonurnieta@gmail.com indicando modelo de
-reloj, banda y versión de TrueHRV (1.0.0).
+reloj, banda, versión de TrueHRV y el protocolo de sensor elegido.
 
 ---
 
@@ -544,7 +541,7 @@ opens its own ANT+ channel and its own Bluetooth scan, so a strap that works in
 a watch activity may still not be found. After 20 s with no strap the screen
 reads "No strap yet" and cycles through what to try: wet the strap pads; free
 the strap from the phone (a Bluetooth strap connected to an app such as Garmin
-Connect, Polar Beat or Zwift stops advertising, so close that app or turn off
+Connect, Polar Beat or Zwift often stops advertising, so close that app or turn off
 the phone's Bluetooth while measuring); set Sensor Protocol to ANT+ Only for
 straps that also send ANT+ (Garmin HRM 600, HRM-Pro, HRM-Dual, Polar H9/H10
 with ANT+ on, Wahoo TICKR). A Bluetooth-only strap such as the Polar H7 needs

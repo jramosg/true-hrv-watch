@@ -430,7 +430,10 @@ class MeasureView extends WatchUi.View {
             dc.drawCircle(cx, cy, (minDim * 0.45f).toNumber());
         }
 
-        var help = (_searchTicks >= HELP_AFTER_S);
+        var blePhase = _sensorMgr.getBlePhase();
+        var bleBusy = (blePhase == BLE_CONNECT || blePhase == BLE_ENABLE
+            || blePhase == BLE_RECONNECT);
+        var help = (_searchTicks >= HELP_AFTER_S) && !bleBusy;
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
             WatchUi.loadResource(help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching) as String,
@@ -455,8 +458,7 @@ class MeasureView extends WatchUi.View {
         // strap that connected and dropped left no trace on this screen.
         var hint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
         var hintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
-        var phase = _sensorMgr.getBlePhase();
-        if (phase == BLE_CONNECT || phase == BLE_ENABLE || phase == BLE_RECONNECT) {
+        if (bleBusy) {
             hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
             hint = hintShort + " " + _sensorMgr.getBleName();
         } else if (help) {
@@ -472,13 +474,13 @@ class MeasureView extends WatchUi.View {
     }
 
     // Tip `step` of the no-strap help as [text, short text], or null for the
-    // usual hint. A strap held by the phone over Bluetooth does not advertise,
+    // usual hint (never returned while the help cycle runs). A strap held by the phone over Bluetooth does not advertise,
     // and an HRM-Pro/HRM 600 class strap also sends ANT+, so Auto and BLE Only
     // suggest the phone and ANT+ Only. ANT+ Only, which no phone can block,
     // suggests Auto for a Bluetooth-only strap (Polar H7) instead.
     private function searchTip(step as Number) as Array<ResourceId>? {
         var antOnly = (_sensorMode == HrvModels.SENSOR_ANT);
-        var i = step % (antOnly ? 3 : 4);
+        var i = 1 + step % (antOnly ? 2 : 3);
         if (i == 1) {
             return antOnly
                 ? [Rez.Strings.TipModeAuto, Rez.Strings.TipModeAutoShort]

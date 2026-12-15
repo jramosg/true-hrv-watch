@@ -67,7 +67,7 @@ Any strap that broadcasts standard ANT+ Heart Rate or the BLE Heart Rate Service
 TrueHRV never uses the sensors saved on the watch: it opens its own ANT+ channel and its own Bluetooth scan. A strap that shows up in a watch activity can still be missing here. After 20 s without a strap the watch shows "No strap yet" and cycles through what to try:
 
 1. **Wet the strap pads.** Many straps (Garmin HRM 600, HRM-Pro, Polar H9/H10) only transmit once they detect a heartbeat.
-2. **Free the strap from the phone.** A Bluetooth strap connected to a phone app (Garmin Connect, Polar Beat/Flow, Zwift, Strava…) stops advertising and the watch cannot see it. Close that app or turn off the phone's Bluetooth while measuring.
+2. **Free the strap from the phone.** A Bluetooth strap connected to a phone app (Garmin Connect, Polar Beat/Flow, Zwift, Strava…) often stops advertising and the watch cannot see it. Close that app or turn off the phone's Bluetooth while measuring.
 3. **Set Sensor Protocol to ANT+ Only** for straps that also broadcast ANT+ (Garmin HRM 600, HRM-Pro, HRM-Dual, Polar H9/H10 with ANT+ on, Wahoo TICKR). ANT+ works even while the phone holds the Bluetooth link.
 4. A **Bluetooth-only strap** (Polar H7, for example) needs Auto or BLE Only and must not be connected to a phone.
 5. If you **changed straps**, TrueHRV looks for any ANT+ strap once the saved one has not answered for 30 s. "Forget Paired Sensor" in the menu does it at once.
