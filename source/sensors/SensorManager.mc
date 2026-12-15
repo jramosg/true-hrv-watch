@@ -39,10 +39,7 @@ class SensorManager {
         var useBle = (mode == HrvModels.SENSOR_AUTO || mode == HrvModels.SENSOR_BLE);
 
         if (useAnt) {
-            var ant = new AntHrmReceiver(self);
-            if (ant.start(_antId)) {
-                _ant = ant;
-            }
+            startAnt();
         }
         if (useBle) {
             var ble = new BleHrmReceiver(self);
@@ -68,10 +65,7 @@ class SensorManager {
                     a.stop();
                     _ant = null;
                 }
-                var ant = new AntHrmReceiver(self);
-                if (ant.start(_antId)) {
-                    _ant = ant;
-                }
+                startAnt();
             }
         }
         if (useBle) {
@@ -162,6 +156,10 @@ class SensorManager {
         _antId = 0;
         a.stop();
         _ant = null;
+        startAnt();
+    }
+
+    private function startAnt() as Void {
         var ant = new AntHrmReceiver(self);
         if (ant.start(_antId)) {
             _ant = ant;
