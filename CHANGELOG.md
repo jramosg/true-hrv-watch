@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Added
+- **Longer stabilization warm-up: 30, 45 and 60 s.** The warm-up before recording now offers 0, 10, 15, 30, 45 or 60 s (default still 10 s), in the Connect IQ settings and in the on-watch menu. If your previous protocol (with Kubios, for example) rested a minute before recording, you can keep it identical. Beats during the warm-up are still shown but not recorded or analysed.
+
 ### Fixed
 - **Bluetooth straps no longer leave the app on "Searching Strap" for good.** Several failures in the BLE connection returned without trying again and left the radio idle: the watch refusing to pair (most often because the strap was still paired from a dropped link), a connection that never completed, a missing heart rate service, a failed request to turn on heart rate notifications, a scan that did not start, and a failed profile registration. Each step now has a time limit and a way back to scanning. A dropped strap gets 8 seconds to reconnect by itself. One that stays connected but goes silent is asked again for heart rate notifications after 12 seconds, and dropped and searched again after 30 (optical sensors and dry chest straps can pause for a while).
 - **While a Bluetooth sensor connects, the search screen says so** ("Connecting" and the sensor name). Before, a sensor that connected and dropped left no trace.

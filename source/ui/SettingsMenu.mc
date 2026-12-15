@@ -134,7 +134,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             item.setSubLabel(SettingsMenu.orthoLabel(nextO));
         } else if (id == :warmup) {
             var w = AppConfig.getWarmupSec();
-            var nextW = (w == 0) ? 10 : ((w == 10) ? 15 : 0);
+            var nextW = (w == 0) ? 10 : ((w == 10) ? 15 : ((w == 15) ? 30
+                : ((w == 30) ? 45 : ((w == 45) ? 60 : 0))));
             AppConfig.setProp("warmupSec", nextW);
             item.setSubLabel(nextW.toString() + " s");
         } else if (id == :sensor_mode) {

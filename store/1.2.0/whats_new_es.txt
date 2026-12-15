@@ -1,0 +1,5 @@
+Novedades de la 1.2.0
+
+Nuevo: la estabilización antes de grabar puede ser ahora de 30, 45 o 60 s, además de 0, 10 o 15 s, para mantener un protocolo con un minuto de reposo antes de la lectura.
+
+Corregido: las bandas Bluetooth ya no dejan la app atascada en "Buscando banda". Cada paso de la conexión tiene un tiempo límite y vuelve a buscar, la pantalla de búsqueda muestra "Conectando" y el nombre del sensor, y también se encuentran sensores que solo anuncian un nombre de pulsómetro.

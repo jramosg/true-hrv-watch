@@ -23,7 +23,7 @@ The app never reads the optical wrist sensor. Every number comes from real beat-
 ## Features
 
 **Two protocols**
-- Morning HRV: one supine reading of 60, 90, 120 or 180 s, with an optional 0/10/15 s warm-up and a 6 breaths/min pacer.
+- Morning HRV: one supine reading of 60, 90, 120 or 180 s, with an optional 0/10/15/30/45/60 s warm-up and a 6 breaths/min pacer.
 - Orthostatic test: supine, a 15 s stand-up, then standing. The watch vibrates at each phase change and reports supine and standing rMSSD, peak HR, ΔHR and the stand/supine ratio.
 
 **Signal handling**

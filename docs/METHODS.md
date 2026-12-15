@@ -30,7 +30,7 @@ El resto de los módulos descritos (`AntHrmReceiver.mc`, `BleHrmReceiver.mc`, `S
 | $RR_i, r_i$ | Intervalo entre latidos R-R | ms | `Float` (IEEE-754 *float32*) `[HrvCalculator.mc:16,58]` |
 | $\mathrm{HR}, \mathrm{RHR}$ | Frecuencia cardiaca / FC en reposo | bpm | `Number` (`int32`) para FC instantánea; `Float` para $\mathrm{RHR}$ `[HrvModels.mc:98,102-103]` |
 | $\ln(\cdot)$ | Logaritmo natural (base $e$) | adimensional (`ln`) | `Math.ln(...).toFloat()` `[HrvCalculator.mc:208]` |
-| $\tau$ | Umbral relativo de artefactos del usuario | fracción $\in \lbrace 0.15, 0.20, 0.25\rbrace$ | `artifactThresholdPct / 100.0f` `[HrvCalculator.mc:35]`, `[settings.xml:37-43]` |
+| $\tau$ | Umbral relativo de artefactos del usuario | fracción $\in \lbrace 0.15, 0.20, 0.25\rbrace$ | `artifactThresholdPct / 100.0f` `[HrvCalculator.mc:35]`, `[settings.xml:40-46]` |
 | `ts` | Marca temporal Unix | s | `Number` (`int32`, segundos desde 1970-01-01 UTC) `[HistoryStore.mc:91-100]`, `[HrvModels.mc:185-188]`, `[QuestionnaireDelegate.mc:82-83]` |
 | `date` | Clave de fecha civil local | `"YYYY-MM-DD"` | Derivada con `Gregorian.info(..., FORMAT_SHORT)` `[HistoryStore.mc:54-57]` |
 | `Float` / `Double` | Coma flotante en dispositivo | 32 bits / 64 bits | Toda la aritmética persistente y de acumulación usa `float32`; `Double` solo aparece de forma transitoria en `Math.pow` `[InsightsEngine.mc:88]` y en el retorno interno de `Math.sqrt` / `Math.ln` antes de `.toFloat()` |
@@ -194,7 +194,7 @@ El filtro integrado en `source/hrv/HrvCalculator.mc` reemplaza la ventana de 5 l
 | `TREND_DAMP` ($\alpha$) | `0.65f` | Factor de amortiguación del predictor lineal $\hat{r} = r_{\mathrm{prev}} + \alpha(r_{\mathrm{prev}} - r_{\mathrm{prev2}})$ | `[HrvCalculator.mc:10]` |
 | `HIGH_RSA_MAD_FRAC` | `0.08f` (8%) | Umbral de `madFrac` para activar el régimen de alta RSA en `highRsaOrStartup` | `[HrvCalculator.mc:11]` |
 | `MAD_WIDEN_MIN_FRAC` | `0.05f` (5%) | Puerta (*gate*) mínima de `madFrac` para ensanchar `medTol` por encima de $\tau$ (requiere `winSize >= 5`) | `[HrvCalculator.mc:13,301]` |
-| `_thresholdFrac` ($\tau$) | `0.15f` / `0.20f` / `0.25f` | Umbral base del usuario (`artifactThresholdPct / 100.0f`; defecto `0.20f`) | `[HrvCalculator.mc:15,35]`, `[settings.xml:37-43]` |
+| `_thresholdFrac` ($\tau$) | `0.15f` / `0.20f` / `0.25f` | Umbral base del usuario (`artifactThresholdPct / 100.0f`; defecto `0.20f`) | `[HrvCalculator.mc:15,35]`, `[settings.xml:40-46]` |
 | `jumpCap` (derivado) | $\min(\tau + 0.05,\; 0.25)$ | Tope base de salto adyacente (`0.20` si $\tau=0.15$; `0.25` si $\tau \in \lbrace 0.20, 0.25\rbrace$) | `[HrvCalculator.mc:288]` |
 | `predCap` (derivado) | $\min(\tau + 0.05,\; 0.24)$ | Tope de error relativo de predicción (`0.20` si $\tau=0.15$; `0.24` si $\tau \in \lbrace 0.20, 0.25\rbrace$) | `[HrvCalculator.mc:289]` |
 | Mínimo para mediana | `winSize >= 3` | Latidos mínimos en `_recentWindow` para calcular `_winMed` | `[HrvCalculator.mc:72,336]` |
@@ -517,9 +517,9 @@ $$
 
 | Parámetro de protocolo | Valores configurables | Por defecto | Traza |
 |---|---|---|---|
-| Duración matutina (`measureDurationSec`) | `60`, `90`, `120`, `180` s | `60` s | `[properties.xml:4]`, `[settings.xml:9-16]`, `[SettingsMenu.mc:118-121]` |
-| Estabilización (`warmupSec`) | `0`, `10`, `15` s | `10` s | `[properties.xml:6]`, `[settings.xml:23-29]`, `[SettingsMenu.mc:128-131]` |
-| Respiración guiada (`guidedBreathing`) | `false` / `true` | `false` | `[properties.xml:9]`, `[settings.xml:44-46]` |
+| Duración matutina (`measureDurationSec`) | `60`, `90`, `120`, `180` s | `60` s | `[properties.xml:4]`, `[settings.xml:9-16]`, `[SettingsMenu.mc:125-129]` |
+| Estabilización (`warmupSec`) | `0`, `10`, `15`, `30`, `45`, `60` s | `10` s | `[properties.xml:6]`, `[settings.xml:23-32]`, `[SettingsMenu.mc:135-140]` |
+| Respiración guiada (`guidedBreathing`) | `false` / `true` | `false` | `[properties.xml:9]`, `[settings.xml:47-49]` |
 
 - **Estabilización (*warm-up*):** al recibir `STATUS_CONNECTED` (o el primer latido en `STATE_SEARCHING`), `MeasureView` entra en `STATE_WARMUP` si `_warmupSec > 0` `[MeasureView.mc:122-124,143-145,173-180]`. Durante `STATE_WARMUP` se muestran FC y RR en vivo pero **no** se alimentan `HrvCalculator` ni `FitRecorder`; al completarse `_warmupSec`, `startSupineRecording()` reinicia `_supineCalc.reset()`, inicia el registro FIT y vibra `[MeasureView.mc:182-188,204-208]`.
 - **Respiración guiada (6 resp/min):** cuando está activa, `drawBreathingCue()` dibuja un anillo pulsante y las etiquetas *Inhale*/*Exhale* exclusivamente en `STATE_RECORDING` (no en `STATE_STANDING`), siguiendo `cycle = _phaseElapsed % 10`: inhalación de 4 s (`cycle < 4`) y exhalación de 6 s (`cycle >= 4`), es decir, $0.1\,\mathrm{Hz}$ `[MeasureView.mc:347-351,475-491]`. Dado que la respiración a $0.1\,\mathrm{Hz}$ amplifica notablemente la RSA y eleva rMSSD frente a la respiración espontánea, el usuario debe mantener esta opción constante entre sesiones para preservar la comparabilidad longitudinal (no existe en `DailyRecord` un campo que distinga sesiones guiadas de espontáneas `[HrvModels.mc:154-180]`).
@@ -1069,7 +1069,7 @@ Para mantener el rigor metodológico, se enumeran explícitamente las limitacion
 | Clasificación de calidad (`QUALITY_POOR`: `<20` latidos válidos o `>10%`; `FAIR`: `>=5%`; `GOOD`: `<5%`) | `source/hrv/HrvCalculator.mc:253-261`, `main:source/hrv/HrvCalculator.mc:233-241`, `source/models/HrvModels.mc:15-18` |
 | Puerta de señal pobre: descarte de FIT y navegación a `PoorSignalView` sin guardar ni sincronizar | `source/ui/MeasureView.mc:257-261`, `source/ui/PoorSignalView.mc:32-47`, `source/ui/PoorSignalDelegate.mc:9-17` |
 | Fórmulas de `meanRr`, `rhr`, `sdnn` ($N-1$), `rmssd`, `lnRmssd` (`>0.1`), `pnn50` (`>50 ms`), `minHr`/`maxHr`, `getLiveRmssd` (`>=5` pares) | `source/hrv/HrvCalculator.mc:107-131,165-221`, `main:source/hrv/HrvCalculator.mc:90-96,107-113,145-201` |
-| Protocolo matutino (60/90/120/180 s), estabilización (0/10/15 s) y respiración guiada 6/min (4 s + 6 s solo en `STATE_RECORDING`) | `resources/settings/properties.xml:4-9`, `resources/settings/settings.xml:9-29,44-46`, `source/ui/SettingsMenu.mc:118-131`, `source/ui/MeasureView.mc:173-188,347-351,475-491` |
+| Protocolo matutino (60/90/120/180 s), estabilización (0/10/15/30/45/60 s) y respiración guiada 6/min (4 s + 6 s solo en `STATE_RECORDING`) | `resources/settings/properties.xml:4-9`, `resources/settings/settings.xml:9-32,47-49`, `source/ui/SettingsMenu.mc:125-140`, `source/ui/MeasureView.mc:173-188,347-351,475-491` |
 | Fases ortostáticas (`90`/`120 s` + `15 s` transición `STAND_TRANSITION_SEC`), captura de `_peakStandHr`, `markLap()` y `attachOrthostatic` | `source/ui/MeasureView.mc:16,150-161,211-238,251-255`, `source/hrv/HrvCalculator.mc:223-251` |
 | Elegibilidad de línea base (`isBaselineEligible`: `rmssd > 0`, `artPct <= 10`, sin `TAG_SICK` ni `TAG_INJURY`) | `source/hrv/BaselineEngine.mc:19-22`, `source/models/HrvModels.mc:33,37` |
 | Ventana de 7 días (`cutoff7`, hasta 7 registros, `MIN_7D_SAMPLES=3`) y ventana de 60 días (`refSource`, hasta 60 registros, suelos SD `0.08` y `1.5 bpm`, SWC `±0.5 SD`, `severeLow -1.0 SD`, `rhrHigh +1.5 SD`) | `source/hrv/BaselineEngine.mc:5-6,46-68,90-148,168` |
