@@ -1,6 +1,6 @@
 # TrueHRV — Privacy Policy / Política de Privacidad
 
-**Effective / Vigente desde:** 2026-11-27 · **App version / Versión:** 1.2.0
+**Effective / Vigente desde:** 2026-11-27 · **App version / Versión:** 1.2.1
 **Publisher / Editor:** Jon ("TrueHRV") · **Contact / Contacto:** jonurnieta@gmail.com
 
 English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))

@@ -1,0 +1,5 @@
+Novedades de la 1.2.1
+
+Nuevo: si pasados 20 segundos no aparece ninguna banda, la pantalla de búsqueda lo indica y sugiere qué probar (apagar el Bluetooth del móvil, usar "Solo ANT+", humedecer los electrodos).
+
+Corregido: una banda ANT+ nueva o sustituida se encuentra sin tener que usar "Olvidar sensor". Se añadió una guía de solución de problemas para bandas que no aparecen.

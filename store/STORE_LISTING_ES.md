@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.2.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.2.1 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -161,7 +161,7 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.2.0
+## Novedades de la v1.2.1
 
 Nuevo: la estabilización antes de grabar puede ser ahora de 30, 45 o 60 s, además de 0, 10 o 15 s, para mantener un protocolo con un minuto de reposo antes de la lectura.
 

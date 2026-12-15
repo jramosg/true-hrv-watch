@@ -6,7 +6,7 @@
                     entry="TrueHrvApp"
                     launcherIcon="@Drawables.LauncherIcon"
                     minApiLevel="3.2.0"
-                    version="1.2.0">
+                    version="1.2.1">
         <iq:products>
             <!-- Approach -->
             <iq:product id="approachs50"/>
