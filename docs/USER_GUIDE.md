@@ -80,8 +80,12 @@ app) ya está conectado, el reloj no podrá conectarse.
    a la vez y se conecta al primer sensor válido.
 4. Al recibir el primer RR comienza la estabilización (por defecto 10 s) y
    después la medición.
-5. TrueHRV recuerda el sensor. Para cambiar de banda usa en el menú
-   **Olvidar sensor**.
+5. TrueHRV recuerda el sensor. Si la banda ANT+ guardada no responde en 30 s,
+   el reloj busca cualquier banda ANT+ y guarda la que conecte. Para cambiar
+   de banda al instante usa en el menú **Olvidar sensor**.
+6. Si tras 20 s no encuentra ninguna banda, el título pasa a "Aún sin banda" y
+   la línea inferior va mostrando qué probar (ver
+   [Solución de problemas](#banda-no-encontrada)).
 
 ## 4. Protocolo matutino
 
@@ -387,7 +391,7 @@ La actividad FIT se cierra y guarda en cuanto termina la medición (antes del ch
 
 | Problema | Causa probable | Solución |
 |---|---|---|
-| Se queda en "Buscando banda" | Banda seca, sin batería o ya conectada al móvil | Humedece electrodos, revisa la pila, cierra Polar Beat y otras apps |
+| Se queda en "Buscando banda" o "Aún sin banda" | Banda seca, sin batería o ya conectada al móvil | Ver [Banda no encontrada](#banda-no-encontrada) |
 | Polar H10 no aparece por BLE | Solo admite una conexión BLE | Activa Bluetooth dual en Polar Beat o usa ANT+ |
 | Polar H10 no aparece por ANT+ | ANT+ desactivado, o el reloj no tiene ANT+ | Activa ANT+ en Beat. Prueba modo BLE Only |
 | "¡Sin datos RR!" | El sensor solo envía BPM (p. ej. COROS HRM) | Usa una banda que transmita RR |
@@ -397,6 +401,32 @@ La actividad FIT se cierra y guarda en cuanto termina la medición (antes del ch
 | Sync: Pend. | Sin móvil conectado, API key mal o sin internet | Conecta el móvil, revisa la clave y usa Sincronizar Intervals |
 | Números distintos a otra app | Otro algoritmo, duración o filtro | Compara solo con tus propias lecturas de TrueHRV, mismas condiciones |
 | No veo la actividad en Garmin Connect | FIT desactivado o falta sincronizar el reloj | Activa "Guardar actividad FIT" y sincroniza el reloj |
+
+### Banda no encontrada
+
+TrueHRV no usa los sensores guardados en el reloj: abre su propio canal ANT+ y
+su propia búsqueda Bluetooth (BLE). Por eso una banda que funciona en una
+actividad del reloj puede no aparecer en TrueHRV. Tras 20 s sin banda, el reloj
+muestra estos consejos; pruébalos en este orden:
+
+1. **Humedece los electrodos** y colócate la banda. Muchas bandas (Garmin HRM
+   600, HRM-Pro, Polar H9/H10) no transmiten hasta detectar el pulso.
+2. **Libera la banda del móvil.** Una banda Bluetooth conectada a una app del
+   móvil (Garmin Connect, Polar Beat/Flow, Zwift, Strava…) deja de anunciarse y
+   TrueHRV no la ve. Cierra esa app o apaga el Bluetooth del móvil durante la
+   medición. Si Garmin Connect muestra la banda como "Conectada", es que la
+   tiene el móvil.
+3. **Prueba Protocolo sensor: Solo ANT+.** Las bandas que también emiten ANT+
+   (Garmin HRM 600, HRM-Pro, HRM-Dual, Polar H9/H10 con ANT+ activado, Wahoo
+   TICKR) funcionan por ANT+ aunque el móvil tenga su conexión Bluetooth. En
+   Solo ANT+ el reloj tampoco busca por Bluetooth a la vez.
+4. **Una banda solo Bluetooth (p. ej. Polar H7)** necesita el modo Auto o Solo
+   BLE, y no puede estar conectada al móvil.
+5. **Olvidar sensor** en el menú, si cambiaste de banda y quieres que la busque
+   ya (sin esperar los 30 s).
+
+Si sigue sin aparecer, escribe indicando modelo de reloj, banda, versión de
+TrueHRV y el protocolo de sensor elegido.
 
 Si algo no se resuelve, contacta en jonurnieta@gmail.com indicando modelo de
 reloj, banda y versión de TrueHRV (1.0.0).
@@ -509,7 +539,17 @@ provisional pre-check-in advice, while the watch summary, history, and
 Intervals.icu include your check-in scores and tags. Turn it off with "Save FIT
 Activity".
 
-**Troubleshooting:** stuck on searching → wet the electrodes, check battery,
-close Polar Beat, try ANT+ or enable Dual Bluetooth. High artifacts → tighten
+**Troubleshooting:** TrueHRV does not use the sensors saved on the watch. It
+opens its own ANT+ channel and its own Bluetooth scan, so a strap that works in
+a watch activity may still not be found. After 20 s with no strap the screen
+reads "No strap yet" and cycles through what to try: wet the strap pads; free
+the strap from the phone (a Bluetooth strap connected to an app such as Garmin
+Connect, Polar Beat or Zwift stops advertising, so close that app or turn off
+the phone's Bluetooth while measuring); set Sensor Protocol to ANT+ Only for
+straps that also send ANT+ (Garmin HRM 600, HRM-Pro, HRM-Dual, Polar H9/H10
+with ANT+ on, Wahoo TICKR). A Bluetooth-only strap such as the Polar H7 needs
+Auto or BLE Only and must not be connected to the phone. If the saved ANT+
+strap does not answer within 30 s, TrueHRV searches for any ANT+ strap;
+"Forget Paired Sensor" does it at once. High artifacts → tighten
 the strap, stay still, try the Strict filter. Intervals pending → check the
 phone connection and the API key.

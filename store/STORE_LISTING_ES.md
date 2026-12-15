@@ -47,6 +47,13 @@ Se conecta directamente a la banda, sin necesidad del móvil durante el test:
 Elige Auto (ANT+ y BLE), solo ANT+ o solo BLE. TrueHRV recuerda tu banda y
 puedes olvidarla desde el menú.
 
+**¿No encuentra la banda?** TrueHRV hace su propia búsqueda ANT+ y Bluetooth
+y no usa los sensores guardados en el reloj. Una banda Bluetooth conectada a
+una app del móvil (Garmin Connect, Polar Beat, Zwift) no se ve: cierra esa app
+o apaga el Bluetooth del móvil, o elige solo ANT+ si la banda también emite
+ANT+ (Garmin HRM 600, HRM-Pro, Polar H10). El reloj muestra estos consejos
+tras 20 s sin banda.
+
 > **Aviso: brazaletes que solo envían BPM.** Algunos dispositivos, como el
 > brazalete COROS HRM, envían la frecuencia cardiaca sin intervalos RR. La
 > HRV no se puede calcular solo con BPM. TrueHRV lo detecta y muestra

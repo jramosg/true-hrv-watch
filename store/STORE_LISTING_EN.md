@@ -47,6 +47,13 @@ Connects straight to the strap, with no phone needed during the test:
 Choose Auto (ANT+ and BLE), ANT+ only, or BLE only. TrueHRV remembers your
 strap and can forget it from the menu.
 
+**Strap not found?** TrueHRV runs its own ANT+ and Bluetooth search and does
+not use the sensors saved on the watch. A Bluetooth strap connected to a
+phone app (Garmin Connect, Polar Beat, Zwift) cannot be seen: close that app
+or turn off the phone's Bluetooth, or choose ANT+ only if the strap also
+sends ANT+ (Garmin HRM 600, HRM-Pro, Polar H10). The watch shows these tips
+after 20 s without a strap.
+
 > **Warning — armbands that send BPM only.** Some devices, such as the COROS
 > HRM armband, send heart rate without RR intervals. HRV cannot be computed
 > from BPM alone. TrueHRV detects this and shows "No RR Intervals!" instead
