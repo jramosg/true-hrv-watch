@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.2.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.2.1 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -158,7 +158,7 @@ describe compatibility.
 
 ---
 
-## What's New in v1.2.0
+## What's New in v1.2.1
 
 New: the stabilization warm-up before recording can now be 30, 45 or 60 s, as well as 0, 10 or 15 s, so you can keep a protocol with a minute of rest before the reading.
 

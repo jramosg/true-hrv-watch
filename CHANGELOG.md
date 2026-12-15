@@ -15,8 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-15
+
 ### Added
-- **The search screen now says what to try when no strap is found.** After 20 seconds without a strap the title reads "No strap yet" and the line below cycles through the usual fixes: turn off the phone's Bluetooth (a Bluetooth strap connected to a phone app such as Garmin Connect, Polar Beat or Zwift stops advertising, so the watch cannot see it), try Sensor Protocol "ANT+ Only" (for straps that also send ANT+, such as the Garmin HRM 600 and HRM-Pro), and wet the strap pads. In "ANT+ Only" mode it suggests "Auto" instead, for Bluetooth-only straps such as the Polar H7. A Bluetooth sensor that is connecting still shows "Connecting" and its name.
+- **The search screen now says what to try when no strap is found.** After 20 seconds without a strap the title reads "No strap yet" and the line below cycles through the usual fixes: turn off the phone's Bluetooth (a Bluetooth strap connected to a phone app such as Garmin Connect, Polar Beat or Zwift often stops advertising, so the watch cannot see it), try Sensor Protocol "ANT+ Only" (for straps that also send ANT+, such as the Garmin HRM 600 and HRM-Pro), and wet the strap pads. In "ANT+ Only" mode it suggests "Auto" instead, for Bluetooth-only straps such as the Polar H7. A Bluetooth sensor that is connecting still shows "Connecting" and its name.
 - **Troubleshooting for a strap that is not found** in the README, the user guide and the store listing: TrueHRV runs its own ANT+ and Bluetooth search and never uses the sensors saved on the watch, so a strap that works in a watch activity can still be missing here.
 
 ### Fixed

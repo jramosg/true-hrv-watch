@@ -1,0 +1,5 @@
+What's new in 1.2.1
+
+New: if no strap shows up after 20 seconds, the search screen now says so and suggests what to try (turn off the phone's Bluetooth, use "ANT+ Only", wet the strap pads).
+
+Fixed: a new or replaced ANT+ strap is now found without "Forget Paired Sensor". Troubleshooting for straps that are not found was added to the user guide.
