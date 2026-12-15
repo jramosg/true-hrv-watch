@@ -40,6 +40,9 @@
         <string id="SetWarmup0">Sin espera (0 s)</string>
         <string id="SetWarmup10">10 segundos</string>
         <string id="SetWarmup15">15 segundos</string>
+        <string id="SetWarmup30">30 segundos</string>
+        <string id="SetWarmup45">45 segundos</string>
+        <string id="SetWarmup60">60 segundos</string>
         <string id="SetSensorMode">Modo de sensor externo</string>
         <string id="SetModeAuto">Auto (ANT+ y BLE)</string>
         <string id="SetModeAnt">Solo ANT+</string>

@@ -25,6 +25,9 @@
                 <listEntry value="0">@Strings.SetWarmup0</listEntry>
                 <listEntry value="10">@Strings.SetWarmup10</listEntry>
                 <listEntry value="15">@Strings.SetWarmup15</listEntry>
+                <listEntry value="30">@Strings.SetWarmup30</listEntry>
+                <listEntry value="45">@Strings.SetWarmup45</listEntry>
+                <listEntry value="60">@Strings.SetWarmup60</listEntry>
             </settingConfig>
         </setting>
         <setting propertyKey="@Properties.sensorMode" title="@Strings.SetSensorMode">

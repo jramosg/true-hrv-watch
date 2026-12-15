@@ -1,0 +1,5 @@
+What's new in 1.2.0
+
+New: the stabilization warm-up before recording can now be 30, 45 or 60 s, as well as 0, 10 or 15 s, so you can keep a protocol with a minute of rest before the reading.
+
+Fixed: Bluetooth straps no longer leave the app stuck on "Searching Strap". Every connection step has a time limit and goes back to scanning, the search screen shows "Connecting" and the sensor name, and sensors that only advertise a heart rate name are found too.

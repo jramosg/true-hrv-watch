@@ -1,4 +1,4 @@
-# TrueHRV v1.1.1 — Guía de usuario
+# TrueHRV v1.2.0 — Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -92,8 +92,9 @@ Lo mejor es medir **cada día en las mismas condiciones**.
 2. Túmbate boca arriba y quédate quieto. Respira con normalidad, sin hablar.
 3. Elige la duración en ajustes: **60 s** (por defecto), 90 s, 120 s o 180 s. Mantén
    siempre la misma.
-4. Pulsa START. Tras la estabilización (0, 10 o 15 s) empieza la medición. El
-   reloj vibra al comenzar y al terminar.
+4. Pulsa START. Tras la estabilización (0, 10, 15, 30, 45 o 60 s) empieza la
+   medición. Si tu protocolo anterior incluía un minuto de reposo antes de
+   grabar, elige 60 s y mantenlo. El reloj vibra al comenzar y al terminar.
 5. Responde el check-in (sueño, fatiga, agujetas, estrés, disposición) y marca
    las etiquetas que apliquen. BACK omite el check-in (o desactiva **Check-in
    en reloj** en Ajustes si prefieres hacerlo más rápido en la web).
@@ -281,7 +282,7 @@ Express) y algunos desde el menú del reloj.
 | Protocolo de test | HRV matutina / Test ortostático | Matutina |
 | Duración de la medición | 60 / 90 / 120 / 180 s | 60 s |
 | Longitud de fase ortostática | 90 + 90 s / 120 + 120 s | 120 s |
-| Estabilización | 0 / 10 / 15 s | 10 s |
+| Estabilización | 0 / 10 / 15 / 30 / 45 / 60 s | 10 s |
 | Modo de sensor | Auto / ANT+ / BLE | Auto |
 | Filtro de artefactos | Estricto 15% / Normal 20% / Permisivo 25% | Normal |
 | Respiración guiada | Sí / No | No |

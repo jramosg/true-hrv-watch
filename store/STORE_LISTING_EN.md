@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.1.1 · Type: Watch App · Languages: English, Spanish
+Version: 1.2.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -31,8 +31,8 @@ to wrist data.
   supine and standing rMSSD, heart rate, peak heart rate after standing and
   the heart-rate change (ΔHR).
 
-An optional 6-breaths-per-minute guide and a 0 / 10 / 15 s stabilization
-warm-up are available in settings.
+An optional 6-breaths-per-minute guide and a 0 / 10 / 15 / 30 / 45 / 60 s
+stabilization warm-up are available in settings.
 
 ### Direct strap support (ANT+ and BLE)
 
@@ -151,9 +151,11 @@ describe compatibility.
 
 ---
 
-## What's New in v1.1.1
+## What's New in v1.2.0
 
-Fixed: TrueHRV Cloud uploads that failed (phone away, no signal) are now retried in the background and when you open the Home screen, so your beat data no longer waits for the next measurement.
+New: the stabilization warm-up before recording can now be 30, 45 or 60 s, as well as 0, 10 or 15 s, so you can keep a protocol with a minute of rest before the reading.
+
+Fixed: Bluetooth straps no longer leave the app stuck on "Searching Strap". Every connection step has a time limit and goes back to scanning, the search screen shows "Connecting" and the sensor name, and sensors that only advertise a heart rate name are found too.
 
 ## Keywords / tags
 

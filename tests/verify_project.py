@@ -3097,6 +3097,51 @@ def check_watch_checkin_toggle():
     ok("Optional watchCheckin quick-save path verified (no Questionnaire allocation when disabled)")
 
 
+def check_warmup_options():
+    """The on-watch warmup cycle must offer the same values as settings.xml."""
+    settings = open(os.path.join(ROOT, "resources/settings/settings.xml"),
+                    "r", encoding="utf-8").read()
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"),
+                    "r", encoding="utf-8").read()
+    expected = [0, 10, 15, 30, 45, 60]
+    errors_before = len(ERRORS)
+
+    block = re.search(r'propertyKey="@Properties\.warmupSec".*?</setting>',
+                      settings, re.S)
+    listed = [int(v) for v in
+              re.findall(r'listEntry value="(\d+)"', block.group(0))] \
+        if block else []
+    if listed != expected:
+        fail(f"settings.xml warmupSec entries {listed} != {expected}")
+
+    branch = re.search(r"id == :warmup\).*?setProp\(\"warmupSec\"",
+                       menu_src, re.S)
+    body = branch.group(0) if branch else ""
+    cycle = {}
+    for cur, nxt in re.findall(r"\(w == (\d+)\) \? (\d+)", body):
+        cycle[int(cur)] = int(nxt)
+    fallback = re.search(r": (\d+)\)+;", body)
+    if fallback:
+        cycle.setdefault(expected[-1], int(fallback.group(1)))
+    seen, w = [], expected[0]
+    while w not in seen and w in cycle:
+        seen.append(w)
+        w = cycle[w]
+    if seen != expected or w != expected[0]:
+        fail(f"SettingsMenu :warmup cycle {seen} != {expected}")
+
+    for d in ("resources", "resources-spa"):
+        strings = open(os.path.join(ROOT, d, "strings/strings.xml"),
+                       "r", encoding="utf-8").read()
+        for v in expected:
+            if f'id="SetWarmup{v}"' not in strings:
+                fail(f"{d}/strings/strings.xml missing SetWarmup{v}")
+
+    if len(ERRORS) == errors_before:
+        ok("Warmup options 0/10/15/30/45/60 s match in settings, menu "
+           "and strings")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -3104,6 +3149,7 @@ if __name__ == "__main__":
     check_interpretation_features()
     check_fit_save_at_measurement_end()
     check_watch_checkin_toggle()
+    check_warmup_options()
     check_insights_and_consistency()
     check_low_memory_history_cap()
     check_low_memory_ui_behaviour()

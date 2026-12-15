@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.1.1 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.2.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -32,7 +32,7 @@ recurre a datos de muñeca.
   la variación de FC (ΔFC).
 
 En ajustes hay una guía opcional de respiración a 6 respiraciones por minuto
-y una espera de estabilización de 0 / 10 / 15 s.
+y una espera de estabilización de 0 / 10 / 15 / 30 / 45 / 60 s.
 
 ### Bandas compatibles (ANT+ y BLE directos)
 
@@ -154,9 +154,11 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.1.1
+## Novedades de la v1.2.0
 
-Corregido: las subidas a TrueHRV Cloud que fallaban (móvil lejos, sin cobertura) ahora se reintentan en segundo plano y al abrir la pantalla de inicio, así que tus latidos ya no esperan a la siguiente medición.
+Nuevo: la estabilización antes de grabar puede ser ahora de 30, 45 o 60 s, además de 0, 10 o 15 s, para mantener un protocolo con un minuto de reposo antes de la lectura.
+
+Corregido: las bandas Bluetooth ya no dejan la app atascada en "Buscando banda". Cada paso de la conexión tiene un tiempo límite y vuelve a buscar, la pantalla de búsqueda muestra "Conectando" y el nombre del sensor, y también se encuentran sensores que solo anuncian un nombre de pulsómetro.
 
 ## Palabras clave
 
