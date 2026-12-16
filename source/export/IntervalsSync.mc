@@ -5,8 +5,75 @@ import Toybox.StringUtil;
 import Toybox.System;
 import Toybox.Time;
 
-class IntervalsSync {
+// The Intervals.icu wellness notes (`comments`) are shared: TrueHRV writes
+// one line there and the user writes the rest in Intervals.icu.
+module IntervalsNotes {
     const COMMENT_MARKER = "TrueHRV";
+
+    // TrueHRV's own line in the wellness notes: the marker alone, or the
+    // marker followed by " |" or " Ortho:". The cloud matches the same lines
+    // (_is_truehrv_comment_line in true-hrv-cloud intervals_sync.py), so a
+    // note that only mentions TrueHRV is the user's. Returns the last such
+    // line, trimmed, or null.
+    function ownLine(comments as String) as String? {
+        var found = null as String?;
+        var rest = comments;
+        while (rest.length() > 0) {
+            var nl = rest.find("\n");
+            var line = trimText((nl == null) ? rest : rest.substring(0, nl) as String);
+            rest = (nl == null) ? "" : rest.substring(nl + 1, rest.length()) as String;
+            if (line.equals(COMMENT_MARKER) || line.find(COMMENT_MARKER + " |") == 0
+                || line.find(COMMENT_MARKER + " Ortho:") == 0) {
+                found = line;
+            }
+        }
+        return found;
+    }
+
+    // The notes to write: the user's lines as they were, in order, then
+    // TrueHRV's line in place of any earlier one. Blank lines go, as in the
+    // cloud's merge, so both writers produce the same text and writing the
+    // same segment again changes nothing.
+    function merge(existing as String?, segment as String) as String {
+        var out = "";
+        var rest = (existing == null) ? "" : existing;
+        while (rest.length() > 0) {
+            var nl = rest.find("\n");
+            var line = (nl == null) ? rest : rest.substring(0, nl) as String;
+            rest = (nl == null) ? "" : rest.substring(nl + 1, rest.length()) as String;
+            var trimmed = trimText(line);
+            if (trimmed.length() > 0 && ownLine(trimmed) == null) {
+                out += trimEnd(line) + "\n";
+            }
+        }
+        return out + segment;
+    }
+
+    function trimText(s as String) as String {
+        var chars = s.toCharArray();
+        var start = 0;
+        while (start < chars.size() && isBlank(chars[start])) {
+            start++;
+        }
+        return (start == 0) ? trimEnd(s) : trimEnd(s.substring(start, s.length()) as String);
+    }
+
+    function trimEnd(s as String) as String {
+        var chars = s.toCharArray();
+        var end = chars.size();
+        while (end > 0 && isBlank(chars[end - 1])) {
+            end--;
+        }
+        return (end == chars.size()) ? s : s.substring(0, end) as String;
+    }
+
+    function isBlank(c as Char) as Boolean {
+        return c == ' ' || c == '\t' || c == '\r';
+    }
+}
+
+class IntervalsSync {
+    const COMMENT_MARKER = IntervalsNotes.COMMENT_MARKER;
     const RESTORE_DAYS = 75;
     const RESTORE_CHUNK_DAYS = 15;
     const RESTORE_CHUNKS = 5;
@@ -44,9 +111,9 @@ class IntervalsSync {
     }
 
     // Sends the unsynced readings newest first, those taken at or after
-    // `sinceTs` (0: all). Each day is read first: one that already holds the
-    // reading, written by the cloud or an earlier try, is only marked synced,
-    // so the user's notes there are never overwritten.
+    // `sinceTs` (0: all). Each day is read first (see startUpload): one that
+    // already holds the reading, written by the cloud or an earlier try, is
+    // only marked synced.
     public function syncNextUnsynced(callback as Method?, sinceTs as Number) as Number {
         if (_inFlight) {
             return 1;
@@ -139,9 +206,8 @@ class IntervalsSync {
         _pendingTs = rec.ts;
         _callback = callback;
         _batchMode = batchMode;
-        if (!batchMode) {
-            return sendPut(rec);
-        }
+        // Every upload reads the day first: the PUT must carry the user's
+        // notes back, and a day that already holds the reading is left as is.
         _pendingRec = rec;
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_GET,
@@ -172,24 +238,31 @@ class IntervalsSync {
         if (rec == null) {
             return;
         }
-        var read = (responseCode == 200 && (data as Object?) instanceof Array);
-        var held = read && holdsReading(data as Object as Array, rec);
+        // No write over a day that could not be read: its notes would be
+        // lost. The reading stays unsynced and the next try picks it up.
+        // Never the read's own code: a 200 that is not a list is no proof
+        // the day holds the reading.
+        if (responseCode != 200 || !((data as Object?) instanceof Array)) {
+            onWebResponse(-1, null);
+            return;
+        }
+        var days = data as Object as Array;
         data = null;
+        var existing = null as String?;
+        if (days.size() > 0 && days[0] instanceof Dictionary) {
+            var c = (days[0] as Dictionary<Object, Object?>).get("comments");
+            if (c instanceof String) {
+                existing = c as String;
+            }
+        }
+        var held = holdsReading(days, rec);
+        days = null;
         if (held) {
             onWebResponse(200, null);
             return;
         }
-        // An automatic retry writes only over a day it could read: the PUT
-        // replaces the comments, and a day it could not read may hold the
-        // notes the cloud kept. "Sync now" (no window) writes as it did.
-        if (!read && _sinceTs > 0) {
-            // Never the read's own code: a 200 that is not a list is no
-            // proof the day holds the reading.
-            onWebResponse(-1, null);
-            return;
-        }
         var cb = _callback;
-        if (!sendPut(rec)) {
+        if (!sendPut(rec, existing)) {
             _callback = cb;
             onWebResponse(-1, null);
         }
@@ -201,7 +274,7 @@ class IntervalsSync {
         }
         var d = days[0] as Dictionary<Object, Object?>;
         var comments = d.get("comments");
-        return comments instanceof String && (comments as String).find(COMMENT_MARKER) != null
+        return comments instanceof String && IntervalsNotes.ownLine(comments as String) != null
             && toIntVal(d.get("hrv"), -1) == Math.round(rec.rmssd).toNumber();
     }
 
@@ -215,7 +288,7 @@ class IntervalsSync {
         return false;
     }
 
-    private function sendPut(rec as HrvModels.DailyRecord) as Boolean {
+    private function sendPut(rec as HrvModels.DailyRecord, existing as String?) as Boolean {
         var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
 
         var readiness = Math.round(rec.score * 10.0f).toNumber();
@@ -255,7 +328,7 @@ class IntervalsSync {
         if (tagsText.length() > 0) {
             comments += " | Tags: " + tagsText;
         }
-        payload.put("comments", comments);
+        payload.put("comments", IntervalsNotes.merge(existing, comments));
 
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_PUT,
@@ -607,7 +680,9 @@ class IntervalsSync {
             rec.stress = mapDirectFrom4(stress4);
         }
 
-        rec.tags = parseTagsFromComments(comments);
+        // Tags from TrueHRV's own line: the user's notes may say "Tags:" too.
+        var own = IntervalsNotes.ownLine(comments);
+        rec.tags = parseTagsFromComments((own != null) ? own : comments);
         rec.artPct = 0.0f;
         rec.dur = 60;
         rec.src = HrvModels.SRC_RESTORED;
