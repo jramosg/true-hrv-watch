@@ -20,6 +20,8 @@ class IntervalsSync {
     private var _batchMode as Boolean = false;
     private var _batchCount as Number = 0;
     private var _inFlight as Boolean = false;
+    private var _sinceTs as Number = 0;
+    private var _pendingRec as HrvModels.DailyRecord? = null;
 
     private var _restoreCallback as Method? = null;
     private var _restoreChunkIdx as Number = 0;
@@ -41,20 +43,33 @@ class IntervalsSync {
         return startUpload(rec, callback, false);
     }
 
-    public function syncNextUnsynced(callback as Method?) as Number {
+    // Sends the unsynced readings newest first, those taken at or after
+    // `sinceTs` (0: all). Each day is read first: one that already holds the
+    // reading, written by the cloud or an earlier try, is only marked synced,
+    // so the user's notes there are never overwritten.
+    public function syncNextUnsynced(callback as Method?, sinceTs as Number) as Number {
         if (_inFlight) {
             return 1;
         }
-        var pending = HistoryStore.getUnsynced();
-        if (pending.size() == 0) {
+        _sinceTs = sinceTs;
+        var target = nextPending("");
+        if (target == null) {
             return 0;
         }
         _batchCount = 0;
-        var target = pending[pending.size() - 1];
-        if (startUpload(target, callback, true)) {
-            return pending.size();
+        return startUpload(target, callback, true) ? 1 : -1;
+    }
+
+    private function nextPending(skipDate as String) as HrvModels.DailyRecord? {
+        var pending = HistoryStore.getUnsynced();
+        if (pending.size() == 0) {
+            return null;
         }
-        return -1;
+        var rec = pending[pending.size() - 1];
+        if (rec.ts < _sinceTs || rec.date.equals(skipDate)) {
+            return null;
+        }
+        return rec;
     }
 
     public function restoreHistory(callback as Method?) as Boolean {
@@ -111,13 +126,77 @@ class IntervalsSync {
         return (clean.length() > 0) ? clean : "0";
     }
 
+    private function wellnessUrl(date as String) as String {
+        return "https://intervals.icu/api/v1/athlete/" +
+            sanitizeAthleteId(AppConfig.getIntervalsAthleteId()) + "/wellness/" + date;
+    }
+
     private function startUpload(rec as HrvModels.DailyRecord, callback as Method?, batchMode as Boolean) as Boolean {
         if (!canConnect()) {
             return false;
         }
+        _pendingDate = rec.date;
+        _pendingTs = rec.ts;
+        _callback = callback;
+        _batchMode = batchMode;
+        if (!batchMode) {
+            return sendPut(rec);
+        }
+        _pendingRec = rec;
+        var options = {
+            :method => Communications.HTTP_REQUEST_METHOD_GET,
+            :headers => {
+                "Authorization" => "Basic " + buildBasicAuth(AppConfig.getIntervalsApiKey())
+            },
+            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+        };
+        _inFlight = true;
+        try {
+            Communications.makeWebRequest(wellnessUrl(rec.date), null, options, method(:onCheckResponse));
+            return true;
+        } catch (ex) {
+            return abortUpload();
+        }
+    }
 
-        var athleteId = sanitizeAthleteId(AppConfig.getIntervalsAthleteId());
-        var url = "https://intervals.icu/api/v1/athlete/" + athleteId + "/wellness/" + rec.date;
+    public function onCheckResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
+        _inFlight = false;
+        var rec = _pendingRec;
+        _pendingRec = null;
+        if (rec == null) {
+            return;
+        }
+        if (responseCode == 200 && data instanceof Dictionary) {
+            var d = data as Dictionary<Object, Object?>;
+            var comments = d.get("comments");
+            if (comments instanceof String && (comments as String).find(COMMENT_MARKER) != null
+                && toIntVal(d.get("hrv"), -1) == Math.round(rec.rmssd).toNumber()) {
+                onWebResponse(200, null);
+                return;
+            }
+        }
+        if (responseCode != 200 && responseCode != 404) {
+            onWebResponse(responseCode, null);
+            return;
+        }
+        var cb = _callback;
+        if (!sendPut(rec)) {
+            _callback = cb;
+            onWebResponse(-1, null);
+        }
+    }
+
+    private function abortUpload() as Boolean {
+        _inFlight = false;
+        _batchMode = false;
+        _pendingDate = "";
+        _pendingTs = 0;
+        _pendingRec = null;
+        _callback = null;
+        return false;
+    }
+
+    private function sendPut(rec as HrvModels.DailyRecord) as Boolean {
         var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
 
         var readiness = Math.round(rec.score * 10.0f).toNumber();
@@ -159,11 +238,6 @@ class IntervalsSync {
         }
         payload.put("comments", comments);
 
-        _pendingDate = rec.date;
-        _pendingTs = rec.ts;
-        _callback = callback;
-        _batchMode = batchMode;
-
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_PUT,
             :headers => {
@@ -175,14 +249,10 @@ class IntervalsSync {
 
         _inFlight = true;
         try {
-            Communications.makeWebRequest(url, payload, options, method(:onWebResponse));
+            Communications.makeWebRequest(wellnessUrl(rec.date), payload, options, method(:onWebResponse));
             return true;
         } catch (ex) {
-            _inFlight = false;
-            _batchMode = false;
-            _pendingDate = "";
-            _pendingTs = 0;
-            return false;
+            return abortUpload();
         }
     }
 
@@ -201,12 +271,9 @@ class IntervalsSync {
 
         _batchCount += 1;
         if (ok && marked && _batchMode && _batchCount < MAX_BATCH) {
-            var remaining = HistoryStore.getUnsynced();
-            if (remaining.size() > 0) {
-                var nextRec = remaining[remaining.size() - 1];
-                if (!nextRec.date.equals(pendingDate) && startUpload(nextRec, _callback, true)) {
-                    return;
-                }
+            var nextRec = nextPending(pendingDate);
+            if (nextRec != null && startUpload(nextRec, _callback, true)) {
+                return;
             }
         }
 

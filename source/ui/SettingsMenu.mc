@@ -155,7 +155,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             AppConfig.setProp("watchCheckin", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :sync_now) {
             _syncItem = item;
-            var res = _sync.syncNextUnsynced(method(:onSyncComplete));
+            var res = _sync.syncNextUnsynced(method(:onSyncComplete), 0);
             if (res == 0) {
                 item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String);
             } else if (res < 0) {

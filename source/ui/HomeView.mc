@@ -3,15 +3,28 @@ import Toybox.Lang;
 import Toybox.Time;
 import Toybox.WatchUi;
 
+// Kept for the whole run: home views are recreated, the retry runs once.
+var gIntervalsRetry as IntervalsSync? = null;
+
 class HomeView extends WatchUi.View {
+    // Readings this recent that never reached Intervals.icu are sent again
+    // when the app opens; older ones only from the settings menu.
+    private const RETRY_WINDOW_SEC = 2 * 86400;
+
     public function initialize() {
         View.initialize();
     }
 
     // A reading whose upload failed (phone away, no signal) stays queued;
-    // opening the home screen is the cheap moment to try again.
+    // opening the home screen is the cheap moment to try again. Intervals.icu
+    // is tried once per launch, before any new reading can be in flight.
     public function onShow() as Void {
         Cloud.go(Cloud.OP_FLUSH, null, null);
+        if (gIntervalsRetry == null && AppConfig.isIntervalsEnabled()) {
+            var sync = new IntervalsSync();
+            gIntervalsRetry = sync;
+            sync.syncNextUnsynced(null, Time.now().value() - RETRY_WINDOW_SEC);
+        }
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
