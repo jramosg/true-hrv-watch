@@ -340,14 +340,15 @@ function cloudRestoreDropsIncompleteDays(logger as Test.Logger) as Boolean {
 }
 
 // Pages step back from local noon, so a DST hour never moves a page's
-// date by a day.
+// date by a day. On a DST-change day noon may read 11:00 or 13:00.
 (:test, :cloudtest)
 function cloudRestorePagesFromLocalNoon(logger as Test.Logger) as Boolean {
     var now = Time.now();
     var noon = CloudRestore.noonOf(now);
     var info = Gregorian.info(new Time.Moment(noon), Time.FORMAT_SHORT);
     var day = Gregorian.info(now, Time.FORMAT_SHORT);
-    logger.debug("h=" + info.hour + " m=" + info.min);
-    return info.hour == 12 && info.min == 0 && info.sec == 0
+    var hour = info.hour as Number;
+    logger.debug("h=" + hour + " m=" + info.min);
+    return hour >= 11 && hour <= 13 && info.min == 0 && info.sec == 0
         && info.day == day.day;
 }

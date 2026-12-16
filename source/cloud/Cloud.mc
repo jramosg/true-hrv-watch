@@ -114,12 +114,11 @@ module Cloud {
                 mask |= AppConfig.SKIP_SDNN;
             }
         }
-        if (mask == AppConfig.intervalsSkip()
-                && Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) != null) {
-            return;
-        }
         try {
-            Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, mask);
+            if (mask != AppConfig.intervalsSkip()
+                    || Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) == null) {
+                Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, mask);
+            }
         } catch (ex) {
         }
     }
