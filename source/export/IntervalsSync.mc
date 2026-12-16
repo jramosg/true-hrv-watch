@@ -175,10 +175,8 @@ class IntervalsSync {
                 return;
             }
         }
-        if (responseCode != 200 && responseCode != 404) {
-            onWebResponse(responseCode, null);
-            return;
-        }
+        // Anything short of a confirmed match (404, an error, a reply too
+        // big for the watch) writes as before: the read only saves a write.
         var cb = _callback;
         if (!sendPut(rec)) {
             _callback = cb;
