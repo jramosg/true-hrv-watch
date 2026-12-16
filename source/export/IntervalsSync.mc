@@ -152,7 +152,13 @@ class IntervalsSync {
         };
         _inFlight = true;
         try {
-            Communications.makeWebRequest(wellnessUrl(rec.date), null, options, method(:onCheckResponse));
+            // The list form takes `fields`, so the reply is a few dozen
+            // bytes rather than the whole day.
+            Communications.makeWebRequest(
+                "https://intervals.icu/api/v1/athlete/" +
+                    sanitizeAthleteId(AppConfig.getIntervalsAthleteId()) +
+                    "/wellness?oldest=" + rec.date + "&newest=" + rec.date + "&fields=hrv,comments",
+                null, options, method(:onCheckResponse));
             return true;
         } catch (ex) {
             return abortUpload();
@@ -166,22 +172,35 @@ class IntervalsSync {
         if (rec == null) {
             return;
         }
-        if (responseCode == 200 && data instanceof Dictionary) {
-            var d = data as Dictionary<Object, Object?>;
-            var comments = d.get("comments");
-            if (comments instanceof String && (comments as String).find(COMMENT_MARKER) != null
-                && toIntVal(d.get("hrv"), -1) == Math.round(rec.rmssd).toNumber()) {
-                onWebResponse(200, null);
-                return;
-            }
+        var read = (responseCode == 200 && (data as Object?) instanceof Array);
+        var held = read && holdsReading(data as Object as Array, rec);
+        data = null;
+        if (held) {
+            onWebResponse(200, null);
+            return;
         }
-        // Anything short of a confirmed match (404, an error, a reply too
-        // big for the watch) writes as before: the read only saves a write.
+        // An automatic retry writes only over a day it could read: the PUT
+        // replaces the comments, and a day it could not read may hold the
+        // notes the cloud kept. "Sync now" (no window) writes as it did.
+        if (!read && _sinceTs > 0) {
+            onWebResponse(responseCode, null);
+            return;
+        }
         var cb = _callback;
         if (!sendPut(rec)) {
             _callback = cb;
             onWebResponse(-1, null);
         }
+    }
+
+    private function holdsReading(days as Array, rec as HrvModels.DailyRecord) as Boolean {
+        if (days.size() == 0 || !(days[0] instanceof Dictionary)) {
+            return false;
+        }
+        var d = days[0] as Dictionary<Object, Object?>;
+        var comments = d.get("comments");
+        return comments instanceof String && (comments as String).find(COMMENT_MARKER) != null
+            && toIntVal(d.get("hrv"), -1) == Math.round(rec.rmssd).toNumber();
     }
 
     private function abortUpload() as Boolean {
@@ -270,9 +289,11 @@ class IntervalsSync {
         _batchCount += 1;
         if (ok && marked && _batchMode && _batchCount < MAX_BATCH) {
             var nextRec = nextPending(pendingDate);
-            if (nextRec != null && startUpload(nextRec, _callback, true)) {
+            var next = _callback;
+            if (nextRec != null && startUpload(nextRec, next, true)) {
                 return;
             }
+            _callback = next;
         }
 
         _batchMode = false;

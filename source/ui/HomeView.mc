@@ -3,8 +3,9 @@ import Toybox.Lang;
 import Toybox.Time;
 import Toybox.WatchUi;
 
-// Kept for the whole run: home views are recreated, the retry runs once.
-var gIntervalsRetry as IntervalsSync? = null;
+// Home views are recreated; the retry runs once per launch. The request
+// keeps its IntervalsSync alive while in flight, nothing else holds it.
+var gIntervalsRetried as Boolean = false;
 
 class HomeView extends WatchUi.View {
     // Readings this recent that never reached Intervals.icu are sent again
@@ -20,10 +21,9 @@ class HomeView extends WatchUi.View {
     // is tried once per launch, before any new reading can be in flight.
     public function onShow() as Void {
         Cloud.go(Cloud.OP_FLUSH, null, null);
-        if (gIntervalsRetry == null && AppConfig.isIntervalsEnabled()) {
-            var sync = new IntervalsSync();
-            gIntervalsRetry = sync;
-            sync.syncNextUnsynced(null, Time.now().value() - RETRY_WINDOW_SEC);
+        if (!gIntervalsRetried && AppConfig.isIntervalsEnabled()) {
+            gIntervalsRetried = true;
+            new IntervalsSync().syncNextUnsynced(null, Time.now().value() - RETRY_WINDOW_SEC);
         }
     }
 
