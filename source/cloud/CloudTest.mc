@@ -1,7 +1,10 @@
+import Toybox.Application;
 import Toybox.Application.Properties;
 import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.Test;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
 
 // Runs on the Connect IQ virtual machine, not on a watch:
 //   monkeyc -t -d fenix7pro -f monkey.jungle -o test.prg -y developer_key.der
@@ -293,4 +296,58 @@ function cloudRestoredDaysAreSyncedRecords(logger as Test.Logger) as Boolean {
         && a.synced && a.src.equals(HrvModels.SRC_RESTORED)
         && a.advice == HrvModels.ADVICE_BUILDING && !a.ortho
         && b.ortho && b.pHr == 88 && b.sleep == 4 && b.tags == 4 && b.synced;
+}
+
+// Unlinking forgets the previous account's fields to skip: the watch writes
+// to Intervals.icu as before.
+(:test, :cloudtest)
+function cloudUnlinkForgetsTheFieldsToSkip(logger as Test.Logger) as Boolean {
+    var token = Storage.getValue(Cloud.TOKEN_KEY);
+    var outbox = Storage.getValue(Cloud.OUTBOX_KEY);
+    Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, AppConfig.SKIP_HRV);
+    Cloud.clearToken();
+    var gone = Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) == null
+        && AppConfig.intervalsSkip() == 0;
+    if (token != null) {
+        Storage.setValue(Cloud.TOKEN_KEY, token as Application.PropertyValueType);
+    }
+    if (outbox != null) {
+        Storage.setValue(Cloud.OUTBOX_KEY, outbox as Application.PropertyValueType);
+    }
+    return gone;
+}
+
+// A day without a date, a time or a reading is no day; a missing ln(rMSSD)
+// is computed.
+(:test, :cloudtest)
+function cloudRestoreDropsIncompleteDays(logger as Test.Logger) as Boolean {
+    var r = new CloudRestore(null, false);
+    var recs = r.parseDays([
+        {},
+        { "date" => "2026-01-14", "ts" => 1768366800, "rmssd" => 0 },
+        { "date" => "2026-1-14", "ts" => 1768366800, "rmssd" => 50 },
+        { "date" => "2026-01-14", "rmssd" => 50 },
+        { "date" => "2026-01-16", "ts" => 1768539600, "rmssd" => 50 }
+    ]);
+    if (recs.size() != 1) {
+        logger.debug("kept=" + recs.size());
+        return false;
+    }
+    var a = recs[0];
+    logger.debug("a=" + a.date + " ln=" + a.lnRmssd);
+    return a.date.equals("2026-01-16") && a.rmssd == 50.0f
+        && a.lnRmssd > 3.91f && a.lnRmssd < 3.92f;
+}
+
+// Pages step back from local noon, so a DST hour never moves a page's
+// date by a day.
+(:test, :cloudtest)
+function cloudRestorePagesFromLocalNoon(logger as Test.Logger) as Boolean {
+    var now = Time.now();
+    var noon = CloudRestore.noonOf(now);
+    var info = Gregorian.info(new Time.Moment(noon), Time.FORMAT_SHORT);
+    var day = Gregorian.info(now, Time.FORMAT_SHORT);
+    logger.debug("h=" + info.hour + " m=" + info.min);
+    return info.hour == 12 && info.min == 0 && info.sec == 0
+        && info.day == day.day;
 }

@@ -5,6 +5,7 @@ import Toybox.Math;
 import Toybox.StringUtil;
 import Toybox.System;
 import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -113,6 +114,10 @@ module Cloud {
                 mask |= AppConfig.SKIP_SDNN;
             }
         }
+        if (mask == AppConfig.intervalsSkip()
+                && Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) != null) {
+            return;
+        }
         try {
             Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, mask);
         } catch (ex) {
@@ -121,9 +126,14 @@ module Cloud {
 
     // Restores the portal's history (`probe`: only today, to learn the
     // fields to skip on a watch linked before this version). One at a time;
-    // `cb` gets the same calls as IntervalsSync.restoreHistory's.
+    // `cb` gets the same calls as IntervalsSync.restoreHistory's. A request
+    // while a full restore runs (the one after linking) follows that one.
     function restore(cb as Method?, probe as Boolean) as Void {
-        if (_restore != null || !isLinked()) {
+        var running = _restore;
+        if (running != null && cb != null && running.follow(cb)) {
+            return;
+        }
+        if (running != null || !isLinked()) {
             if (cb != null) {
                 cb.invoke(true, false, 0, 0, 1);
             }
@@ -165,10 +175,13 @@ module Cloud {
 
     // Unlinking also drops anything not uploaded yet: a watch later paired to
     // another account must never send the previous owner's readings to it.
+    // The fields to skip belong to that account too.
     function clearToken() as Void {
+        _probed = false;
         try {
             Storage.deleteValue(TOKEN_KEY);
             Storage.deleteValue(OUTBOX_KEY);
+            Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
         } catch (ex) {
         }
     }
@@ -359,7 +372,9 @@ module Cloud {
     }
 
     function flush() as Void {
-        if (!_probed && isLinked()) {
+        // A probe that fails is tried again at the next flush (CloudRestore
+        // resets `_probed`).
+        if (!_probed && _restore == null && isLinked()) {
             _probed = true;
             var known = null;
             try {
@@ -469,7 +484,8 @@ class CloudSync {
 
     public function onUploadResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         _inFlight = false;
-        if (responseCode == 200 || responseCode == 201) {
+        // A reply that lands after unlinking belongs to the old account.
+        if ((responseCode == 200 || responseCode == 201) && Cloud.isLinked()) {
             Cloud.saveSkip(data);
         }
         if (responseCode == 200 || responseCode == 201 || responseCode == 422) {
@@ -495,6 +511,7 @@ class CloudRestore {
     const CHUNKS = 5;
 
     private var _cb as Method?;
+    private var _probe as Boolean;
     private var _chunks as Number;
     private var _days as Number;
     private var _idx as Number = 0;
@@ -503,9 +520,28 @@ class CloudRestore {
 
     public function initialize(cb as Method?, probe as Boolean) {
         _cb = cb;
+        _probe = probe;
         _chunks = probe ? 1 : CHUNKS;
         _days = probe ? 1 : CHUNK_DAYS;
-        _baseTs = Time.now().value();
+        _baseTs = noonOf(Time.now());
+    }
+
+    // Local noon of the moment's day: pages step back in whole days of
+    // 86400 s, and a DST change of an hour then never crosses midnight.
+    static function noonOf(m as Time.Moment) as Number {
+        var info = Gregorian.info(m, Time.FORMAT_SHORT);
+        return m.value() + (12 - (info.hour as Number)) * 3600
+            - (info.min as Number) * 60 - (info.sec as Number);
+    }
+
+    // Takes over reporting for a request made while this restore runs. A
+    // probe reads only today, so it cannot stand in for a full restore.
+    function follow(cb as Method) as Boolean {
+        if (_probe) {
+            return false;
+        }
+        _cb = cb;
+        return true;
     }
 
     public function start() as Void {
@@ -541,7 +577,7 @@ class CloudRestore {
         if (responseCode == 401) {
             Cloud.clearToken();
         }
-        if (responseCode != 200 || !(data instanceof Dictionary)) {
+        if (responseCode != 200 || !(data instanceof Dictionary) || !Cloud.isLinked()) {
             finish(false);
             return;
         }
@@ -582,6 +618,12 @@ class CloudRestore {
             var d = days[i];
             if (d instanceof Dictionary) {
                 var rec = HrvModels.DailyRecord.fromDict(d as Dictionary<Object, Object?>);
+                if (rec.date.length() != 10 || rec.ts <= 0 || rec.rmssd <= 0.0f) {
+                    continue;
+                }
+                if (rec.lnRmssd <= 0.0f) {
+                    rec.lnRmssd = Math.ln(rec.rmssd).toFloat();
+                }
                 rec.src = HrvModels.SRC_RESTORED;
                 rec.synced = true;
                 rec.advice = HrvModels.ADVICE_BUILDING;
@@ -595,6 +637,12 @@ class CloudRestore {
         var cb = _cb;
         _cb = null;
         Cloud._restore = null;
+        if (_probe && !ok) {
+            Cloud._probed = false;
+        }
+        if (_added > 0) {
+            WatchUi.requestUpdate();
+        }
         if (cb != null) {
             cb.invoke(true, ok, _added, _idx, _chunks);
         }

@@ -227,12 +227,6 @@ class IntervalsSync {
         _pendingTs = rec.ts;
         _callback = callback;
         _batchMode = batchMode;
-        // A TrueHRV line next to the user's own hrv would be read back as a
-        // TrueHRV reading: nothing goes, the reading only counts as synced.
-        if ((AppConfig.intervalsSkip() & AppConfig.SKIP_HRV) != 0) {
-            onWebResponse(200, null);
-            return true;
-        }
         // Every upload reads the day first: the PUT must carry the user's
         // notes back. The list form takes `fields`, so the reply is a few
         // dozen bytes rather than the whole day.
@@ -267,6 +261,14 @@ class IntervalsSync {
         var rec = _pendingRec;
         _pendingRec = null;
         if (rec == null) {
+            return;
+        }
+        // A TrueHRV line next to the user's own hrv would be read back as a
+        // TrueHRV reading: nothing goes, the reading only counts as synced.
+        // Checked here, after the read, so a list the cloud sent meanwhile
+        // counts, and a batch goes one network reply per reading.
+        if ((AppConfig.intervalsSkip() & AppConfig.SKIP_HRV) != 0) {
+            onWebResponse(200, null);
             return;
         }
         var obj = data as Object?;
