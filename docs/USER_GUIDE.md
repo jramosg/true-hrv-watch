@@ -379,6 +379,25 @@ esté guardado en el reloj. Así no se mezclan los valores de HRV nocturna de
 Garmin con tu línea base matutina de TrueHRV, siempre que hayas desmarcado
 **Resting HR** y **HRV (rMSSD)** en la conexión de Garmin (ver arriba).
 
+**Campos que mapeaste en la web:** si en TrueHRV Cloud (Mis datos → mapeo de
+campos de Intervals.icu) apuntas un campo integrado (`hrv`, `restingHR` o
+`hrvSDNN`) a tus propias lecturas, por ejemplo de Kubios, el reloj lo sabe al
+subir cada medición o restaurar desde la nube, y no escribe nunca sobre ese
+campo: deja fuera `restingHR` o `hrvSDNN` si están mapeados. Con `hrv`
+mapeado el reloj no escribe nada en Intervals.icu y da la medición por
+enviada, porque una línea `TrueHRV` junto a tu propio `hrv` haría que ese
+valor se leyera como una medición de TrueHRV. **Restaurar desde Intervals**
+tampoco lee los campos mapeados.
+
+**Restaurar historial desde TrueHRV Cloud:** con el reloj vinculado, el menú
+de TrueHRV tiene **Restaurar de la nube**, que se ejecuta además una vez nada
+más vincular el reloj. Descarga del portal los últimos 75 días en bloques de
+15, la última medición de cada día (la misma que muestra la web), y añade los
+días que el reloj no tiene todavía, ya marcados como enviados. Así llegan al
+reloj también las lecturas importadas en la web (mapeo de campos de
+Intervals.icu, HRV4Training). No está en los relojes sin sincronización con
+TrueHRV Cloud: Forerunner 245, fēnix 6 / 6S, Enduro e Instinct 3 Solar 45 mm.
+
 La clave API es privada. No la compartas ni la publiques.
 
 ## 10. Campos FIT
