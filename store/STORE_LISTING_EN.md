@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.2.1 · Type: Watch App · Languages: English, Spanish
+Version: 1.3.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -160,11 +160,11 @@ describe compatibility.
 
 ---
 
-## What's New in v1.2.1
+## What's New in v1.3.0
 
-New: the stabilization warm-up before recording can now be 30, 45 or 60 s, as well as 0, 10 or 15 s, so you can keep a protocol with a minute of rest before the reading.
+New: readings that did not reach Intervals.icu (phone away) are sent again when the app opens, for the last two days. Older ones still go with "Sync Intervals".
 
-Fixed: Bluetooth straps no longer leave the app stuck on "Searching Strap". Every connection step has a time limit and goes back to scanning, the search screen shows "Connecting" and the sensor name, and sensors that only advertise a heart rate name are found too.
+Fixed: TrueHRV no longer overwrites the notes you write in Intervals.icu. The watch now replaces only its own TrueHRV line in the day's notes and keeps the rest. Before writing, it checks the day and skips it if the reading is already there.
 
 ## Keywords / tags
 

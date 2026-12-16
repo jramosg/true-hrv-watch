@@ -1,4 +1,4 @@
-# TrueHRV v1.2.1 — Guía de usuario
+# TrueHRV v1.3.0 — Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -340,10 +340,12 @@ desarrollador. Necesitas el móvil conectado al reloj por Bluetooth.
    Para días más antiguos usa **Sincronizar Intervals** en el menú del
    reloj, que envía por lotes todos los días pendientes.
 
-Antes de reintentar una medición, el reloj consulta su día en Intervals.icu:
-si ya tiene la línea `TrueHRV` con el mismo rMSSD (porque la escribió
-TrueHRV Cloud, por ejemplo), la da por enviada y no vuelve a escribir ese
-día, para no borrar tus notas.
+Antes de escribir una medición, el reloj consulta su día en Intervals.icu y
+reemplaza solo su propia línea `TrueHRV` en las notas del día: lo que hayas
+escrito tú en Intervals.icu se queda. En un reintento, si el día ya tiene la
+línea `TrueHRV` con el mismo rMSSD (porque la escribió TrueHRV Cloud, por
+ejemplo), la da por enviada y no vuelve a escribir ese día. Si no consigue leer
+el día, no lo escribe: la medición queda "Pend." y se reintenta más tarde.
 
 **Con TrueHRV Cloud:** si el reloj está vinculado y en la web tienes
 Intervals.icu conectado con la opción **Enviar mediciones nuevas, check-in y
@@ -354,9 +356,10 @@ tenga esa medición, así que el día se escribe una sola vez.
 
 **Qué se envía (Wellness del día):** HRV (rMSSD), SDNN, FC en reposo,
 readiness, y si respondiste el check-in: sueño, fatiga, agujetas y estrés.
-El comentario siempre empieza con la marca `TrueHRV` seguida de las
-etiquetas y, en el test ortostático, un resumen supino / de pie / FC máxima /
-ΔFC.
+En las notas (`comments`) TrueHRV escribe una sola línea, que empieza con la
+marca `TrueHRV` seguida de las etiquetas y, en el test ortostático, un
+resumen supino / de pie / FC máxima / ΔFC. Tus propias notas se conservan;
+la línea de TrueHRV va al final.
 
 **Evitar que Garmin sobrescriba FC en reposo y HRV:** si además tienes
 activada la descarga de bienestar de Garmin Connect en Intervals.icu, entra en
@@ -511,8 +514,11 @@ FIT save, or sync so you can check the strap and repeat the measurement.
 create an API key. In the TrueHRV settings (Garmin Connect) enable Sync to
 Intervals.icu, paste the key and keep Athlete ID at 0 (or enter yours). Your
 phone must be connected to the watch. Unsynced days are sent in batch from
-the "Sync Intervals.icu" menu item. Every upload writes a `TrueHRV` marker at
-the start of the wellness `comments` field. If Intervals.icu also downloads
+the "Sync Intervals.icu" menu item. Every upload writes one line starting
+with the `TrueHRV` marker in the wellness `comments` field: the watch reads
+the day first and replaces only that line, so notes you write in
+Intervals.icu are kept, and a day it cannot read is left for a later retry.
+If Intervals.icu also downloads
 wellness from Garmin Connect, uncheck **Resting HR** and **HRV (rMSSD)** under
 *Settings → Connections → Garmin Connect → Wellness*; otherwise Garmin's daily
 summary can overwrite TrueHRV's same-session resting HR later in the day,

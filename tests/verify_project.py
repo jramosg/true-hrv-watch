@@ -356,8 +356,8 @@ def check_monkeyc_hygiene(en_ids):
 
     if 'COMMENT_MARKER = "TrueHRV"' not in intervals_src:
         fail("IntervalsSync.mc missing COMMENT_MARKER = \"TrueHRV\"")
-    if 'var comments = COMMENT_MARKER;' not in intervals_src or 'payload.put("comments", comments);' not in intervals_src:
-        fail("IntervalsSync.mc must always populate comments starting with COMMENT_MARKER on upload")
+    if 'var comments = COMMENT_MARKER;' not in intervals_src or 'payload.put("comments", IntervalsNotes.merge(existing, comments));' not in intervals_src:
+        fail("IntervalsSync.mc must always send its COMMENT_MARKER line, merged into the user's notes, on upload")
     if 'if (comments.length() > 0)' in intervals_src:
         fail("IntervalsSync.mc must unconditionally send comments marker on every wellness PUT")
     if '"/wellness?oldest="' not in intervals_src or '"&newest="' not in intervals_src or '"&fields="' not in intervals_src:
@@ -368,8 +368,8 @@ def check_monkeyc_hygiene(en_ids):
         fail("IntervalsSync.mc missing per-day restore fallback implementation")
     if "HTTP_REQUEST_METHOD_GET" not in intervals_src:
         fail("IntervalsSync.mc missing HTTP_REQUEST_METHOD_GET for restore")
-    if "comments.find(COMMENT_MARKER) == null" not in intervals_src:
-        fail("IntervalsSync.mc restore parser must reject entries lacking COMMENT_MARKER")
+    if "var own = IntervalsNotes.ownLine(commentsObj as String);" not in intervals_src:
+        fail("IntervalsSync.mc restore parser must reject entries lacking TrueHRV's own line")
     if "!hasDate(merged, rec.date)" not in history_src:
         fail("HistoryStore.mc mergeImportedRecords must never overwrite existing local records for the same date")
     if "hasDateKey(addedDates, cur.date)" not in history_src or "HrvModels.SRC_RESTORED" not in history_src:
@@ -1689,6 +1689,26 @@ def ref_build_upload_comments(rec):
     return comments
 
 
+def ref_own_line(comments):
+    """Mirror IntervalsNotes.ownLine: TrueHRV's last own line, trimmed."""
+    found = None
+    for line in comments.split("\n"):
+        line = line.strip(" \t\r")
+        if line == "TrueHRV" or line.startswith("TrueHRV |") or line.startswith("TrueHRV Ortho:"):
+            found = line
+    return found
+
+
+def ref_merge_comments(existing, segment):
+    """Mirror IntervalsNotes.merge: the user's lines, then TrueHRV's line."""
+    kept = [
+        line.rstrip(" \t\r")
+        for line in (existing or "").split("\n")
+        if line.strip(" \t\r") and ref_own_line(line) is None
+    ]
+    return "\n".join([*kept, segment])
+
+
 def ref_date_to_ts(date_str):
     if not isinstance(date_str, str) or len(date_str) < 10:
         return 0
@@ -1711,7 +1731,7 @@ def ref_parse_wellness_entry(d):
     if not isinstance(d, dict):
         return None
     comments = d.get("comments")
-    if not isinstance(comments, str) or "TrueHRV" not in comments:
+    if not isinstance(comments, str) or ref_own_line(comments) is None:
         return None
     date_str = d.get("id") if isinstance(d.get("id"), str) else d.get("date")
     if not isinstance(date_str, str) or len(date_str) < 10:
@@ -1758,7 +1778,7 @@ def ref_parse_wellness_entry(d):
         "soreness": ref_map_direct_from_4(soreness4) if soreness4 > 0 else 0,
         "stress": ref_map_direct_from_4(stress4) if stress4 > 0 else 0,
         "cond": 0,
-        "tags": ref_parse_tags_from_comments(comments),
+        "tags": ref_parse_tags_from_comments(ref_own_line(comments)),
         "advice": "BUILDING",
         "synced": True,
         "ortho": False,
@@ -3061,6 +3081,58 @@ def run_algorithm_tests():
     ok("DailyRecord.fromResult field mapping (morning & orthostatic) and provisional vs tagged evaluation verified")
 
 
+def check_intervals_notes_merge():
+    """The watch replaces only its own line in the Intervals.icu notes and
+    never writes a day it could not read (true-hrv-cloud#17)."""
+    seg = "TrueHRV | Tags: Sick"
+    cases = [
+        (None, "TrueHRV", "TrueHRV"),
+        ("", seg, seg),
+        ("Slept badly\nLegs heavy", "TrueHRV", "Slept badly\nLegs heavy\nTrueHRV"),
+        ("TrueHRV | Tags: Alcohol", seg, seg),
+        ("Before run\r\n  TrueHRV | Tags: Travel  \r\n\r\nAfter: felt OK \r\n", seg,
+         "Before run\nAfter: felt OK\n" + seg),
+        ("TrueHRV said rest\nTrueHRVx\nI like TrueHRV | a lot\nTrueHRV", "TrueHRV",
+         "TrueHRV said rest\nTrueHRVx\nI like TrueHRV | a lot\nTrueHRV"),
+        ("A\n\nB\n", "TrueHRV", "A\nB\nTrueHRV"),
+        ("\nTrueHRV", "TrueHRV", "TrueHRV"),
+        ("  - indented \nMañana: café \u00f1 \U0001F3C3 ok", "TrueHRV",
+         "  - indented\nMañana: café \u00f1 \U0001F3C3 ok\nTrueHRV"),
+    ]
+    for existing, segment, want in cases:
+        got = ref_merge_comments(existing, segment)
+        if got != want:
+            fail(f"notes merge of {existing!r}: got {got!r}, want {want!r}")
+        if ref_merge_comments(got, segment) != got:
+            fail(f"notes merge is not idempotent for {existing!r}")
+    tags_in_notes = "Tags: Alcohol\nTrueHRV | Tags: Sick"
+    if ref_parse_tags_from_comments(ref_own_line(tags_in_notes)) != 4:
+        fail("restore must read tags from TrueHRV's own line, not the user's notes")
+    prose = {"id": "2026-11-20", "hrv": 58.0, "comments": "TrueHRV said rest. Tags: Travel"}
+    if ref_parse_wellness_entry(prose) is not None:
+        fail("restore must skip a day whose notes only mention TrueHRV")
+
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+    src = read("source/export/IntervalsSync.mc")
+    start = mc_function_body(src, "startUpload")
+    check = mc_function_body(src, "onCheckResponse")
+    if "sendPut(" in start or "readDay(" not in start:
+        fail("IntervalsSync.startUpload must read the day before every PUT")
+    if "if (days == null) {" not in check or "_sinceTs" in check:
+        fail("IntervalsSync.onCheckResponse must never PUT over a day it could not read")
+    if "readDay(wellnessUrl(rec.date))" not in check or "responseCode == -400" not in check:
+        fail("IntervalsSync.onCheckResponse must read the day itself on watches that cannot read lists")
+    if "var held = _batchMode && holdsReading(days, rec);" not in check:
+        fail("IntervalsSync must always write a new measurement (only a retry may skip)")
+    if "sendPut(rec, existing)" not in check:
+        fail("IntervalsSync.onCheckResponse must pass the day's notes to sendPut")
+    if "IntervalsNotes.ownLine(comments as String) != null" not in mc_function_body(src, "holdsReading"):
+        fail("IntervalsSync.holdsReading must match TrueHRV's own line only")
+    if "function notesMergeIsIdempotent" not in read("source/tests/IntervalsNotesTest.mc"):
+        fail("source/tests/IntervalsNotesTest.mc missing the on-VM notes merge tests")
+    ok("Intervals.icu notes: own line replaced, user notes kept, no blind PUT")
+
+
 def check_watch_checkin_toggle():
     """Verify optional watchCheckin setting skips Questionnaire allocation cleanly."""
     app_cfg = open(os.path.join(ROOT, "source/storage/AppConfig.mc"), "r", encoding="utf-8").read()
@@ -3149,6 +3221,7 @@ if __name__ == "__main__":
     check_interpretation_features()
     check_fit_save_at_measurement_end()
     check_watch_checkin_toggle()
+    check_intervals_notes_merge()
     check_warmup_options()
     check_insights_and_consistency()
     check_low_memory_history_cap()

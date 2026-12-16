@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.2.1 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.3.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -163,11 +163,11 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.2.1
+## Novedades de la v1.3.0
 
-Nuevo: la estabilización antes de grabar puede ser ahora de 30, 45 o 60 s, además de 0, 10 o 15 s, para mantener un protocolo con un minuto de reposo antes de la lectura.
+Nuevo: las mediciones que no llegaron a Intervals.icu (móvil lejos) se envían de nuevo al abrir la app, para los dos últimos días. Las más antiguas siguen yendo con "Sincronizar Intervals".
 
-Corregido: las bandas Bluetooth ya no dejan la app atascada en "Buscando banda". Cada paso de la conexión tiene un tiempo límite y vuelve a buscar, la pantalla de búsqueda muestra "Conectando" y el nombre del sensor, y también se encuentran sensores que solo anuncian un nombre de pulsómetro.
+Corregido: TrueHRV ya no borra las notas que escribes en Intervals.icu. El reloj reemplaza solo su propia línea TrueHRV en las notas del día y conserva el resto. Antes de escribir, consulta el día y no lo vuelve a escribir si la medición ya está.
 
 ## Palabras clave
 

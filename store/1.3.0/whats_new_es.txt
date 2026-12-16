@@ -1,0 +1,5 @@
+Novedades de la 1.3.0
+
+Nuevo: las mediciones que no llegaron a Intervals.icu (móvil lejos) se envían de nuevo al abrir la app, para los dos últimos días. Las más antiguas siguen yendo con "Sincronizar Intervals".
+
+Corregido: TrueHRV ya no borra las notas que escribes en Intervals.icu. El reloj reemplaza solo su propia línea TrueHRV en las notas del día y conserva el resto. Antes de escribir, consulta el día y no lo vuelve a escribir si la medición ya está.

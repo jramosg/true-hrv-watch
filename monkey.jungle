@@ -47,6 +47,10 @@ instinct3solar45mm.excludeAnnotations = cloud;cloudtest;bigtest;nosolar
 # No-strap help and the ANT+ wildcard fallback (issue #15), release, static:
 # fr245 89742 -> 90656 bytes (+914, 69.2%), instinct3solar45mm 75833 ->
 # 76533 (+700). Heap minimum not re-measured.
+# Keeping the user's Intervals.icu notes (IntervalsNotes, true-hrv-cloud#17),
+# with the day-by-day read for watches that cannot read lists, release,
+# static: fr245 91652 -> 92973 bytes (+1321, 70.9%), instinct3solar45mm
+# 77357 -> 78463 (+1106). Heap minimum not re-measured.
 
 # The Instinct 3 Solar has a 176 px screen and a 23 px font: shorter texts.
 instinct3solar45mm.resourcePath = $(base.resourcePath);resources-solar

@@ -15,11 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
 ### Added
 - **Readings that did not reach Intervals.icu are sent again when the app opens.** A reading the watch could not write at the end of the measurement (phone away) stayed "Pend." until "Sync Intervals" in the settings menu. The Home screen now retries, once per launch and with the phone connected, the readings of the last two days. Older ones still go with "Sync Intervals".
 
 ### Changed
-- **A retry reads the day on Intervals.icu before writing it.** TrueHRV Cloud 1.5.0 also writes new readings to Intervals.icu, keeping the notes already there, so the day may hold this reading already. A retry (automatic or "Sync Intervals") asks for that day's `hrv` and comments only, a few dozen bytes, and when the TrueHRV line and the same rMSSD are there it marks the reading synced without writing. The watch's write replaces the day's comments, so skipping a day that already holds the reading keeps your notes. An automatic retry that cannot read the day leaves the reading pending; "Sync Intervals" writes as before. The write at the end of a measurement is unchanged. (#18)
+- **Every write to Intervals.icu reads the day first.** Before writing, the watch asks for that day's `hrv` and notes only, a few dozen bytes (the whole day on watches that cannot read JSON lists, as restore already does). A day it cannot read is not written: the reading stays pending for the next retry. This now covers the write at the end of a measurement and "Sync Intervals" too, not only the automatic retry. TrueHRV Cloud 1.5.0 also writes new readings to Intervals.icu, so on a retry (automatic or "Sync Intervals") the day may hold the reading already: when the TrueHRV line and the same rMSSD are there it marks the reading synced without writing. A new measurement is always written. (#18)
+
+### Fixed
+- **TrueHRV no longer overwrites your Intervals.icu notes.** The watch replaced the whole wellness Notes (`comments`) field with its own `TrueHRV` line, so notes written in Intervals.icu were lost when you measured again the same day or a reading was sent again. It now replaces only its own line (the one starting with `TrueHRV` followed by ` |` or ` Ortho:`, or the bare marker) and keeps your other lines in order, with the TrueHRV line last. Blank lines and trailing spaces are dropped. This is the same rule TrueHRV Cloud uses, so whichever writes last, the notes come out the same. Restore only takes days with that line and reads tags from it, so a note that mentions TrueHRV or says "Tags:" no longer counts. (true-hrv-cloud#17)
 
 ## [1.2.1] - 2026-12-15
 
