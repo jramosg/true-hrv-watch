@@ -183,7 +183,9 @@ class IntervalsSync {
         // replaces the comments, and a day it could not read may hold the
         // notes the cloud kept. "Sync now" (no window) writes as it did.
         if (!read && _sinceTs > 0) {
-            onWebResponse(responseCode, null);
+            // Never the read's own code: a 200 that is not a list is no
+            // proof the day holds the reading.
+            onWebResponse(-1, null);
             return;
         }
         var cb = _callback;
