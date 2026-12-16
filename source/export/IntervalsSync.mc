@@ -20,51 +20,71 @@ module IntervalsNotes {
         var rest = comments;
         while (rest.length() > 0) {
             var nl = rest.find("\n");
-            var line = trimText((nl == null) ? rest : rest.substring(0, nl) as String);
-            rest = (nl == null) ? "" : rest.substring(nl + 1, rest.length()) as String;
-            if (line.equals(COMMENT_MARKER) || line.find(COMMENT_MARKER + " |") == 0
-                || line.find(COMMENT_MARKER + " Ortho:") == 0) {
+            var line = trimText(lineOf(rest, nl));
+            rest = restOf(rest, nl);
+            if (isOwnLine(line)) {
                 found = line;
             }
         }
         return found;
     }
 
-    // The notes to write: the user's lines as they were, in order, then
-    // TrueHRV's line in place of any earlier one. Blank lines go, as in the
-    // cloud's merge, so both writers produce the same text and writing the
-    // same segment again changes nothing.
+    // The notes to write: the user's lines in order, without trailing
+    // blanks, then TrueHRV's line in place of any earlier one. Blank lines
+    // go, as in the cloud's merge, so both writers produce the same text and
+    // writing the same segment again changes nothing.
     function merge(existing as String?, segment as String) as String {
         var out = "";
         var rest = (existing == null) ? "" : existing;
         while (rest.length() > 0) {
             var nl = rest.find("\n");
-            var line = (nl == null) ? rest : rest.substring(0, nl) as String;
-            rest = (nl == null) ? "" : rest.substring(nl + 1, rest.length()) as String;
+            var line = lineOf(rest, nl);
+            rest = restOf(rest, nl);
             var trimmed = trimText(line);
-            if (trimmed.length() > 0 && ownLine(trimmed) == null) {
-                out += trimEnd(line) + "\n";
+            if (trimmed.length() > 0 && !isOwnLine(trimmed)) {
+                // Leading blanks are the user's indentation: kept.
+                var lead = line.find(trimmed);
+                out += ((lead == null || lead == 0) ? trimmed : line.substring(0, lead) + trimmed) + "\n";
             }
         }
         return out + segment;
     }
 
-    function trimText(s as String) as String {
-        var chars = s.toCharArray();
-        var start = 0;
-        while (start < chars.size() && isBlank(chars[start])) {
-            start++;
-        }
-        return (start == 0) ? trimEnd(s) : trimEnd(s.substring(start, s.length()) as String);
+    function isOwnLine(trimmed as String) as Boolean {
+        return trimmed.equals(COMMENT_MARKER) || trimmed.find(COMMENT_MARKER + " |") == 0
+            || trimmed.find(COMMENT_MARKER + " Ortho:") == 0;
     }
 
-    function trimEnd(s as String) as String {
+    // The text before the first "\n" (at `nl`), or all of it.
+    function lineOf(s as String, nl as Number?) as String {
+        if (nl == null) {
+            return s;
+        }
+        return (nl == 0) ? "" : s.substring(0, nl) as String;
+    }
+
+    function restOf(s as String, nl as Number?) as String {
+        if (nl == null || nl + 1 >= s.length()) {
+            return "";
+        }
+        return s.substring(nl + 1, s.length()) as String;
+    }
+
+    // Without leading and trailing spaces, tabs and carriage returns.
+    function trimText(s as String) as String {
         var chars = s.toCharArray();
         var end = chars.size();
         while (end > 0 && isBlank(chars[end - 1])) {
             end--;
         }
-        return (end == chars.size()) ? s : s.substring(0, end) as String;
+        var start = 0;
+        while (start < end && isBlank(chars[start])) {
+            start++;
+        }
+        if (start == end) {
+            return "";
+        }
+        return (start == 0 && end == chars.size()) ? s : s.substring(start, end) as String;
     }
 
     function isBlank(c as Char) as Boolean {
@@ -89,6 +109,7 @@ class IntervalsSync {
     private var _inFlight as Boolean = false;
     private var _sinceTs as Number = 0;
     private var _pendingRec as HrvModels.DailyRecord? = null;
+    private var _dayCheck as Boolean = false;
 
     private var _restoreCallback as Method? = null;
     private var _restoreChunkIdx as Number = 0;
@@ -207,8 +228,17 @@ class IntervalsSync {
         _callback = callback;
         _batchMode = batchMode;
         // Every upload reads the day first: the PUT must carry the user's
-        // notes back, and a day that already holds the reading is left as is.
+        // notes back. The list form takes `fields`, so the reply is a few
+        // dozen bytes rather than the whole day.
         _pendingRec = rec;
+        _dayCheck = false;
+        return readDay("https://intervals.icu/api/v1/athlete/" +
+            sanitizeAthleteId(AppConfig.getIntervalsAthleteId()) +
+            "/wellness?oldest=" + rec.date + "&newest=" + rec.date + "&fields=hrv,comments")
+            || abortUpload();
+    }
+
+    private function readDay(url as String) as Boolean {
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_GET,
             :headers => {
@@ -218,16 +248,11 @@ class IntervalsSync {
         };
         _inFlight = true;
         try {
-            // The list form takes `fields`, so the reply is a few dozen
-            // bytes rather than the whole day.
-            Communications.makeWebRequest(
-                "https://intervals.icu/api/v1/athlete/" +
-                    sanitizeAthleteId(AppConfig.getIntervalsAthleteId()) +
-                    "/wellness?oldest=" + rec.date + "&newest=" + rec.date + "&fields=hrv,comments",
-                null, options, method(:onCheckResponse));
+            Communications.makeWebRequest(url, null, options, method(:onCheckResponse));
             return true;
         } catch (ex) {
-            return abortUpload();
+            _inFlight = false;
+            return false;
         }
     }
 
@@ -238,16 +263,35 @@ class IntervalsSync {
         if (rec == null) {
             return;
         }
-        // No write over a day that could not be read: its notes would be
-        // lost. The reading stays unsynced and the next try picks it up.
-        // Never the read's own code: a 200 that is not a list is no proof
-        // the day holds the reading.
-        if (responseCode != 200 || !((data as Object?) instanceof Array)) {
+        var obj = data as Object?;
+        data = null;
+        var days = null as Array?;
+        if (responseCode == 200 && obj instanceof Array) {
+            days = obj as Array;
+        } else if (_dayCheck && responseCode == 200 && obj instanceof Dictionary) {
+            days = [obj] as Array;
+        } else if (_dayCheck && responseCode == 404) {
+            days = [] as Array;
+        }
+        obj = null;
+        if (days == null) {
+            // Some watches cannot read a JSON list (-400, or a 200 that is
+            // not one), as restore found: ask for the day itself, an object.
+            if (!_dayCheck && (responseCode == -400 || responseCode == 200)) {
+                _dayCheck = true;
+                _pendingRec = rec;
+                if (readDay(wellnessUrl(rec.date))) {
+                    return;
+                }
+                _pendingRec = null;
+            }
+            // No write over a day that could not be read: its notes would be
+            // lost. The reading stays unsynced and the next try picks it up.
+            // Never the read's own code: a 200 that is not a list is no
+            // proof the day holds the reading.
             onWebResponse(-1, null);
             return;
         }
-        var days = data as Object as Array;
-        data = null;
         var existing = null as String?;
         if (days.size() > 0 && days[0] instanceof Dictionary) {
             var c = (days[0] as Dictionary<Object, Object?>).get("comments");
@@ -255,7 +299,10 @@ class IntervalsSync {
                 existing = c as String;
             }
         }
-        var held = holdsReading(days, rec);
+        // Only a retry can find its reading there already (written by the
+        // cloud or an earlier try). A new measurement is always written: a
+        // second one the same day may round to the same rMSSD.
+        var held = _batchMode && holdsReading(days, rec);
         days = null;
         if (held) {
             onWebResponse(200, null);
@@ -605,8 +652,10 @@ class IntervalsSync {
         if (!(commentsObj instanceof String)) {
             return null;
         }
-        var comments = commentsObj as String;
-        if (comments.find(COMMENT_MARKER) == null) {
+        // Only a day with TrueHRV's own line: a note that just mentions
+        // TrueHRV is the user's, and the tags come from that line.
+        var own = IntervalsNotes.ownLine(commentsObj as String);
+        if (own == null) {
             return null;
         }
 
@@ -680,9 +729,7 @@ class IntervalsSync {
             rec.stress = mapDirectFrom4(stress4);
         }
 
-        // Tags from TrueHRV's own line: the user's notes may say "Tags:" too.
-        var own = IntervalsNotes.ownLine(comments);
-        rec.tags = parseTagsFromComments((own != null) ? own : comments);
+        rec.tags = parseTagsFromComments(own);
         rec.artPct = 0.0f;
         rec.dur = 60;
         rec.src = HrvModels.SRC_RESTORED;

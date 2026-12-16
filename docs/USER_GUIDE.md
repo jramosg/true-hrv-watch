@@ -340,11 +340,11 @@ desarrollador. Necesitas el móvil conectado al reloj por Bluetooth.
    Para días más antiguos usa **Sincronizar Intervals** en el menú del
    reloj, que envía por lotes todos los días pendientes.
 
-Antes de escribir una medición, el reloj consulta su día en Intervals.icu.
-Si ya tiene la línea `TrueHRV` con el mismo rMSSD (porque la escribió
-TrueHRV Cloud, por ejemplo), la da por enviada y no vuelve a escribir ese
-día. Si no, reemplaza solo su propia línea `TrueHRV` en las notas del día y
-deja tal cual lo que hayas escrito tú en Intervals.icu. Si no consigue leer
+Antes de escribir una medición, el reloj consulta su día en Intervals.icu y
+reemplaza solo su propia línea `TrueHRV` en las notas del día: lo que hayas
+escrito tú en Intervals.icu se queda. En un reintento, si el día ya tiene la
+línea `TrueHRV` con el mismo rMSSD (porque la escribió TrueHRV Cloud, por
+ejemplo), la da por enviada y no vuelve a escribir ese día. Si no consigue leer
 el día, no lo escribe: la medición queda "Pend." y se reintenta más tarde.
 
 **Con TrueHRV Cloud:** si el reloj está vinculado y en la web tienes

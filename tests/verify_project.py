@@ -368,8 +368,8 @@ def check_monkeyc_hygiene(en_ids):
         fail("IntervalsSync.mc missing per-day restore fallback implementation")
     if "HTTP_REQUEST_METHOD_GET" not in intervals_src:
         fail("IntervalsSync.mc missing HTTP_REQUEST_METHOD_GET for restore")
-    if "comments.find(COMMENT_MARKER) == null" not in intervals_src:
-        fail("IntervalsSync.mc restore parser must reject entries lacking COMMENT_MARKER")
+    if "var own = IntervalsNotes.ownLine(commentsObj as String);" not in intervals_src:
+        fail("IntervalsSync.mc restore parser must reject entries lacking TrueHRV's own line")
     if "!hasDate(merged, rec.date)" not in history_src:
         fail("HistoryStore.mc mergeImportedRecords must never overwrite existing local records for the same date")
     if "hasDateKey(addedDates, cur.date)" not in history_src or "HrvModels.SRC_RESTORED" not in history_src:
@@ -1731,7 +1731,7 @@ def ref_parse_wellness_entry(d):
     if not isinstance(d, dict):
         return None
     comments = d.get("comments")
-    if not isinstance(comments, str) or "TrueHRV" not in comments:
+    if not isinstance(comments, str) or ref_own_line(comments) is None:
         return None
     date_str = d.get("id") if isinstance(d.get("id"), str) else d.get("date")
     if not isinstance(date_str, str) or len(date_str) < 10:
@@ -1778,7 +1778,7 @@ def ref_parse_wellness_entry(d):
         "soreness": ref_map_direct_from_4(soreness4) if soreness4 > 0 else 0,
         "stress": ref_map_direct_from_4(stress4) if stress4 > 0 else 0,
         "cond": 0,
-        "tags": ref_parse_tags_from_comments(ref_own_line(comments) or comments),
+        "tags": ref_parse_tags_from_comments(ref_own_line(comments)),
         "advice": "BUILDING",
         "synced": True,
         "ortho": False,
@@ -3094,6 +3094,10 @@ def check_intervals_notes_merge():
          "Before run\nAfter: felt OK\n" + seg),
         ("TrueHRV said rest\nTrueHRVx\nI like TrueHRV | a lot\nTrueHRV", "TrueHRV",
          "TrueHRV said rest\nTrueHRVx\nI like TrueHRV | a lot\nTrueHRV"),
+        ("A\n\nB\n", "TrueHRV", "A\nB\nTrueHRV"),
+        ("\nTrueHRV", "TrueHRV", "TrueHRV"),
+        ("  - indented \nMañana: café \u00f1 \U0001F3C3 ok", "TrueHRV",
+         "  - indented\nMañana: café \u00f1 \U0001F3C3 ok\nTrueHRV"),
     ]
     for existing, segment, want in cases:
         got = ref_merge_comments(existing, segment)
@@ -3102,17 +3106,24 @@ def check_intervals_notes_merge():
         if ref_merge_comments(got, segment) != got:
             fail(f"notes merge is not idempotent for {existing!r}")
     tags_in_notes = "Tags: Alcohol\nTrueHRV | Tags: Sick"
-    if ref_parse_tags_from_comments(ref_own_line(tags_in_notes) or tags_in_notes) != 4:
+    if ref_parse_tags_from_comments(ref_own_line(tags_in_notes)) != 4:
         fail("restore must read tags from TrueHRV's own line, not the user's notes")
+    prose = {"id": "2026-11-20", "hrv": 58.0, "comments": "TrueHRV said rest. Tags: Travel"}
+    if ref_parse_wellness_entry(prose) is not None:
+        fail("restore must skip a day whose notes only mention TrueHRV")
 
     read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
     src = read("source/export/IntervalsSync.mc")
     start = mc_function_body(src, "startUpload")
     check = mc_function_body(src, "onCheckResponse")
-    if "sendPut(" in start or "onCheckResponse" not in start:
+    if "sendPut(" in start or "readDay(" not in start:
         fail("IntervalsSync.startUpload must read the day before every PUT")
-    if "responseCode != 200" not in check or "_sinceTs" in check:
+    if "if (days == null) {" not in check or "_sinceTs" in check:
         fail("IntervalsSync.onCheckResponse must never PUT over a day it could not read")
+    if "readDay(wellnessUrl(rec.date))" not in check or "responseCode == -400" not in check:
+        fail("IntervalsSync.onCheckResponse must read the day itself on watches that cannot read lists")
+    if "var held = _batchMode && holdsReading(days, rec);" not in check:
+        fail("IntervalsSync must always write a new measurement (only a retry may skip)")
     if "sendPut(rec, existing)" not in check:
         fail("IntervalsSync.onCheckResponse must pass the day's notes to sendPut")
     if "IntervalsNotes.ownLine(comments as String) != null" not in mc_function_body(src, "holdsReading"):
