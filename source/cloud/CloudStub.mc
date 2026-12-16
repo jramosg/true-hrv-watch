@@ -16,6 +16,7 @@ module Cloud {
     const OP_FLUSH = 7;
     const OP_MENU_ADD = 8;
     const OP_MENU_SELECT = 9;
+    const OP_RESTORE = 10;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
     }

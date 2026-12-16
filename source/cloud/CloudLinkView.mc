@@ -143,6 +143,8 @@ class CloudLinkView extends WatchUi.View {
             var token = (data as Dictionary).get("access_token");
             if (token instanceof String) {
                 Cloud.saveToken(token as String);
+                // A new or reset watch starts with the portal's history.
+                Cloud.restore(null, false);
                 stopTimer();
                 _stage = STAGE_DONE;
                 if (Attention has :vibrate) {

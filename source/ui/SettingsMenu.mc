@@ -172,6 +172,10 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             }
         } else if (id == :cloud) {
             Cloud.go(Cloud.OP_MENU_SELECT, item, null);
+        } else if (id == :cloud_restore) {
+            _restoreItem = item;
+            item.setSubLabel("...");
+            Cloud.go(Cloud.OP_RESTORE, method(:onRestoreProgress), null);
         } else if (id == :forget_sensor) {
             AppConfig.clearPreferredSensors();
             item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSensorCleared) as String);

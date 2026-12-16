@@ -243,3 +243,54 @@ function cloudIgnoresAnUnknownOperation(logger as Test.Logger) as Boolean {
     Cloud.go(99, null, null);
     return true;
 }
+
+// The fields the user maps as their own source (true-hrv-cloud#14): an
+// upload reply or the history saves them as the bits IntervalsSync reads.
+(:test, :cloudtest)
+function cloudSavesTheIntervalsFieldsToSkip(logger as Test.Logger) as Boolean {
+    Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
+    Cloud.saveSkip({ "intervals_pushed" => "queued" });
+    var untouched = Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) == null;
+    Cloud.saveSkip({ "intervals_skip" => ["hrv", "restingHR", "other", 3] });
+    var both = AppConfig.intervalsSkip() == (AppConfig.SKIP_HRV | AppConfig.SKIP_RHR);
+    Cloud.saveSkip({ "intervals_skip" => ["hrvSDNN"] });
+    var sdnn = AppConfig.intervalsSkip() == AppConfig.SKIP_SDNN;
+    Cloud.saveSkip({ "intervals_skip" => [] });
+    var none = AppConfig.intervalsSkip() == 0 && Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) != null;
+    Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
+    logger.debug("untouched=" + untouched + " both=" + both + " sdnn=" + sdnn + " none=" + none);
+    return untouched && both && sdnn && none;
+}
+
+// A day of `GET /v1/device/history` (keys of DailyRecord.fromDict) becomes a
+// restored record that never goes to Intervals.icu.
+(:test, :cloudtest)
+function cloudRestoredDaysAreSyncedRecords(logger as Test.Logger) as Boolean {
+    var r = new CloudRestore(null, false);
+    var recs = r.parseDays([
+        {
+            "date" => "2026-01-14", "ts" => 1768366800, "rmssd" => 54.0,
+            "lnRmssd" => 3.989, "score" => 4.98, "rhr" => 60.0, "sdnn" => 0.0,
+            "pnn50" => 0.0, "artPct" => 0.0, "dur" => 60, "tags" => 0,
+            "source" => "intervals_custom"
+        },
+        {
+            "date" => "2026-01-15", "ts" => 1768458900, "rmssd" => 70.0,
+            "lnRmssd" => 4.248, "score" => 7.5, "rhr" => 51.0, "sdnn" => 55.0,
+            "pnn50" => 24.0, "artPct" => 1.0, "dur" => 60, "tags" => 4,
+            "sleep" => 4, "ortho" => true, "sRmssd" => 30.0, "sHr" => 75.0,
+            "pHr" => 88, "dHr" => 24.0, "source" => "watch"
+        },
+        "not a day"
+    ]);
+    if (recs.size() != 2) {
+        return false;
+    }
+    var a = recs[0];
+    var b = recs[1];
+    logger.debug("a=" + a.date + "/" + a.rmssd + " b=" + b.date + "/" + b.pHr);
+    return a.date.equals("2026-01-14") && a.rmssd == 54.0f && a.rhr == 60.0f
+        && a.synced && a.src.equals(HrvModels.SRC_RESTORED)
+        && a.advice == HrvModels.ADVICE_BUILDING && !a.ortho
+        && b.ortho && b.pHr == 88 && b.sleep == 4 && b.tags == 4 && b.synced;
+}
