@@ -1,0 +1,1 @@
+New: a reading from the last two days that could not reach Intervals.icu (phone away at the end of the measurement) is retried automatically the next time you open the app. Before retrying, the watch checks whether the day already has that reading and, if so, skips the write so it does not overwrite your notes on Intervals.icu.

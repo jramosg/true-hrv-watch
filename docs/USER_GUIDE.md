@@ -334,9 +334,23 @@ desarrollador. Necesitas el móvil conectado al reloj por Bluetooth.
    - Pega la **API Key**.
    - Deja **Athlete ID = 0** o escribe el tuyo.
 4. Guarda. Tras la siguiente medición, el resumen mostrará
-   "Sync: OK". Si el envío falla, quedará "Pend." y podrás reintentar
-   con **Sincronizar Intervals** en el menú del reloj. Se envían por lotes
-   todos los días pendientes.
+   "Sync: OK". Si el envío falla (por ejemplo, el móvil no estaba cerca),
+   quedará "Pend." y se reintentará automáticamente al abrir la app con el
+   móvil conectado, para las mediciones de los dos últimos días.
+   Para días más antiguos usa **Sincronizar Intervals** en el menú del
+   reloj, que envía por lotes todos los días pendientes.
+
+Antes de reintentar una medición, el reloj consulta su día en Intervals.icu:
+si ya tiene la línea `TrueHRV` con el mismo rMSSD (porque la escribió
+TrueHRV Cloud, por ejemplo), la da por enviada y no vuelve a escribir ese
+día, para no borrar tus notas.
+
+**Con TrueHRV Cloud:** si el reloj está vinculado y en la web tienes
+Intervals.icu conectado con la opción **Enviar mediciones nuevas, check-in y
+etiquetas a Intervals.icu** activada, el servidor también envía a
+Intervals.icu las mediciones nuevas de los dos últimos días al recibirlas.
+Espera un minuto para dar prioridad al reloj y no escribe un día que ya
+tenga esa medición, así que el día se escribe una sola vez.
 
 **Qué se envía (Wellness del día):** HRV (rMSSD), SDNN, FC en reposo,
 readiness, y si respondiste el check-in: sueño, fatiga, agujetas y estrés.
