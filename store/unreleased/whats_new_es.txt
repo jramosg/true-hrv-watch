@@ -1,0 +1,1 @@
+Nuevo: una medición que no llegó a Intervals.icu (móvil lejos al terminar) se reenvía la próxima vez que abras la app, para los dos últimos días. Antes de escribir, el reloj comprueba si el día ya la tiene, así se conservan tus notas en Intervals.icu.

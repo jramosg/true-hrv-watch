@@ -120,8 +120,9 @@ screen adds a 14-day consistency line, for example 11/14 days.
 - **Direct Intervals.icu Wellness sync** from the watch: HRV (rMSSD), SDNN,
   resting HR, readiness, sleep, fatigue, soreness, stress and a comment.
   The comment always starts with the TrueHRV marker, followed by the
-  orthostatic summary and your tags. Uses your own API key. Unsynced days
-  are sent in batch from the menu.
+  orthostatic summary and your tags. Uses your own API key. A reading that
+  could not be sent (phone away) is sent again the next time you open the
+  app; older unsynced days are sent in batch from the menu.
 - **Restore from Intervals.icu** from the watch menu, for example after a
   reinstall or on a new watch. Only days uploaded by TrueHRV carry the TrueHRV marker and are restored; entries written by hand or by other apps are ignored. Days
   already on the watch are never overwritten.

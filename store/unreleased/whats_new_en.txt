@@ -1,0 +1,1 @@
+New: a reading that could not reach Intervals.icu (phone away at the end of the measurement) is sent again the next time you open the app, for the last two days. Before writing, the watch checks whether the day already has it, so your notes on Intervals.icu are kept.

@@ -124,7 +124,9 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
   HRV (rMSSD), SDNN, FC en reposo, readiness, sueño, fatiga, agujetas, estrés
   y un comentario. El comentario siempre empieza con la marca TrueHRV,
   seguida del resumen ortostático y tus etiquetas. Usa tu propia API key.
-  Los días sin sincronizar se envían por lotes desde el menú.
+  Una medición que no se pudo enviar (móvil lejos) se reenvía la próxima vez
+  que abras la app; los días más antiguos sin sincronizar se envían por lotes
+  desde el menú.
 - **Restaurar desde Intervals.icu** desde el menú del reloj, por ejemplo tras
   reinstalar o en un reloj nuevo. Solo los días subidos por TrueHRV llevan la marca TrueHRV y se restauran; las entradas escritas a mano o por otras apps se ignoran. Los días que ya están en el reloj nunca se sobrescriben.
 - **Sincronización opcional con TrueHRV Cloud (Beta gratuita — TRUE LABS)**:
