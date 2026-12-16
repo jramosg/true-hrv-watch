@@ -263,6 +263,14 @@ class IntervalsSync {
         if (rec == null) {
             return;
         }
+        // A TrueHRV line next to the user's own hrv would be read back as a
+        // TrueHRV reading: nothing goes, the reading only counts as synced.
+        // Checked here, after the read, so a list the cloud sent meanwhile
+        // counts, and a batch goes one network reply per reading.
+        if ((AppConfig.intervalsSkip() & AppConfig.SKIP_HRV) != 0) {
+            onWebResponse(200, null);
+            return;
+        }
         var obj = data as Object?;
         data = null;
         var days = null as Array?;
@@ -352,6 +360,13 @@ class IntervalsSync {
             "readiness" => readiness
         } as Dictionary<Object, Object>;
 
+        var skip = AppConfig.intervalsSkip();
+        if ((skip & AppConfig.SKIP_RHR) != 0) {
+            payload.remove("restingHR");
+        }
+        if ((skip & AppConfig.SKIP_SDNN) != 0) {
+            payload.remove("hrvSDNN");
+        }
         if (rec.sleep > 0) {
             payload.put("sleepQuality", mapInverseTo4(rec.sleep));
         }
@@ -648,6 +663,10 @@ class IntervalsSync {
     }
 
     private function parseWellnessEntry(d as Dictionary<Object, Object?>) as HrvModels.DailyRecord? {
+        var skip = AppConfig.intervalsSkip();
+        if ((skip & AppConfig.SKIP_HRV) != 0) {
+            return null;
+        }
         var commentsObj = d.get("comments");
         if (!(commentsObj instanceof String)) {
             return null;
@@ -694,12 +713,12 @@ class IntervalsSync {
         rec.lnRmssd = Math.ln(hrv).toFloat();
 
         var sdnn = toFloatVal(d.get("hrvSDNN"), 0.0f);
-        if (sdnn > 0.0f) {
+        if (sdnn > 0.0f && (skip & AppConfig.SKIP_SDNN) == 0) {
             rec.sdnn = sdnn;
         }
 
         var rhr = toFloatVal(d.get("restingHR"), 0.0f);
-        if (rhr > 0.0f) {
+        if (rhr > 0.0f && (skip & AppConfig.SKIP_RHR) == 0) {
             rec.rhr = rhr;
         }
 

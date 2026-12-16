@@ -7,6 +7,26 @@ module AppConfig {
     const KEY_PREF_ANT_ID = "pref_ant_id";
     const KEY_PREF_BLE_NAME = "pref_ble_name";
 
+    // Built-in Intervals.icu fields the user keeps their own reading in (the
+    // cloud's field mapping, true-hrv-cloud#14), saved by the cloud client as
+    // these bits. IntervalsSync never writes them nor reads them back as
+    // TrueHRV's; with SKIP_HRV it writes nothing at all, as the cloud does.
+    const INTERVALS_SKIP_STORE = "intervals_skip_v1";
+    const SKIP_HRV = 1;
+    const SKIP_RHR = 2;
+    const SKIP_SDNN = 4;
+
+    function intervalsSkip() as Number {
+        try {
+            var v = Storage.getValue(INTERVALS_SKIP_STORE);
+            if (v instanceof Number) {
+                return v as Number;
+            }
+        } catch (ex) {
+        }
+        return 0;
+    }
+
     function getNumberProp(key as String, defaultVal as Number) as Number {
         try {
             var v = Properties.getValue(key);

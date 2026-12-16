@@ -4,6 +4,8 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.StringUtil;
 import Toybox.System;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -32,6 +34,7 @@ module Cloud {
     const OP_FLUSH = 7;
     const OP_MENU_ADD = 8;
     const OP_MENU_SELECT = 9;
+    const OP_RESTORE = 10;
 
     var _buf as ByteArray? = null;
     var _n as Number = 0;
@@ -40,6 +43,8 @@ module Cloud {
     var _phasesOut as Array<Number> = [0] as Array<Number>;
     var _rr as String? = null;
     var _sync as CloudSync? = null;
+    var _restore as CloudRestore? = null;
+    var _probed as Boolean = false;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
         if (op == OP_BEAT) {
@@ -62,6 +67,8 @@ module Cloud {
             addMenuItem(a as WatchUi.Menu2);
         } else if (op == OP_MENU_SELECT) {
             onMenuSelect(a as WatchUi.MenuItem);
+        } else if (op == OP_RESTORE) {
+            restore(a as Method?, false);
         }
     }
 
@@ -72,6 +79,68 @@ module Cloud {
             :cloud,
             null
         ));
+        if (isLinked()) {
+            menu.addItem(new WatchUi.MenuItem(
+                WatchUi.loadResource(Rez.Strings.MenuRestoreCloud) as String,
+                null,
+                :cloud_restore,
+                null
+            ));
+        }
+    }
+
+    // The built-in Intervals.icu fields the user maps as their own source
+    // (`intervals_skip` in an upload reply or the history), kept as the
+    // bits IntervalsSync reads. A reply without the list changes nothing.
+    function saveSkip(data as Object?) as Void {
+        if (!(data instanceof Dictionary)) {
+            return;
+        }
+        var list = (data as Dictionary).get("intervals_skip");
+        if (!(list instanceof Array)) {
+            return;
+        }
+        var mask = 0;
+        for (var i = 0; i < list.size(); i++) {
+            var f = list[i];
+            if (!(f instanceof String)) {
+                continue;
+            }
+            if (f.equals("hrv")) {
+                mask |= AppConfig.SKIP_HRV;
+            } else if (f.equals("restingHR")) {
+                mask |= AppConfig.SKIP_RHR;
+            } else if (f.equals("hrvSDNN")) {
+                mask |= AppConfig.SKIP_SDNN;
+            }
+        }
+        try {
+            if (mask != AppConfig.intervalsSkip()
+                    || Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) == null) {
+                Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, mask);
+            }
+        } catch (ex) {
+        }
+    }
+
+    // Restores the portal's history (`probe`: only today, to learn the
+    // fields to skip on a watch linked before this version). One at a time;
+    // `cb` gets the same calls as IntervalsSync.restoreHistory's. A request
+    // while a full restore runs (the one after linking) follows that one.
+    function restore(cb as Method?, probe as Boolean) as Void {
+        var running = _restore;
+        if (running != null && cb != null && running.follow(cb)) {
+            return;
+        }
+        if (running != null || !isLinked()) {
+            if (cb != null) {
+                cb.invoke(true, false, 0, 0, 1);
+            }
+            return;
+        }
+        var r = new CloudRestore(cb, probe);
+        _restore = r;
+        r.start();
     }
 
     function baseUrl() as String {
@@ -105,10 +174,13 @@ module Cloud {
 
     // Unlinking also drops anything not uploaded yet: a watch later paired to
     // another account must never send the previous owner's readings to it.
+    // The fields to skip belong to that account too.
     function clearToken() as Void {
+        _probed = false;
         try {
             Storage.deleteValue(TOKEN_KEY);
             Storage.deleteValue(OUTBOX_KEY);
+            Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
         } catch (ex) {
         }
     }
@@ -299,6 +371,19 @@ module Cloud {
     }
 
     function flush() as Void {
+        // A probe that fails is tried again at the next flush (CloudRestore
+        // resets `_probed`).
+        if (!_probed && _restore == null && isLinked()) {
+            _probed = true;
+            var known = null;
+            try {
+                known = Storage.getValue(AppConfig.INTERVALS_SKIP_STORE);
+            } catch (ex) {
+            }
+            if (known == null) {
+                restore(null, true);
+            }
+        }
         var s = _sync;
         if (s == null) {
             s = new CloudSync();
@@ -398,6 +483,10 @@ class CloudSync {
 
     public function onUploadResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         _inFlight = false;
+        // A reply that lands after unlinking belongs to the old account.
+        if ((responseCode == 200 || responseCode == 201) && Cloud.isLinked()) {
+            Cloud.saveSkip(data);
+        }
         if (responseCode == 200 || responseCode == 201 || responseCode == 422) {
             // 422 means the server will never accept this payload: drop it
             // rather than retry it forever and block the readings behind it.
@@ -407,6 +496,154 @@ class CloudSync {
             Cloud.clearToken();
         } else {
             scheduleRetry();
+        }
+    }
+}
+
+// The portal's history for this watch (`GET /v1/device/history`): the latest
+// reading of each day, imports included, in 15-day pages back to the 75 days
+// the watch keeps. A day the watch already holds keeps its own reading
+// (HistoryStore.mergeImportedRecords).
+(:cloud)
+class CloudRestore {
+    const CHUNK_DAYS = 15;
+    const CHUNKS = 5;
+
+    private var _cb as Method?;
+    private var _probe as Boolean;
+    private var _chunks as Number;
+    private var _days as Number;
+    private var _idx as Number = 0;
+    private var _added as Number = 0;
+    private var _baseTs as Number;
+
+    public function initialize(cb as Method?, probe as Boolean) {
+        _cb = cb;
+        _probe = probe;
+        _chunks = probe ? 1 : CHUNKS;
+        _days = probe ? 1 : CHUNK_DAYS;
+        _baseTs = noonOf(Time.now());
+    }
+
+    // Local noon of the moment's day: pages step back in whole days of
+    // 86400 s, and a DST change of an hour then never crosses midnight.
+    static function noonOf(m as Time.Moment) as Number {
+        var info = Gregorian.info(m, Time.FORMAT_SHORT);
+        return m.value() + (12 - (info.hour as Number)) * 3600
+            - (info.min as Number) * 60 - (info.sec as Number);
+    }
+
+    // Takes over reporting for a request made while this restore runs. A
+    // probe reads only today, so it cannot stand in for a full restore.
+    function follow(cb as Method) as Boolean {
+        if (_probe) {
+            return false;
+        }
+        _cb = cb;
+        return true;
+    }
+
+    public function start() as Void {
+        if (!fetch()) {
+            finish(false);
+        }
+    }
+
+    private function fetch() as Boolean {
+        if (!Cloud.isLinked() || !System.getDeviceSettings().phoneConnected) {
+            return false;
+        }
+        var until = HistoryStore.formatDateKey(new Time.Moment(_baseTs - _idx * _days * 86400));
+        var options = {
+            :method => Communications.HTTP_REQUEST_METHOD_GET,
+            :headers => {
+                "Authorization" => "Bearer " + Cloud.getToken()
+            },
+            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+        };
+        try {
+            Communications.makeWebRequest(
+                Cloud.baseUrl() + "/v1/device/history?until=" + until + "&days=" + _days.toString(),
+                null, options, method(:onResponse)
+            );
+            return true;
+        } catch (ex) {
+            return false;
+        }
+    }
+
+    public function onResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
+        if (responseCode == 401) {
+            Cloud.clearToken();
+        }
+        if (responseCode != 200 || !(data instanceof Dictionary) || !Cloud.isLinked()) {
+            finish(false);
+            return;
+        }
+        Cloud.saveSkip(data);
+        var days = (data as Dictionary).get("days");
+        data = null;
+        if (days instanceof Array) {
+            var recs = parseDays(days as Array);
+            days = null;
+            if (recs.size() > 0) {
+                var added = HistoryStore.mergeImportedRecords(recs);
+                if (added < 0) {
+                    finish(false);
+                    return;
+                }
+                _added += added;
+            }
+        }
+        _idx += 1;
+        if (_idx >= _chunks) {
+            finish(true);
+            return;
+        }
+        var cb = _cb;
+        if (cb != null) {
+            cb.invoke(false, true, _added, _idx, _chunks);
+        }
+        if (!fetch()) {
+            finish(false);
+        }
+    }
+
+    // Restored days count as synced: the watch never sends them to
+    // Intervals.icu, where an import would come back as a TrueHRV reading.
+    function parseDays(days as Array) as Array<HrvModels.DailyRecord> {
+        var out = [] as Array<HrvModels.DailyRecord>;
+        for (var i = 0; i < days.size(); i++) {
+            var d = days[i];
+            if (d instanceof Dictionary) {
+                var rec = HrvModels.DailyRecord.fromDict(d as Dictionary<Object, Object?>);
+                if (rec.date.length() != 10 || rec.ts <= 0 || rec.rmssd <= 0.0f) {
+                    continue;
+                }
+                if (rec.lnRmssd <= 0.0f) {
+                    rec.lnRmssd = Math.ln(rec.rmssd).toFloat();
+                }
+                rec.src = HrvModels.SRC_RESTORED;
+                rec.synced = true;
+                rec.advice = HrvModels.ADVICE_BUILDING;
+                out.add(rec);
+            }
+        }
+        return out;
+    }
+
+    private function finish(ok as Boolean) as Void {
+        var cb = _cb;
+        _cb = null;
+        Cloud._restore = null;
+        if (_probe && !ok) {
+            Cloud._probed = false;
+        }
+        if (_added > 0) {
+            WatchUi.requestUpdate();
+        }
+        if (cb != null) {
+            cb.invoke(true, ok, _added, _idx, _chunks);
         }
     }
 }

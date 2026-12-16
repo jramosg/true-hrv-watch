@@ -108,6 +108,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _sync as IntervalsSync;
     private var _syncItem as WatchUi.MenuItem? = null;
     private var _restoreItem as WatchUi.MenuItem? = null;
+    // One restore at a time: both report to `_restoreItem`.
+    private var _restoring as Boolean = false;
 
     public function initialize() {
         Menu2InputDelegate.initialize();
@@ -164,14 +166,26 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 item.setSubLabel("...");
             }
         } else if (id == :restore_intervals) {
+            if (_restoring) {
+                return;
+            }
             _restoreItem = item;
             if (_sync.restoreHistory(method(:onRestoreProgress))) {
+                _restoring = true;
                 item.setSubLabel("1/" + _sync.RESTORE_CHUNKS.toString() + "...");
             } else {
                 item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
             }
         } else if (id == :cloud) {
             Cloud.go(Cloud.OP_MENU_SELECT, item, null);
+        } else if (id == :cloud_restore) {
+            if (_restoring) {
+                return;
+            }
+            _restoreItem = item;
+            _restoring = true;
+            item.setSubLabel("...");
+            Cloud.go(Cloud.OP_RESTORE, method(:onRestoreProgress), null);
         } else if (id == :forget_sensor) {
             AppConfig.clearPreferredSensors();
             item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSensorCleared) as String);
@@ -189,6 +203,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     public function onRestoreProgress(done as Boolean, ok as Boolean, restoredCount as Number, chunkIdx as Number, totalChunks as Number) as Void {
+        if (done) {
+            _restoring = false;
+        }
         var ri = _restoreItem;
         if (ri == null) {
             return;
