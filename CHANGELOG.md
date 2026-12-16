@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
 ### Added
 - **Readings that did not reach Intervals.icu are sent again when the app opens.** A reading the watch could not write at the end of the measurement (phone away) stayed "Pend." until "Sync Intervals" in the settings menu. The Home screen now retries, once per launch and with the phone connected, the readings of the last two days. Older ones still go with "Sync Intervals".
 
