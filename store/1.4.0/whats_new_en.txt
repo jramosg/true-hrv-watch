@@ -1,0 +1,7 @@
+What's new in 1.4.0
+
+New: Restore from Cloud. A watch linked to TrueHRV Cloud downloads the last 75 days from the portal, including readings imported there from your Intervals.icu fields (Kubios, for example) or HRV4Training. It runs once right after linking and is in the settings menu. Not on Forerunner 245, fenix 6 / 6S, Enduro or Instinct 3 Solar 45 mm.
+
+Changed: if you map a built-in Intervals.icu field (hrv, restingHR, hrvSDNN) to your own readings in the portal, the watch never writes over it.
+
+Changed: when Restore from Intervals finds no day with the TrueHRV marker, it now says "0 TrueHRV days". Readings from other apps come in through Restore from Cloud.

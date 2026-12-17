@@ -1,4 +1,4 @@
-# TrueHRV v1.3.0 — Guía de usuario
+# TrueHRV v1.4.0 — Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -378,6 +378,10 @@ lleva la marca `TrueHRV`** (con `hrv > 0`), sin sobrescribir ningún día que ya
 esté guardado en el reloj. Así no se mezclan los valores de HRV nocturna de
 Garmin con tu línea base matutina de TrueHRV, siempre que hayas desmarcado
 **Resting HR** y **HRV (rMSSD)** en la conexión de Garmin (ver arriba).
+Si ningún día lleva la marca, el menú muestra **0 días TrueHRV**: las
+lecturas que guardas en Intervals.icu desde otra app (Kubios en `hrv` o en un
+campo personalizado) no se restauran así. Para esas, usa **Restaurar de la
+nube** (abajo).
 
 **Campos que mapeaste en la web:** si en TrueHRV Cloud (Mis datos → mapeo de
 campos de Intervals.icu) apuntas un campo integrado (`hrv`, `restingHR` o
@@ -548,6 +552,13 @@ cannot read lists, where restore may take a few minutes): only days marked with
 `TrueHRV` are restored, so existing local days are never overwritten and
 Garmin's overnight values stay out of your morning baseline as long as
 **Resting HR** and **HRV (rMSSD)** are unchecked on the Garmin connection above.
+When no day carries the marker, the item reads **0 TrueHRV days**: readings
+you keep in Intervals.icu from another app (Kubios in `hrv`, or a custom field)
+are not restored this way. Map those fields in TrueHRV Cloud and import them
+there, then use **Restore from Cloud**: on a watch linked to TrueHRV Cloud it
+fetches the last 75 days from the portal, imported readings included, and runs
+once right after linking. Not on the Forerunner 245, fēnix 6 / 6S, Enduro or
+Instinct 3 Solar 45 mm.
 
 **History and deleting readings:** the History screen (`UP` from Home, or
 `DOWN` from Trends) highlights the selected reading. `START` or a tap on the

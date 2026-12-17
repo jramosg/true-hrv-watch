@@ -15,11 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
 ### Added
 - **Restore from Cloud.** A watch linked to TrueHRV Cloud gets "Restore from Cloud" in the settings menu, and runs it once right after linking. It downloads the last 75 days from the portal in pages of 15, the day's latest reading by the portal's rule, and adds the days the watch does not hold yet as synced readings. Readings imported in the portal (an Intervals.icu field mapping, HRV4Training) reach the watch this way too. Not on the watches without Cloud sync (Forerunner 245, fēnix 6 / 6S, Enduro, Instinct 3 Solar 45 mm). Needs TrueHRV Cloud 1.6.0. (true-hrv-cloud#16)
 
 ### Changed
 - **TrueHRV never writes over an Intervals.icu field you mapped to your own reading.** When the portal maps a built-in field (`hrv`, `restingHR`, `hrvSDNN`) to your own readings, for example from Kubios, the watch learns it from TrueHRV Cloud (each upload and each restore) and leaves a mapped `restingHR` or `hrvSDNN` out of its write. With `hrv` mapped it writes nothing to Intervals.icu and counts the reading as synced: a `TrueHRV` line next to your own `hrv` would make that value read back as a TrueHRV reading. Restore from Intervals ignores mapped fields as well. Needs TrueHRV Cloud 1.6.0; without a Cloud link nothing changes. (true-hrv-cloud#19)
+- **"Restore from Intervals" says when it finds no TrueHRV day.** It restores only days whose Intervals.icu notes carry the `TrueHRV` line, so readings kept there by another app (Kubios in `hrv`, or a custom field) never came in, and the item said only "0 restored". It now reads "0 TrueHRV days". Those readings reach the watch through the portal: map the fields there, then "Restore from Cloud". "Restore from Cloud" still says "0 restored".
 
 ## [1.3.0] - 2026-12-16
 
