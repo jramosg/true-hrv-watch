@@ -3,8 +3,8 @@ import Toybox.Math;
 
 class HrvCalculator {
     private const WINDOW_SIZE = 11;
-    private const MIN_RR_MS = 300.0f;
-    private const MAX_RR_MS = 2000.0f;
+    const MIN_RR_MS = 300.0f;
+    const MAX_RR_MS = 2000.0f;
     private const MAX_RSA_DEV = 0.55f;
     private const MAX_SLOPE_JUMP = 0.32f;
     private const TREND_DAMP = 0.65f;
@@ -53,6 +53,10 @@ class HrvCalculator {
         _minHr = 0;
         _maxHr = 0;
         _lastRr = 0.0f;
+    }
+
+    public static function isValidRr(rrMs as Float) as Boolean {
+        return rrMs >= MIN_RR_MS && rrMs <= MAX_RR_MS;
     }
 
     public function addBeat(rrMs as Float) as Boolean {

@@ -97,6 +97,10 @@
         <string id="MeasureSearchingHint">Use H10/HRM chest strap</string>
         <string id="MeasureSearchingHintShort">Use H10/HRM strap</string>
         <string id="MeasureConnecting">Connecting</string>
+        <string id="MeasureConnected">Strap Connected</string>
+        <string id="MeasureConnectedShort">Connected</string>
+        <string id="MeasureWaitingBeat">Waiting for heartbeat</string>
+        <string id="MeasureWaitingBeatShort">Waiting beat</string>
         <!-- No strap after 20 s: title and rotating tips -->
         <string id="MeasureNoStrap">No strap yet</string>
         <string id="MeasureNoStrapShort">No strap</string>

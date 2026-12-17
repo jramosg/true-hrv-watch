@@ -125,13 +125,12 @@ class MeasureView extends WatchUi.View {
         _sensorLabel = label;
 
         if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
-            _fitRecorder.discard();
-            Cloud.go(Cloud.OP_DISCARD, null, null);
+            if (_state != STATE_SEARCHING) {
+                _fitRecorder.discard();
+                Cloud.go(Cloud.OP_DISCARD, null, null);
+            }
             _state = STATE_ERROR_NO_RR;
             vibratePulse(80, 250);
-        } else if (status == _sensorMgr.STATUS_CONNECTED && _state == STATE_SEARCHING) {
-            vibratePulse(60, 120);
-            enterWarmupOrRecording();
         } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && _liveRr <= 0.0f) {
             _fitRecorder.discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
@@ -146,16 +145,37 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onSensorBeat(hrBpm as Number, rrMs as Float, source as String, label as String) as Void {
+        if (_state == STATE_SEARCHING) {
+            if (!HrvCalculator.isValidRr(rrMs)) {
+                return;
+            }
+            _liveHr = hrBpm;
+            _liveRr = rrMs;
+            _sensorSource = source;
+            _sensorLabel = label;
+            _beatFlash = !_beatFlash;
+            if (_warmupSec > 0) {
+                vibratePulse(60, 120);
+            }
+            enterWarmupOrRecording();
+            if (_state == STATE_RECORDING) {
+                var firstKept = _supineCalc.addBeat(rrMs);
+                Cloud.go(Cloud.OP_BEAT, rrMs, firstKept);
+                if (firstKept) {
+                    _fitRecorder.recordBeat(rrMs);
+                }
+            }
+            WatchUi.requestUpdate();
+            return;
+        }
+
         _liveHr = hrBpm;
         _liveRr = rrMs;
         _sensorSource = source;
         _sensorLabel = label;
         _beatFlash = !_beatFlash;
 
-        if (_state == STATE_SEARCHING) {
-            vibratePulse(60, 120);
-            enterWarmupOrRecording();
-        } else if (_state == STATE_RECORDING) {
+        if (_state == STATE_RECORDING) {
             var kept = _supineCalc.addBeat(rrMs);
             Cloud.go(Cloud.OP_BEAT, rrMs, kept);
             if (kept) {
@@ -419,28 +439,36 @@ class MeasureView extends WatchUi.View {
 
     private function drawSearching(dc as Graphics.Dc, cx as Number, cy as Number, w as Number, h as Number, minDim as Number) as Void {
         var compact = Theme.compact(dc);
+        var connected = (_sensorMgr.getStatus() == _sensorMgr.STATUS_CONNECTED);
+        var accent = connected ? Theme.GREEN : Theme.CYAN;
         var step = _searchTicks % 3;
         dc.setPenWidth(2);
         if (!compact) {
-            dc.setColor((step == 0) ? Theme.CYAN : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
+            dc.setColor((step == 0) ? accent : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(cx, cy, (minDim * 0.24f).toNumber());
-            dc.setColor((step == 1) ? Theme.CYAN : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
+            dc.setColor((step == 1) ? accent : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(cx, cy, (minDim * 0.35f).toNumber());
-            dc.setColor((step == 2) ? Theme.CYAN : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
+            dc.setColor((step == 2) ? accent : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(cx, cy, (minDim * 0.45f).toNumber());
         }
 
         var blePhase = _sensorMgr.getBlePhase();
         var bleBusy = (blePhase == BLE_CONNECT || blePhase == BLE_ENABLE
             || blePhase == BLE_RECONNECT);
-        var help = (_searchTicks >= HELP_AFTER_S) && !bleBusy;
+        var help = (_searchTicks >= HELP_AFTER_S) && !bleBusy && !connected;
+        var titleRes = connected
+            ? Rez.Strings.MeasureConnected
+            : (help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching);
+        var titleShortRes = connected
+            ? Rez.Strings.MeasureConnectedShort
+            : (help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort);
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
-            WatchUi.loadResource(help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching) as String,
-            WatchUi.loadResource(help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort) as String);
+            WatchUi.loadResource(titleRes) as String,
+            WatchUi.loadResource(titleShortRes) as String);
 
         if (!compact) {
-            Theme.drawEcgPulse(dc, cx, (h * 0.44f).toNumber(), (w * 0.48f).toNumber(), (h * 0.08f).toNumber(), Theme.CYAN);
+            Theme.drawEcgPulse(dc, cx, (h * 0.44f).toNumber(), (w * 0.48f).toNumber(), (h * 0.08f).toNumber(), accent);
         }
 
         var radios = "";
@@ -449,16 +477,27 @@ class MeasureView extends WatchUi.View {
             if (radios.length() > 0) { radios += "  •  "; }
             radios += "BLE";
         }
+        var badge = radios;
+        if (connected && _sensorLabel.length() > 0) {
+            badge = _sensorLabel;
+            if (badge.length() > 18) {
+                var sub = badge.substring(0, 18);
+                if (sub != null) { badge = sub; }
+            }
+        }
         Theme.drawPillBadge(
             dc, cx, compact ? Theme.slot(dc, 3) : (h * 0.61f).toNumber(),
-            radios, Theme.SURFACE, Theme.CYAN, Theme.CYAN, Graphics.FONT_XTINY
+            badge, Theme.SURFACE, accent, accent, Graphics.FONT_XTINY
         );
 
-        // While a BLE device is connecting, say so and name it: before, a
-        // strap that connected and dropped left no trace on this screen.
+        // While connected without a beat yet, or while a BLE device is
+        // connecting, show that state instead of the generic search hint.
         var hint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
         var hintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
-        if (bleBusy) {
+        if (connected) {
+            hint = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeat) as String;
+            hintShort = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeatShort) as String;
+        } else if (bleBusy) {
             hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
             hint = hintShort + " " + _sensorMgr.getBleName();
         } else if (help) {

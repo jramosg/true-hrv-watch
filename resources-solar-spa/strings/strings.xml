@@ -1,5 +1,7 @@
 <resources>
     <strings>
+        <string id="MeasureConnected">Conectada</string>
+        <string id="MeasureWaitingBeat">Espera latido</string>
         <string id="MeasureHoldStill">Quieto</string>
         <string id="MeasureRecording">Midiendo</string>
         <string id="MeasureStandUp">DE PIE</string>
