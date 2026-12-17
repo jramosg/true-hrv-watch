@@ -166,7 +166,7 @@
         <!-- Summary -->
         <string id="SummaryTitle">Resumen Matutino</string>
         <string id="SummaryDetailsTitle">Detalles</string>
-        <string id="SummaryLnRmssd">ln(rMSSD)</string>
+        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
         <string id="SummarySdnn">SDNN</string>
@@ -199,9 +199,10 @@
 
         <!-- Trends, Insights & History -->
         <string id="TrendsTitle">Tendencia $1$d</string>
+        <string id="TrendsTitleNorm">rMSSD/RR $1$d</string>
         <string id="TrendsNoData">Mide 2+ días para gráficas</string>
         <string id="TrendsBase7d">7d</string>
-        <string id="TrendsRange">Norm</string>
+        <string id="TrendsRange">Rango</string>
         <string id="InsightsTitle">Tus etiquetas</string>
         <string id="InsightsSubtitle">Cambio típico con etiqueta</string>
         <string id="InsightsLowSample">* muestra baja (&lt;6d)</string>

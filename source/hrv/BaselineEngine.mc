@@ -36,6 +36,22 @@ module BaselineEngine {
         return r.lnRmssd;
     }
 
+    // A value of the decision series as the screens show it: rMSSD in ms for
+    // ln(rMSSD), rMSSD/RR in % for ln(rMSSD/RR).
+    function displayValue(v as Float, metric as Number) as String {
+        var x = Math.pow(Math.E, v).toFloat();
+        return (metric == HrvModels.METRIC_NORMALISED)
+            ? (x * 100.0f).format("%.1f") + "%" : x.format("%.0f") + " ms";
+    }
+
+    function displayRange(lo as Float, hi as Float, metric as Number) as String {
+        var a = Math.pow(Math.E, lo).toFloat();
+        var b = Math.pow(Math.E, hi).toFloat();
+        return (metric == HrvModels.METRIC_NORMALISED)
+            ? (a * 100.0f).format("%.1f") + "-" + (b * 100.0f).format("%.1f") + "%"
+            : a.format("%.0f") + "-" + b.format("%.0f") + " ms";
+    }
+
     // [7-day mean, 60-day mean, 60-day SD] of the decision series.
     function seriesStats(win7 as Array<HrvModels.DailyRecord>, ref as Array<HrvModels.DailyRecord>,
             metric as Number) as Array<Float> {
@@ -226,6 +242,12 @@ module BaselineEngine {
             dSwcHigh = dMean + (0.5f * dEffSd);
             dSevere = dMean - (1.0f * dEffSd);
         }
+        status.metric = metric;
+        status.decToday = dToday;
+        status.decBase7 = dBase7;
+        status.decMean60d = dMean;
+        status.decSwcLow = dSwcLow;
+        status.decSwcHigh = dSwcHigh;
 
         // Athlete-relative score & normal-range position when calibrated (daysCollected >= 4)
         if (status.daysCollected >= 4) {
