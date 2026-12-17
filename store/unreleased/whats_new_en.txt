@@ -1,0 +1,3 @@
+Changed: with the Normalised readiness metric, the Home bar, the 14-day trend and the Details page now show rMSSD/RR, the value the advice is decided on, so they agree with PROCEED, REDUCE and REST. They used to show ln(rMSSD) whatever the setting.
+
+Changed: no more logarithms on screen. The 7-day mean and your normal range read in ms (for example 7d: 86 ms, Range: 74-95 ms), or as rMSSD/RR in % with the Normalised metric (7d: 8.1%, Range: 7.7-8.6%), the same value as Intervals.icu HRV:HR. "Norm" on the trend now reads "Range".
