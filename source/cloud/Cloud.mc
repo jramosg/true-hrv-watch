@@ -17,8 +17,9 @@ import Toybox.WatchUi;
 module Cloud {
     const TOKEN_KEY = "cloud_token_v1";
     const OUTBOX_KEY = "cloud_outbox_v1";
+    const OUTBOX_OVERFLOW_KEY = "cloud_outbox_overflow_v1";
     const MAX_EVENTS = 640;
-    const MAX_OUTBOX = 2;
+    const MAX_OUTBOX = 7;
     const CLIENT_REV = "cloud1";
     const TICKS_MASK = 0x7FFF;
     const REJECTED_BIT = 0x8000;
@@ -45,6 +46,9 @@ module Cloud {
     var _sync as CloudSync? = null;
     var _restore as CloudRestore? = null;
     var _probed as Boolean = false;
+    // The settings item whose label changes when the unlink is confirmed.
+    var _unlinkItem as WatchUi.MenuItem? = null;
+    var _outboxOverflow as Boolean = false;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
         if (op == OP_BEAT) {
@@ -177,9 +181,11 @@ module Cloud {
     // The fields to skip belong to that account too.
     function clearToken() as Void {
         _probed = false;
+        _outboxOverflow = false;
         try {
             Storage.deleteValue(TOKEN_KEY);
             Storage.deleteValue(OUTBOX_KEY);
+            Storage.deleteValue(OUTBOX_OVERFLOW_KEY);
             Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
         } catch (ex) {
         }
@@ -265,6 +271,50 @@ module Cloud {
 
     // --- Outbox ---
 
+    function hasOutboxOverflow() as Boolean {
+        if (_outboxOverflow) {
+            return true;
+        }
+        try {
+            var v = Storage.getValue(OUTBOX_OVERFLOW_KEY);
+            if (v instanceof Boolean && (v as Boolean)) {
+                _outboxOverflow = true;
+                return true;
+            }
+        } catch (ex) {
+        }
+        return false;
+    }
+
+    function setOutboxOverflow(flag as Boolean) as Void {
+        _outboxOverflow = flag;
+        try {
+            if (flag) {
+                Storage.setValue(OUTBOX_OVERFLOW_KEY, true);
+            } else {
+                Storage.deleteValue(OUTBOX_OVERFLOW_KEY);
+            }
+        } catch (ex) {
+        }
+    }
+
+    function writeOutbox(box as Array) as Boolean {
+        var dropped = false;
+        while (box.size() > 0) {
+            try {
+                Storage.setValue(OUTBOX_KEY, box);
+                return !dropped;
+            } catch (ex) {
+                dropped = true;
+                if (box.size() <= 1) {
+                    return false;
+                }
+                box = box.slice(1, null);
+            }
+        }
+        return false;
+    }
+
     function enqueue(rec as HrvModels.DailyRecord, result as HrvModels.HrvMeasurementResult) as Void {
         var rr = _rr;
         _rr = null;
@@ -273,12 +323,17 @@ module Cloud {
         }
         var box = readOutbox();
         box.add(buildPayload(rec, result, rr));
+        var trimmed = false;
         while (box.size() > MAX_OUTBOX) {
             box = box.slice(1, null);
+            trimmed = true;
         }
-        try {
-            Storage.setValue(OUTBOX_KEY, box);
-        } catch (ex) {
+        if (writeOutbox(box)) {
+            if (trimmed) {
+                setOutboxOverflow(true);
+            }
+        } else {
+            setOutboxOverflow(true);
         }
     }
 
@@ -296,11 +351,13 @@ module Cloud {
     function dropOldest() as Void {
         var box = readOutbox();
         if (box.size() == 0) {
+            setOutboxOverflow(false);
             return;
         }
         try {
             if (box.size() == 1) {
                 Storage.deleteValue(OUTBOX_KEY);
+                setOutboxOverflow(false);
             } else {
                 Storage.setValue(OUTBOX_KEY, box.slice(1, null));
             }
@@ -399,9 +456,25 @@ module Cloud {
         if (baseUrl().length() == 0) {
             return WatchUi.loadResource(Rez.Strings.CloudNoServer) as String;
         }
-        return isLinked()
-            ? (WatchUi.loadResource(Rez.Strings.CloudLinked) as String)
-            : (WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String);
+        if (!isLinked()) {
+            return WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+        }
+        if (hasOutboxOverflow()) {
+            return WatchUi.loadResource(Rez.Strings.CloudOutboxOverflow) as String;
+        }
+        return WatchUi.loadResource(Rez.Strings.CloudLinked) as String;
+    }
+
+    // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"
+    // that is the second half of the double press that opened it).
+    function unlinkConfirmed() as Void {
+        var item = _unlinkItem;
+        _unlinkItem = null;
+        clearToken();
+        if (item != null) {
+            item.setSubLabel(menuLabel());
+        }
+        WatchUi.requestUpdate();
     }
 
     function onMenuSelect(item as WatchUi.MenuItem) as Void {
@@ -409,9 +482,14 @@ module Cloud {
             return;
         }
         if (isLinked()) {
-            clearToken();
-            item.setSubLabel(menuLabel());
-            WatchUi.requestUpdate();
+            _unlinkItem = item;
+            WatchUi.pushView(
+                new WatchUi.Confirmation(
+                    WatchUi.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
+                ),
+                new ConfirmActionDelegate(new Lang.Method(Cloud, :unlinkConfirmed)),
+                WatchUi.SLIDE_LEFT
+            );
             return;
         }
         WatchUi.pushView(new CloudLinkView(), new CloudLinkDelegate(item), WatchUi.SLIDE_LEFT);

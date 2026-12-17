@@ -209,7 +209,7 @@ module HistoryStore {
         }
     }
 
-    function saveAll(records as Array<HrvModels.DailyRecord>) as Boolean {
+    function saveHistoryOnly(records as Array<HrvModels.DailyRecord>) as Boolean {
         var raw = [] as Array<Storage.ValueType>;
         var startIdx = 0;
         var cap = maxRecords();
@@ -221,13 +221,21 @@ module HistoryStore {
         }
         try {
             Storage.setValue(STORAGE_KEY, raw);
-            if (records.size() > 0) {
-                writeGlanceSummary(records[records.size() - 1]);
-            }
             return true;
         } catch (ex) {
             return false;
         }
+    }
+
+    // Saves the history (trimmed to the cap) and the glance summary.
+    function saveAll(records as Array<HrvModels.DailyRecord>) as Boolean {
+        if (!saveHistoryOnly(records)) {
+            return false;
+        }
+        if (records.size() > 0) {
+            writeGlanceSummary(records[records.size() - 1]);
+        }
+        return true;
     }
 
     // Adds or replaces (same date) `rec` in `all`, the history the caller
@@ -352,12 +360,42 @@ module HistoryStore {
         var changed = false;
         for (var i = 0; i < all.size(); i++) {
             if (all[i].date.equals(dateStr) && (ts <= 0 || all[i].ts == ts)) {
-                all[i].synced = true;
-                changed = true;
+                if (!all[i].synced) {
+                    all[i].synced = true;
+                    changed = true;
+                }
             }
         }
         if (changed) {
-            return saveAll(all);
+            return saveHistoryOnly(all);
+        }
+        return true;
+    }
+
+    function markSyncedBatch(entries as Array<Array<Object> >) as Boolean {
+        if (entries.size() == 0) {
+            return true;
+        }
+        var all = loadAll();
+        var changed = false;
+        for (var j = 0; j < entries.size(); j++) {
+            var entry = entries[j];
+            if (entry.size() < 2 || !(entry[0] instanceof String) || !(entry[1] instanceof Number)) {
+                continue;
+            }
+            var dateStr = entry[0] as String;
+            var ts = entry[1] as Number;
+            for (var i = 0; i < all.size(); i++) {
+                if (all[i].date.equals(dateStr) && (ts <= 0 || all[i].ts == ts)) {
+                    if (!all[i].synced) {
+                        all[i].synced = true;
+                        changed = true;
+                    }
+                }
+            }
+        }
+        if (changed) {
+            return saveHistoryOnly(all);
         }
         return true;
     }

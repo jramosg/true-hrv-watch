@@ -60,7 +60,6 @@
         <string id="SetIntervalsEnabled">Sync to Intervals.icu</string>
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
         <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
-        <string id="SetLicenseKey">Pro License Key (Optional)</string>
         <string id="SetCloudApiBase">TrueHRV Cloud server URL (optional)</string>
 
         <!-- Advice -->
@@ -241,7 +240,9 @@
         <string id="MenuRestoreCloud">Restore from Cloud</string>
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
+        <string id="CloudOutboxOverflow">Queue full - reading lost</string>
         <string id="CloudNotLinked">Not linked - select</string>
+        <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Link TrueHRV Cloud</string>
         <string id="CloudLinkWaiting">Enter the code there</string>
         <string id="CloudLinkDone">Linked!</string>

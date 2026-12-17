@@ -60,7 +60,6 @@
         <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
         <string id="SetIntervalsApiKey">API Key de Intervals.icu</string>
-        <string id="SetLicenseKey">Licencia Pro (Opcional)</string>
         <string id="SetCloudApiBase">URL del servidor TrueHRV Cloud (opcional)</string>
 
         <!-- Advice -->
@@ -241,7 +240,9 @@
         <string id="MenuRestoreCloud">Restaurar de la nube</string>
         <string id="CloudNoServer">Pon la URL en ajustes</string>
         <string id="CloudLinked">Vinculado - elige p. desvincular</string>
+        <string id="CloudOutboxOverflow">Cola llena - lectura perdida</string>
         <string id="CloudNotLinked">Sin vincular - elige</string>
+        <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Vincular TrueHRV Cloud</string>
         <string id="CloudLinkWaiting">Introduce el código ahí</string>
         <string id="CloudLinkDone">¡Vinculado!</string>

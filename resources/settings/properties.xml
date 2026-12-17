@@ -13,7 +13,6 @@
         <property id="intervalsEnabled" type="boolean">false</property>
         <property id="intervalsAthleteId" type="string">0</property>
         <property id="intervalsApiKey" type="string"></property>
-        <property id="licenseKey" type="string"></property>
         <property id="cloudApiBase" type="string">https://api.truehrv.jonramos.dev</property>
     </properties>
 </resources>

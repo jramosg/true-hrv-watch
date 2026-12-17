@@ -128,10 +128,6 @@ module AppConfig {
         return getStringProp("intervalsApiKey", "");
     }
 
-    function getLicenseKey() as String {
-        return getStringProp("licenseKey", "");
-    }
-
     function getPreferredAntId() as Number {
         try {
             var v = Storage.getValue(KEY_PREF_ANT_ID);

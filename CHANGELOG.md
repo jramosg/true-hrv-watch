@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Readiness metric setting.** "Readiness Metric" in the settings menu and in Garmin Connect: `ln(rMSSD)` (default) or `Normalised ln(rMSSD/RR)`, which takes the heart-rate dependence out so a rise that only follows a lower HR no longer scores above range. Switching re-scores the whole history; the screens still draw ln(rMSSD). The setting goes to TrueHRV Cloud with each upload, so update the cloud before this build reaches watches. (#23)
 - **Low Intake / Dieting tag.** A new check-in tag, written to Intervals.icu as "Low Intake" and read back by Restore. It shows in Tag Insights, and unlike Sick and Injury it keeps the day in the baseline, so the high-HRV/low-HR flag can see those days. (#23)
 
+### Changed
+- **Unlinking TrueHRV Cloud asks first.** Selecting "TrueHRV Cloud" in the settings menu of a linked watch used to unlink it straight away, losing any readings still waiting to upload. It now asks "Unlink TrueHRV Cloud?" and unlinks only on Yes. A double press on the row no longer answers Yes by accident, the same as when deleting readings from History. (#26)
+- **The watch keeps a week of readings that TrueHRV Cloud has not received.** A linked watch that cannot reach the server used to keep only the last 2 readings and drop older ones without a word. It now keeps 7, and when one is dropped anyway (an 8th day offline, or the watch's storage is full) the TrueHRV Cloud row in the settings menu says "Queue full - reading lost" until every waiting reading is uploaded or the watch is unlinked. Not on the watches without Cloud sync. (#27)
+- **Sending readings to Intervals.icu writes the watch's storage once per batch.** "Sync Intervals" and the retry when the app opens used to read and rewrite the whole history after every reading sent (30 reads and 30 writes for 15 readings); they now load the unsent readings once and save their synced marks once, when the batch ends, fails or the app closes (2 reads, 1 write). If the watch shuts down without closing the app, the next sync finds those readings on Intervals.icu and only marks them. (#24)
+
 ## [1.4.0] - 2026-12-17
 
 ### Added
