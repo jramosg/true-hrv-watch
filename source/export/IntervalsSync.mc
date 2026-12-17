@@ -114,6 +114,8 @@ class IntervalsSync {
     private var _batchQueue as Array<HrvModels.DailyRecord?> = [] as Array<HrvModels.DailyRecord?>;
     private var _batchIdx as Number = 0;
     private var _batchSynced as Array<Array<Object> > = [] as Array<Array<Object> >;
+    // This instance's onStop hook, kept so that only it is removed again.
+    private var _stopCb as Method? = null;
 
     private var _restoreCallback as Method? = null;
     private var _restoreChunkIdx as Number = 0;
@@ -143,7 +145,10 @@ class IntervalsSync {
     // `sinceTs` (0: all). Each day is read first (see startUpload): one that
     // already holds the reading, written by the cloud or an earlier try, is
     // only marked synced. Unsynced records are loaded once into a bounded
-    // in-memory queue and synced flags are flushed once when the batch ends.
+    // in-memory queue and synced flags are flushed once when the batch ends
+    // (or the app stops). If the app dies without onStop, the flags of that
+    // batch are lost: the next sync reads those days, finds the reading and
+    // only marks it. A record deleted mid-batch is still sent.
     public function syncNextUnsynced(callback as Method?, sinceTs as Number) as Number {
         if (_inFlight) {
             return 1;
@@ -172,7 +177,7 @@ class IntervalsSync {
             clearBatchState();
             return 0;
         }
-        setStopFlush(method(:flushBatch));
+        setStopFlush(true);
         if (startUpload(target, callback, true)) {
             return 1;
         }
@@ -208,13 +213,22 @@ class IntervalsSync {
         _batchQueue = [] as Array<HrvModels.DailyRecord?>;
         _batchIdx = 0;
         _batchSynced = [] as Array<Array<Object> >;
-        setStopFlush(null);
+        setStopFlush(false);
     }
 
-    private function setStopFlush(cb as Method?) as Void {
+    private function setStopFlush(on as Boolean) as Void {
         var app = Application.getApp();
-        if (app has :registerStopFlush) {
-            (app as TrueHrvApp).registerStopFlush(cb);
+        if (!(app has :addStopFlush)) {
+            return;
+        }
+        var trueApp = app as TrueHrvApp;
+        if (_stopCb != null) {
+            trueApp.removeStopFlush(_stopCb as Method);
+            _stopCb = null;
+        }
+        if (on) {
+            _stopCb = method(:flushBatch);
+            trueApp.addStopFlush(_stopCb as Method);
         }
     }
 
@@ -498,7 +512,8 @@ class IntervalsSync {
                 if (startUpload(nextRec, next, true)) {
                     return;
                 }
-                ok = false;
+                // As before batching: `ok` reports the last upload, the
+                // rest stays unsynced for the next try.
                 _callback = next;
             }
         }

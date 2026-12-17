@@ -227,14 +227,13 @@ module HistoryStore {
         }
     }
 
+    // Saves the history (trimmed to the cap) and the glance summary.
     function saveAll(records as Array<HrvModels.DailyRecord>) as Boolean {
-        var cap = maxRecords();
-        var toSave = (records.size() > cap) ? recentOf(records, cap) : records;
-        if (!saveHistoryOnly(toSave)) {
+        if (!saveHistoryOnly(records)) {
             return false;
         }
-        if (toSave.size() > 0) {
-            writeGlanceSummary(toSave[toSave.size() - 1]);
+        if (records.size() > 0) {
+            writeGlanceSummary(records[records.size() - 1]);
         }
         return true;
     }

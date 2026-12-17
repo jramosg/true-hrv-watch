@@ -832,10 +832,13 @@ def check_low_memory_history_cap():
     outside = hist.replace(max_body or "", "").replace(trim_body, "")
     if len(re.findall(r"\bMAX_RECORDS\b", outside)) != 1:
         fail("MAX_RECORDS may only be declared in HistoryStore (and read by maxRecords/trimStoredToCap); every trim must use maxRecords()")
-    for fn in ("saveAll", "mergeImportedRecords"):
+    for fn in ("saveHistoryOnly", "mergeImportedRecords"):
         body = mc_function_body(hist, fn)
         if not body or "maxRecords()" not in body:
             fail(f"HistoryStore.{fn} must trim to maxRecords()")
+    save_all = mc_function_body(hist, "saveAll") or ""
+    if "saveHistoryOnly(records)" not in save_all:
+        fail("HistoryStore.saveAll must trim through saveHistoryOnly")
     if re.search(r"\bMAX_RECORDS\b", read("source/export/IntervalsSync.mc")):
         fail("IntervalsSync.mc must not use MAX_RECORDS")
 
@@ -3251,7 +3254,7 @@ def check_batch_sync_defer_flush():
         fail("IntervalsSync.nextPending (per-record HistoryStore.getUnsynced) must not return")
 
     sync_next = mc_function_body(sync, "syncNextUnsynced") or ""
-    for req in ("batchCap()", "HistoryStore.getUnsynced()", "rec.ts >= _sinceTs", "pending = null;", "dequeueNext()", "method(:flushBatch)", "clearBatchState()"):
+    for req in ("batchCap()", "HistoryStore.getUnsynced()", "rec.ts >= _sinceTs", "pending = null;", "dequeueNext()", "setStopFlush(true)", "clearBatchState()"):
         if req not in sync_next:
             fail(f"IntervalsSync.syncNextUnsynced missing {req}")
 
@@ -3283,8 +3286,12 @@ def check_batch_sync_defer_flush():
 
     # TrueHrvApp: glance-safe onStop flush
     on_stop = mc_function_body(app, "onStop") or ""
-    if "_stopFlush" not in on_stop or "cb.invoke()" not in on_stop:
-        fail("TrueHrvApp.onStop must invoke registered _stopFlush callback")
+    if "_stopFlushes" not in on_stop or ".invoke()" not in on_stop:
+        fail("TrueHrvApp.onStop must invoke every registered stop flush")
+    set_flush = mc_function_body(sync, "setStopFlush") or ""
+    if "removeStopFlush(" not in set_flush or "_stopCb" not in set_flush:
+        fail("IntervalsSync.setStopFlush must remove only its own hook "
+             "(_stopCb), never another batch's")
     for forbidden in ("HistoryStore", "IntervalsSync"):
         if forbidden in on_stop:
             fail(f"TrueHrvApp.onStop runs in glance process and must not reference {forbidden}")
@@ -3410,15 +3417,19 @@ def run_batch_sync_tests():
     # Batched (after) IntervalsSync + TrueHrvApp mirror
     class MockApp:
         def __init__(self):
-            self._stop_flush = None
+            self._stop_flushes = []
 
-        def register_stop_flush(self, cb):
-            self._stop_flush = cb
+        def add_stop_flush(self, cb):
+            self._stop_flushes.append(cb)
+
+        def remove_stop_flush(self, cb):
+            if cb in self._stop_flushes:
+                self._stop_flushes.remove(cb)
 
         def on_stop(self):
-            cb = self._stop_flush
-            self._stop_flush = None
-            if cb is not None:
+            cbs = self._stop_flushes
+            self._stop_flushes = []
+            for cb in cbs:
                 cb()
 
     class BatchedIntervalsSync:
@@ -3437,6 +3448,7 @@ def run_batch_sync_tests():
             self._callback = None
             self.uploaded = []
             self.max_live_queue_refs = 0
+            self._stop_cb = None
 
         def _batch_cap(self):
             store_cap = self.st.max_records()
@@ -3461,7 +3473,15 @@ def run_batch_sync_tests():
             self._batch_queue = []
             self._batch_idx = 0
             self._batch_synced = []
-            self.app.register_stop_flush(None)
+            self._set_stop_flush(False)
+
+        def _set_stop_flush(self, on):
+            if self._stop_cb is not None:
+                self.app.remove_stop_flush(self._stop_cb)
+                self._stop_cb = None
+            if on:
+                self._stop_cb = self.flush_batch
+                self.app.add_stop_flush(self._stop_cb)
 
         def sync_record(self, rec, callback):
             if self._in_flight:
@@ -3496,7 +3516,7 @@ def run_batch_sync_tests():
             self._batch_count = 0
             self._batch_synced = []
             target = self._dequeue_next()
-            self.app.register_stop_flush(self.flush_batch)
+            self._set_stop_flush(True)
             self._pending_date = target["date"]
             self._pending_ts = target["ts"]
             self._callback = callback
@@ -3564,7 +3584,7 @@ def run_batch_sync_tests():
     assert st_batch.reads[STORAGE_KEY] == 2, f"Expected <=2 reads, got {st_batch.reads[STORAGE_KEY]}"
     assert st_batch.writes[STORAGE_KEY] == 1, f"Expected 1 STORAGE_KEY write, got {st_batch.writes[STORAGE_KEY]}"
     assert st_batch.writes[GLANCE_KEY] == 0, f"Expected 0 GLANCE_KEY writes, got {st_batch.writes[GLANCE_KEY]}"
-    assert syncer._batch_queue == [] and syncer._batch_synced == [] and syncer._callback is None and app._stop_flush is None
+    assert syncer._batch_queue == [] and syncer._batch_synced == [] and syncer._callback is None and app._stop_flushes == []
     stored = st_batch.data[STORAGE_KEY]
     assert sum(1 for r in stored if r["synced"]) == 15
     assert all(not r["synced"] for r in stored[:5]) and all(r["synced"] for r in stored[5:])
@@ -3661,7 +3681,27 @@ def run_batch_sync_tests():
     assert syncer_since.sync_next_unsynced(None, recs_since[-1]["ts"] + 1) == 0
     assert st_since.reads[STORAGE_KEY] == 1 and st_since.writes[STORAGE_KEY] == 0 and st_since.writes[GLANCE_KEY] == 0
 
-    ok("Batch unsynced queue & deferred flush tests (15-rec I/O 30R/30W -> 2R/1W, 128 KB cap, partial fail, onStop, single-rec, same-date ts) verified")
+    # 8. Two batches at once (HomeView retry + "Sync Intervals"): the first
+    #    ending must not drop the second's onStop hook
+    st_two = MockStorage(total_memory=524288)
+    hs_save_all(st_two, make_records(6, synced=False))
+    st_two.reset_counters()
+    app_two = MockApp()
+    sync_a = BatchedIntervalsSync(st_two, app_two)
+    sync_b = BatchedIntervalsSync(st_two, app_two)
+    since_a = st_two.data[STORAGE_KEY][-1]["ts"]
+    assert sync_a.sync_next_unsynced(None, since_a) == 1
+    assert sync_b.sync_next_unsynced(None, 0) == 1
+    sync_b.on_web_response(200)
+    sync_b.on_web_response(200)
+    sync_a.on_web_response(200)
+    assert app_two._stop_flushes == [sync_b._stop_cb], "B's hook must survive A's end"
+    app_two.on_stop()
+    synced_two = {r["date"] for r in st_two.data[STORAGE_KEY] if r["synced"]}
+    assert "2026-03-05" in synced_two, "B's pending flag must reach storage"
+    assert app_two._stop_flushes == []
+
+    ok("Batch unsynced queue & deferred flush tests (15-rec I/O 30R/30W -> 2R/1W, 128 KB cap, partial fail, onStop, single-rec, same-date ts, concurrent batches) verified")
 
 
 if __name__ == "__main__":
