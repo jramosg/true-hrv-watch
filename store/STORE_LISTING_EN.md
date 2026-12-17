@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.5.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.5.1 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -165,17 +165,11 @@ describe compatibility.
 
 ---
 
-## What's New in v1.5.0
+## What's New in v1.5.1
 
-New: several days of high HRV with a low resting HR now give amber, "HRV up, HR low: check food & load", instead of a green day. It can be good adaptation, but also accumulated fatigue or low energy intake. It asks you to check, it is not a diagnosis, and it needs 7 days of history.
+Changed: with the Normalised readiness metric, the Home bar, the 14-day trend and the Details page now show rMSSD/RR, the value the advice is decided on, so they agree with PROCEED, REDUCE and REST. They used to show ln(rMSSD) whatever the setting.
 
-New: Readiness Metric setting, in the settings menu and in Garmin Connect. The advice can use ln(rMSSD) (default) or rMSSD normalised by heart rate, so a rise that only follows a lower resting HR no longer scores above your range. Switching re-scores your history. Needs TrueHRV Cloud 1.10.0 if you use the cloud.
-
-New: Low Intake / Dieting tag in the morning check-in. It goes to Intervals.icu notes and Tag Insights, and keeps the day in your baseline.
-
-Changed: unlinking TrueHRV Cloud asks first, and a watch that cannot reach the cloud keeps 7 readings waiting to upload instead of 2. If one is lost anyway, the TrueHRV Cloud row says so.
-
-Changed: Sync Intervals saves the watch's storage once per batch, so sending many days is quicker.
+Changed: no more logarithms on screen. The 7-day mean and your normal range read in ms (for example 7d: 86 ms, Range: 74-95 ms), or as rMSSD/RR in % with the Normalised metric (7d: 8.1%, Range: 7.7-8.6%), the same value as Intervals.icu HRV:HR. "Norm" on the trend now reads "Range".
 
 ## Keywords / tags
 
