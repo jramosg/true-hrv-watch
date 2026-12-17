@@ -310,18 +310,40 @@ module HistoryStore {
         var metric = AppConfig.getReadinessMetric();
         var last = Storage.getValue(AppConfig.SCORED_METRIC_STORE);
         var prev = (last instanceof Number) ? (last as Number) : HrvModels.METRIC_LN_RMSSD;
-        if (prev == metric) {
-            if (_rescorer != null) {
-                _rescorer.cancel();
-                _rescorer = null;
-            }
-            return;
-        }
+        var interrupted = _rescorer != null; // our own run, replaced by this call
         if (_rescorer != null) {
             _rescorer.cancel();
+            _rescorer = null;
         }
+        if (prev == metric) {
+            Storage.deleteValue(AppConfig.RESCORE_RUNNING_STORE);
+            return;
+        }
+        if (!interrupted && Storage.getValue(AppConfig.RESCORE_RUNNING_STORE) != null) {
+            // The last re-score never finished: the app died in it. Do not
+            // retry on every launch (that locks the user out); accept the
+            // metric and re-score only the latest day, which Home, the glance
+            // and the score ring show. Older History dots keep their advice.
+            Storage.deleteValue(AppConfig.RESCORE_RUNNING_STORE);
+            Storage.setValue(AppConfig.SCORED_METRIC_STORE, metric);
+            rescoreLatest(metric);
+            return;
+        }
+        Storage.setValue(AppConfig.RESCORE_RUNNING_STORE, 1);
         _rescorer = new MetricRescorer(loadAll(), metric);
         _rescorer.start();
+    }
+
+    function rescoreLatest(metric as Number) as Void {
+        var all = loadAll();
+        if (all.size() == 0) {
+            return;
+        }
+        var cur = all[all.size() - 1];
+        var st = BaselineEngine.evaluateWith(cur, all.slice(0, all.size() - 1), metric);
+        cur.advice = st.adviceCode;
+        cur.score = st.score;
+        saveAll(all);
     }
 
     class MetricRescorer {
@@ -383,6 +405,7 @@ module HistoryStore {
                 } catch (ex) {
                 }
             }
+            Storage.deleteValue(AppConfig.RESCORE_RUNNING_STORE);
             WatchUi.requestUpdate();
         }
     }
