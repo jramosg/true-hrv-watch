@@ -1,0 +1,7 @@
+Novedades de la 1.4.0
+
+Nuevo: Restaurar de la nube. Un reloj vinculado a TrueHRV Cloud descarga del portal los últimos 75 días, incluidas las lecturas importadas allí desde tus campos de Intervals.icu (Kubios, por ejemplo) o HRV4Training. Se ejecuta una vez al vincular y está en el menú de ajustes. No está en Forerunner 245, fenix 6 / 6S, Enduro ni Instinct 3 Solar 45 mm.
+
+Cambiado: si en el portal apuntas un campo integrado de Intervals.icu (hrv, restingHR, hrvSDNN) a tus propias lecturas, el reloj nunca escribe sobre él.
+
+Cambiado: cuando Restaurar desde Intervals no encuentra ningún día con la marca TrueHRV, ahora muestra "0 días TrueHRV". Las lecturas de otras apps llegan con Restaurar de la nube.

@@ -1,1 +1,0 @@
-Nuevo: una medición de los dos últimos días que no llegó a Intervals.icu (móvil lejos al terminar) se reintenta automáticamente la próxima vez que abras la app. Antes de reintentar, el reloj comprueba si el día ya tiene esa medición y, si es así, no la vuelve a enviar, para no sobrescribir tus notas en Intervals.icu.

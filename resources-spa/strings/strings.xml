@@ -244,6 +244,7 @@
         <string id="MenuSyncNone">Todo al día</string>
         <string id="MenuRestoreOk">Restaurados</string>
         <string id="MenuRestoreNone">0 restaurados</string>
+        <string id="MenuRestoreNoneIntervals">0 días TrueHRV</string>
         <string id="MenuSensorCleared">Borrado</string>
     </strings>
 </resources>

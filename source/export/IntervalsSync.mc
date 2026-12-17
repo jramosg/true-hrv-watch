@@ -114,6 +114,10 @@ class IntervalsSync {
     private var _restoreCallback as Method? = null;
     private var _restoreChunkIdx as Number = 0;
     private var _restoredTotal as Number = 0;
+    // Days of the last restore that carry the TrueHRV line or that the watch
+    // already held (the per-day mode does not read those). 0 with nothing
+    // restored: Intervals.icu has no TrueHRV day for the watch to take.
+    public var restoreSeen as Number = 0;
     private var _restoreBaseTs as Number = 0;
     private var _restorePerDayMode as Boolean = false;
     private var _restoreDayIdx as Number = 0;
@@ -170,6 +174,7 @@ class IntervalsSync {
         _restoreCallback = callback;
         _restoreChunkIdx = 0;
         _restoredTotal = 0;
+        restoreSeen = 0;
         _restoreBaseTs = Time.now().value();
         _restorePerDayMode = false;
         _restoreDayIdx = 0;
@@ -500,6 +505,7 @@ class IntervalsSync {
         var ok = (responseCode == 200);
         if (ok) {
             var chunkRecords = parseWellnessChunk(rawObj);
+            restoreSeen += chunkRecords.size();
             if (chunkRecords.size() > 0) {
                 var added = HistoryStore.mergeImportedRecords(chunkRecords);
                 if (added < 0) {
@@ -537,6 +543,7 @@ class IntervalsSync {
                 }
                 if (HistoryStore.hasDate(_restoreExisting, dateStr) ||
                     HistoryStore.hasDate(_restoreChunkRecords, dateStr)) {
+                    restoreSeen += 1;
                     continue;
                 }
                 if (fetchRestoreDay(dateStr)) {
@@ -546,6 +553,7 @@ class IntervalsSync {
                 return false;
             }
 
+            restoreSeen += _restoreChunkRecords.size();
             if (_restoreChunkRecords.size() > 0) {
                 var added = HistoryStore.mergeImportedRecords(_restoreChunkRecords);
                 _restoreChunkRecords = [] as Array<HrvModels.DailyRecord>;

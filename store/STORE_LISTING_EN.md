@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.3.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.4.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -160,11 +160,13 @@ describe compatibility.
 
 ---
 
-## What's New in v1.3.0
+## What's New in v1.4.0
 
-New: readings that did not reach Intervals.icu (phone away) are sent again when the app opens, for the last two days. Older ones still go with "Sync Intervals".
+New: Restore from Cloud. A watch linked to TrueHRV Cloud downloads the last 75 days from the portal, including readings imported there from your Intervals.icu fields (Kubios, for example) or HRV4Training. It runs once right after linking and is in the settings menu. Not on Forerunner 245, fenix 6 / 6S, Enduro or Instinct 3 Solar 45 mm.
 
-Fixed: TrueHRV no longer overwrites the notes you write in Intervals.icu. The watch now replaces only its own TrueHRV line in the day's notes and keeps the rest. Before writing, it checks the day and skips it if the reading is already there.
+Changed: if you map a built-in Intervals.icu field (hrv, restingHR, hrvSDNN) to your own readings in the portal, the watch never writes over it.
+
+Changed: when Restore from Intervals finds no day with the TrueHRV marker, it now says "0 TrueHRV days". Readings from other apps come in through Restore from Cloud.
 
 ## Keywords / tags
 

@@ -244,6 +244,7 @@
         <string id="MenuSyncNone">All synced</string>
         <string id="MenuRestoreOk">Restored</string>
         <string id="MenuRestoreNone">0 restored</string>
+        <string id="MenuRestoreNoneIntervals">0 TrueHRV days</string>
         <string id="MenuSensorCleared">Cleared</string>
     </strings>
 </resources>

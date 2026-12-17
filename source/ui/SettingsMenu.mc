@@ -110,6 +110,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _restoreItem as WatchUi.MenuItem? = null;
     // One restore at a time: both report to `_restoreItem`.
     private var _restoring as Boolean = false;
+    // The running restore reads Intervals.icu, not TrueHRV Cloud.
+    private var _fromIntervals as Boolean = false;
 
     public function initialize() {
         Menu2InputDelegate.initialize();
@@ -170,6 +172,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 return;
             }
             _restoreItem = item;
+            _fromIntervals = true;
             if (_sync.restoreHistory(method(:onRestoreProgress))) {
                 _restoring = true;
                 item.setSubLabel("1/" + _sync.RESTORE_CHUNKS.toString() + "...");
@@ -183,6 +186,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 return;
             }
             _restoreItem = item;
+            _fromIntervals = false;
             _restoring = true;
             item.setSubLabel("...");
             Cloud.go(Cloud.OP_RESTORE, method(:onRestoreProgress), null);
@@ -216,7 +220,12 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             if (restoredCount > 0) {
                 ri.setSubLabel("+" + restoredCount.toString() + " " + (WatchUi.loadResource(Rez.Strings.MenuRestoreOk) as String));
             } else {
-                ri.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuRestoreNone) as String);
+                // Intervals restore reads only days with the TrueHRV line;
+                // when it found none, say so: Kubios and others stay out.
+                ri.setSubLabel(WatchUi.loadResource(
+                    (_fromIntervals && _sync.restoreSeen == 0)
+                    ? Rez.Strings.MenuRestoreNoneIntervals
+                    : Rez.Strings.MenuRestoreNone) as String);
             }
         } else {
             if (restoredCount > 0) {
