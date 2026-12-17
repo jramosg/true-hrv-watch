@@ -166,7 +166,7 @@
         <!-- Summary -->
         <string id="SummaryTitle">Resumen Matutino</string>
         <string id="SummaryDetailsTitle">Detalles</string>
-        <string id="SummaryLnRmssd">ln(rMSSD)</string>
+        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
         <string id="SummarySdnn">SDNN</string>

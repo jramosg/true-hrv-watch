@@ -166,7 +166,7 @@
         <!-- Summary -->
         <string id="SummaryTitle">Morning Summary</string>
         <string id="SummaryDetailsTitle">Details</string>
-        <string id="SummaryLnRmssd">ln(rMSSD)</string>
+        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">7d Baseline</string>
         <string id="SummaryNormal60d">60d Range</string>
         <string id="SummarySdnn">SDNN</string>

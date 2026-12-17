@@ -139,6 +139,12 @@ class SummaryView extends WatchUi.View {
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * (calibrated ? 0.80f : 0.78f)).toNumber(), Graphics.FONT_XTINY, Theme.statusDesc(_status), Theme.statusDescShort(_status));
     }
 
+    // Today on the series the advice is decided on, in the units of the 7d and range rows.
+    private function todayLabel() as String {
+        return WatchUi.loadResource((_status.metric == HrvModels.METRIC_NORMALISED)
+            ? Rez.Strings.SummaryRmssdRr : Rez.Strings.SummaryRmssd) as String;
+    }
+
     private function drawDetailsPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
@@ -150,7 +156,7 @@ class SummaryView extends WatchUi.View {
         var y = (h * 0.25f).toNumber();
         var step = (h * 0.092f).toNumber();
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f"));
+        drawRow(dc, leftX, rightX, y, todayLabel(), BaselineEngine.displayValue(_status.decToday, _status.metric));
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
@@ -303,7 +309,7 @@ class SummaryView extends WatchUi.View {
     (:solar)
     private function compactRows() as Array<Array<String> > {
         var rows = [] as Array<Array<String> >;
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f")]);
+        rows.add([todayLabel(), BaselineEngine.displayValue(_status.decToday, _status.metric)]);
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String,
             BaselineEngine.displayValue(_status.decBase7, _status.metric)]);
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String,
