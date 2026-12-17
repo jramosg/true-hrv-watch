@@ -52,7 +52,8 @@ module BaselineEngine {
             : a.format("%.0f") + "-" + b.format("%.0f") + " ms";
     }
 
-    // [7-day mean, 60-day mean, 60-day SD] of the decision series.
+    // [7-day mean, 60-day mean, 60-day SD] of the decision series. Each day's
+    // value is computed once (it costs a Math.ln).
     function seriesStats(win7 as Array<HrvModels.DailyRecord>, ref as Array<HrvModels.DailyRecord>,
             metric as Number) as Array<Float> {
         var s7 = 0.0f;
@@ -64,16 +65,19 @@ module BaselineEngine {
         if (n == 0) {
             return [base7, 0.0f, 0.0f] as Array<Float>;
         }
+        var vals = [] as Array<Float>;
         var s = 0.0f;
         for (var i = 0; i < n; i++) {
-            s += seriesValue(ref[i], metric);
+            var v = seriesValue(ref[i], metric);
+            vals.add(v);
+            s += v;
         }
         var mean = s / n.toFloat();
         var sd = 0.0f;
         if (n > 1) {
             var v = 0.0f;
             for (var i = 0; i < n; i++) {
-                var d = seriesValue(ref[i], metric) - mean;
+                var d = vals[i] - mean;
                 v += d * d;
             }
             sd = Math.sqrt(v / (n - 1).toFloat()).toFloat();
