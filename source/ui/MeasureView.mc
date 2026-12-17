@@ -13,6 +13,32 @@ class MeasureView extends WatchUi.View {
     const STATE_STANDING = 4;
     const STATE_ERROR_NO_RR = 5;
 
+    const STATUS_ACT_NONE = 0;
+    const STATUS_ACT_ERROR_NO_RR = 1;
+    const STATUS_ACT_ENTER_WARMUP = 2;
+    const STATUS_ACT_ENTER_RECORDING = 3;
+    const STATUS_ACT_REVERT_SEARCH = 4;
+
+    public static function nextStatusAction(
+        status as Number,
+        currentState as Number,
+        warmupSec as Number,
+        liveRr as Float
+    ) as Number {
+        if (status == SensorManager.STATUS_ERROR_NO_RR) {
+            return STATUS_ACT_ERROR_NO_RR;
+        }
+        if (status == SensorManager.STATUS_CONNECTED && currentState == STATE_SEARCHING) {
+            return (warmupSec > 0) ? STATUS_ACT_ENTER_WARMUP : STATUS_ACT_ENTER_RECORDING;
+        }
+        if (status == SensorManager.STATUS_SEARCHING
+                && (currentState == STATE_WARMUP || currentState == STATE_RECORDING)
+                && liveRr <= 0.0f) {
+            return STATUS_ACT_REVERT_SEARCH;
+        }
+        return STATUS_ACT_NONE;
+    }
+
     private const STAND_TRANSITION_SEC = 15;
     // With no strap after HELP_AFTER_S seconds of searching, the search screen
     // says so and its hint line cycles through what usually fixes it,
@@ -124,15 +150,16 @@ class MeasureView extends WatchUi.View {
         _sensorSource = source;
         _sensorLabel = label;
 
-        if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
+        var act = nextStatusAction(status, _state, _warmupSec, _liveRr);
+        if (act == STATUS_ACT_ERROR_NO_RR) {
             _fitRecorder.discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
             _state = STATE_ERROR_NO_RR;
             vibratePulse(80, 250);
-        } else if (status == _sensorMgr.STATUS_CONNECTED && _state == STATE_SEARCHING) {
+        } else if (act == STATUS_ACT_ENTER_WARMUP || act == STATUS_ACT_ENTER_RECORDING) {
             vibratePulse(60, 120);
             enterWarmupOrRecording();
-        } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && _liveRr <= 0.0f) {
+        } else if (act == STATUS_ACT_REVERT_SEARCH) {
             _fitRecorder.discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
             _supineCalc.reset();

@@ -6,6 +6,21 @@ class AntHrmReceiver {
     private const ANT_FREQUENCY = 57;
     private const MESSAGE_PERIOD = 8070;
 
+    const ANT_RF_IGNORE = 0;
+    const ANT_RF_LOST_SEARCH = 1;
+    const ANT_RF_REOPEN = 2;
+
+    public static function classifyRfEvent(eventCode as Number) as Number {
+        if (eventCode == Ant.MSG_CODE_EVENT_RX_FAIL_GO_TO_SEARCH ||
+            eventCode == Ant.MSG_CODE_EVENT_RX_SEARCH_TIMEOUT) {
+            return ANT_RF_LOST_SEARCH;
+        }
+        if (eventCode == Ant.MSG_CODE_EVENT_CHANNEL_CLOSED) {
+            return ANT_RF_REOPEN;
+        }
+        return ANT_RF_IGNORE;
+    }
+
     private var _channel as Ant.GenericChannel? = null;
     private var _listener as SensorManager;
     private var _running as Boolean = false;
@@ -96,14 +111,14 @@ class AntHrmReceiver {
             var msgSubId = payload[0] & 0xFF;
             if (msgSubId == Ant.MSG_ID_RF_EVENT) {
                 var eventCode = payload[1] & 0xFF;
-                if (eventCode == Ant.MSG_CODE_EVENT_RX_FAIL_GO_TO_SEARCH ||
-                    eventCode == Ant.MSG_CODE_EVENT_RX_SEARCH_TIMEOUT) {
+                var rfAct = classifyRfEvent(eventCode);
+                if (rfAct == ANT_RF_LOST_SEARCH) {
                     _connected = false;
                     _lastBeatTime = null;
                     _lastBeatCount = null;
                     _listener.onAntBeatGap();
                     _listener.onAntSearchState();
-                } else if (eventCode == Ant.MSG_CODE_EVENT_CHANNEL_CLOSED) {
+                } else if (rfAct == ANT_RF_REOPEN) {
                     var ch = _channel;
                     if (ch != null && _running) {
                         try {

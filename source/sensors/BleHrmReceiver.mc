@@ -113,9 +113,134 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // ScanResults are kept, in a fixed ring for the 128 KB watches. The saved
     // strap and devices that advertise the HR service are never skipped.
     private const SKIP_MAX = 8;
+    // Consecutive packets lacking RR intervals before aborting BLE.
+    private const NO_RR_PACKETS_MAX = 15;
     // In-flight GATT operation (one at a time).
-    private const GATT_NONE = 0;
-    private const GATT_WRITE = 1;
+    const GATT_NONE = 0;
+    const GATT_WRITE = 1;
+
+    // Pure decision outcomes returned by static state-transition helpers.
+    const BLE_ACT_NONE = 0;
+    const BLE_ACT_SCAN = 1;
+    const BLE_ACT_REGISTER = 2;
+    const BLE_ACT_RETRY_ENABLE = 3;
+    const BLE_ACT_GIVE_UP = 4;
+    const BLE_ACT_GIVE_UP_SKIP = 5;
+    const BLE_ACT_RESUBSCRIBE = 6;
+    const BLE_ACT_DROP_QUIET = 7;
+    const BLE_ACT_RECONNECT = 8;
+
+    const BLE_PICK_NONE = 0;
+    const BLE_PICK_HR = 1;
+    const BLE_PICK_PREFERRED = 2;
+    const BLE_PICK_NAMED = 3;
+
+    // Pure stateless decision helpers (tested on-VM and mirrored in CI).
+    public static function profileTickAction(
+        profile as Number,
+        profileTries as Number,
+        profileThrew as Boolean,
+        phaseT as Number
+    ) as Number {
+        if (profile == 2) {
+            return BLE_ACT_SCAN;
+        }
+        var wait = (profile == 1) ? PROFILE_WAIT_S : 2;
+        if (profileTries >= PROFILE_TRIES) {
+            if (profileThrew) {
+                return BLE_ACT_SCAN;
+            }
+            wait = PROFILE_RETRY_S;
+        }
+        if (phaseT >= wait) {
+            return BLE_ACT_REGISTER;
+        }
+        return BLE_ACT_NONE;
+    }
+
+    public static function phaseTickAction(
+        phase as Number,
+        phaseT as Number,
+        pauseT as Number,
+        scanning as Boolean,
+        gattBusy as Number,
+        quietT as Number,
+        resubscribed as Boolean,
+        sawHrService as Boolean,
+        nameFails as Number,
+        enableDrops as Number
+    ) as Number {
+        if (phase == BLE_SCAN) {
+            if (!scanning && pauseT == 0 && (phaseT % 2 == 0)) {
+                return BLE_ACT_SCAN;
+            }
+        } else if (phase == BLE_CONNECT) {
+            if (phaseT >= CONNECT_S) {
+                return ((nameFails + 1) >= 2) ? BLE_ACT_GIVE_UP_SKIP : BLE_ACT_GIVE_UP;
+            }
+        } else if (phase == BLE_ENABLE) {
+            if (phaseT >= ENABLE_S) {
+                var fails = sawHrService ? nameFails : (nameFails + 1);
+                return (!sawHrService && fails >= 2) ? BLE_ACT_GIVE_UP_SKIP : BLE_ACT_GIVE_UP;
+            } else if (gattBusy == GATT_NONE) {
+                return BLE_ACT_RETRY_ENABLE;
+            }
+        } else if (phase == BLE_STREAM) {
+            if (quietT >= QUIET_S) {
+                return BLE_ACT_DROP_QUIET;
+            } else if (quietT >= QUIET_RETRY_S && !resubscribed) {
+                return BLE_ACT_RESUBSCRIBE;
+            }
+        } else if (phase == BLE_RECONNECT) {
+            if (phaseT >= RECONNECT_S) {
+                var rFails = (!sawHrService && enableDrops > 0) ? (nameFails + 1) : nameFails;
+                return (!sawHrService && rFails >= 2) ? BLE_ACT_GIVE_UP_SKIP : BLE_ACT_GIVE_UP;
+            }
+        }
+        return BLE_ACT_NONE;
+    }
+
+    public static function enableDropAction(enableDrops as Number, sawHrService as Boolean) as Number {
+        if (enableDrops >= ENABLE_DROPS_MAX) {
+            return sawHrService ? BLE_ACT_GIVE_UP : BLE_ACT_GIVE_UP_SKIP;
+        }
+        return BLE_ACT_RECONNECT;
+    }
+
+    public static function shouldSkipDevice(
+        skip as Boolean,
+        byName as Boolean,
+        profile as Number,
+        hasCandidate as Boolean
+    ) as Boolean {
+        return skip && byName && profile == 2 && hasCandidate;
+    }
+
+    public static function nextSkipIndex(skipNext as Number) as Number {
+        return (skipNext + 1) % SKIP_MAX;
+    }
+
+    public static function pickScanCandidate(
+        hasHrBest as Boolean,
+        hasPreferred as Boolean,
+        hasNamed as Boolean,
+        phaseT as Number
+    ) as Number {
+        if (hasHrBest) {
+            return BLE_PICK_HR;
+        }
+        if (hasPreferred) {
+            return BLE_PICK_PREFERRED;
+        }
+        if (hasNamed && phaseT >= NAME_GRACE_S) {
+            return BLE_PICK_NAMED;
+        }
+        return BLE_PICK_NONE;
+    }
+
+    public static function shouldEmitNoRrError(noRrPackets as Number, alreadyEmitted as Boolean) as Boolean {
+        return noRrPackets >= NO_RR_PACKETS_MAX && !alreadyEmitted;
+    }
 
     private var _hrsServiceUuid as BluetoothLowEnergy.Uuid;
     private var _hrmCharUuid as BluetoothLowEnergy.Uuid;
@@ -243,50 +368,39 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         if (_phase == BLE_IDLE) {
             tickProfile();
-        } else if (_phase == BLE_SCAN) {
-            if (!_scanning && _pauseT == 0 && _phaseT % 2 == 0) {
-                requestScan();
-            }
-        } else if (_phase == BLE_CONNECT) {
-            if (_phaseT >= CONNECT_S) {
-                _nameFails += 1;
-                giveUpDevice(_nameFails >= 2);
-            }
-        } else if (_phase == BLE_ENABLE) {
-            if (_phaseT >= ENABLE_S) {
-                // No HR service in two windows (slow discovery gets the
-                // first): a name candidate is skipped. A write that fails on
-                // a device with the service never skips it.
-                if (!_sawHrService) {
-                    _nameFails += 1;
-                }
-                giveUpDevice(!_sawHrService && _nameFails >= 2);
-            } else if (_gattBusy == GATT_NONE) {
-                enableHrNotifications();
-            }
-        } else if (_phase == BLE_STREAM) {
+            return;
+        }
+        if (_phase == BLE_STREAM) {
             _quietT += 1;
-            if (_quietT >= QUIET_S) {
-                dropDevice();
-                _listener.onBleDisconnected();
-                beginScan();
-            } else if (_quietT >= QUIET_RETRY_S && !_resubscribed) {
-                // Subscribe again, once, in case the notification
-                // subscription was lost; the link stays up.
-                freeGattForResubscribe();
-                if (_gattBusy == GATT_NONE) {
-                    _resubscribed = true;
-                    enableHrNotifications();
-                }
+        }
+        var act = phaseTickAction(
+            _phase, _phaseT, _pauseT, _scanning, _gattBusy,
+            _quietT, _resubscribed, _sawHrService, _nameFails, _enableDrops
+        );
+        if (act == BLE_ACT_SCAN) {
+            requestScan();
+        } else if (act == BLE_ACT_RETRY_ENABLE) {
+            enableHrNotifications();
+        } else if (act == BLE_ACT_GIVE_UP || act == BLE_ACT_GIVE_UP_SKIP) {
+            if (_phase == BLE_CONNECT) {
+                _nameFails += 1;
+            } else if (_phase == BLE_ENABLE && !_sawHrService) {
+                _nameFails += 1;
+            } else if (_phase == BLE_RECONNECT && !_sawHrService && _enableDrops > 0) {
+                _nameFails += 1;
             }
-        } else if (_phase == BLE_RECONNECT) {
-            if (_phaseT >= RECONNECT_S) {
-                // Dropped while enabling, never showed the HR service, and
-                // did not come back: counts as a failed attempt.
-                if (!_sawHrService && _enableDrops > 0) {
-                    _nameFails += 1;
-                }
-                giveUpDevice(!_sawHrService && _nameFails >= 2);
+            giveUpDevice(act == BLE_ACT_GIVE_UP_SKIP);
+        } else if (act == BLE_ACT_DROP_QUIET) {
+            dropDevice();
+            _listener.onBleDisconnected();
+            beginScan();
+        } else if (act == BLE_ACT_RESUBSCRIBE) {
+            // Subscribe again, once, in case the notification
+            // subscription was lost; the link stays up.
+            freeGattForResubscribe();
+            if (_gattBusy == GATT_NONE) {
+                _resubscribed = true;
+                enableHrNotifications();
             }
         }
     }
@@ -302,19 +416,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // refused does not, so it is retried every PROFILE_RETRY_S instead of
     // scanning for straps whose service could never be read.
     private function tickProfile() as Void {
-        if (_profile == 2) {
+        var act = profileTickAction(_profile, _profileTries, _profileThrew, _phaseT);
+        if (act == BLE_ACT_SCAN) {
             beginScan();
-            return;
-        }
-        var wait = (_profile == 1) ? PROFILE_WAIT_S : 2;
-        if (_profileTries >= PROFILE_TRIES) {
-            if (_profileThrew) {
-                beginScan();
-                return;
-            }
-            wait = PROFILE_RETRY_S;
-        }
-        if (_phaseT >= wait) {
+        } else if (act == BLE_ACT_REGISTER) {
             registerHrProfile();
         }
     }
@@ -447,11 +552,12 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             res = scanResults.next() as BluetoothLowEnergy.ScanResult?;
         }
 
-        if (hrBest != null) {
+        var pick = pickScanCandidate(hrBest != null, preferred != null, named != null, _phaseT);
+        if (pick == BLE_PICK_HR && hrBest != null) {
             pairWith(hrBest, false);
-        } else if (preferred != null) {
+        } else if (pick == BLE_PICK_PREFERRED && preferred != null) {
             pairWith(preferred, false);
-        } else if (named != null && _phaseT >= NAME_GRACE_S) {
+        } else if (pick == BLE_PICK_NAMED && named != null) {
             pairWith(named, true);
         }
     }
@@ -535,10 +641,11 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 // then give the device up.
                 _gattBusy = GATT_NONE;
                 _enableDrops += 1;
-                if (_enableDrops >= ENABLE_DROPS_MAX) {
-                    giveUpDevice(!_sawHrService);
-                } else {
+                var dropAct = enableDropAction(_enableDrops, _sawHrService);
+                if (dropAct == BLE_ACT_RECONNECT) {
                     setPhase(BLE_RECONNECT);
+                } else {
+                    giveUpDevice(dropAct == BLE_ACT_GIVE_UP_SKIP);
                 }
             }
         }
@@ -616,7 +723,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // device's fault).
     private function giveUpDevice(skip as Boolean) as Void {
         var c = _candidate;
-        if (skip && _byName && _profile == 2 && c != null) {
+        if (shouldSkipDevice(skip, _byName, _profile, c != null) && c != null) {
             addSkip(c);
         }
         dropDevice();
@@ -687,7 +794,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         // Ring buffer: the oldest entry goes first.
         _skip[_skipNext] = res;
-        _skipNext = (_skipNext + 1) % SKIP_MAX;
+        _skipNext = nextSkipIndex(_skipNext);
     }
 
     private function advertisesHeartRate(res as BluetoothLowEnergy.ScanResult) as Boolean {
@@ -733,7 +840,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
 
         if (!rrPresent || idx + 1 >= bytes.size()) {
             _noRrPackets += 1;
-            if (_noRrPackets >= 15 && !_emittedNoRrError) {
+            if (shouldEmitNoRrError(_noRrPackets, _emittedNoRrError)) {
                 _emittedNoRrError = true;
                 _listener.onBleNoRrIntervals(_deviceName);
             }
