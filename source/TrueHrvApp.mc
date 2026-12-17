@@ -17,6 +17,7 @@ class TrueHrvApp extends Application.AppBase {
         Theme.adaptToDisplay();
         LicenseManager.ensureTrialStarted();
         HistoryStore.prepareAtStart();
+        HistoryStore.refreshForMetric();
         return [new HomeView(), new HomeDelegate()];
     }
 
@@ -26,6 +27,7 @@ class TrueHrvApp extends Application.AppBase {
     }
 
     public function onSettingsChanged() as Void {
+        HistoryStore.refreshForMetric();
         WatchUi.requestUpdate();
     }
 }

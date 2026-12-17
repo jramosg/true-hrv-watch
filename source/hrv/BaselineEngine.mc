@@ -8,6 +8,8 @@ module BaselineEngine {
     // A single low day is only confirmed by a previous eligible measurement not older than this
     const MAX_CONFIRM_GAP_DAYS = 3;
     const MIN_ORTHO_REF_SAMPLES = 5;
+    // The high-HRV/low-HR flag needs a week of eligible days behind its range
+    const SATURATION_MIN_DAYS = 7;
 
     function clampFloat(val as Float, minVal as Float, maxVal as Float) as Float {
         if (val < minVal) { return minVal; }
@@ -16,12 +18,66 @@ module BaselineEngine {
     }
 
     // Records that may feed the baseline: usable signal, not sick/injured.
-    function isBaselineEligible(r as HrvModels.DailyRecord) as Boolean {
+    // The normalised series also needs a resting HR. The Low Intake tag never
+    // excludes a day: those are the days the high-HRV/low-HR flag must see.
+    function isBaselineEligible(r as HrvModels.DailyRecord, metric as Number) as Boolean {
+        if (metric == HrvModels.METRIC_NORMALISED && r.rhr <= 0.0f) {
+            return false;
+        }
         var excludedTags = HrvModels.TAG_SICK | HrvModels.TAG_INJURY;
         return r.rmssd > 0.0f && r.artPct <= 10.0f && (r.tags & excludedTags) == 0;
     }
 
+    // The day's value on the decision series: ln(rMSSD), or ln(rMSSD / mean RR).
+    function seriesValue(r as HrvModels.DailyRecord, metric as Number) as Float {
+        if (metric == HrvModels.METRIC_NORMALISED) {
+            return r.lnRmssd + Math.ln(r.rhr / 60000.0f).toFloat();
+        }
+        return r.lnRmssd;
+    }
+
+    // [7-day mean, 60-day mean, 60-day SD] of the decision series.
+    function seriesStats(win7 as Array<HrvModels.DailyRecord>, ref as Array<HrvModels.DailyRecord>,
+            metric as Number) as Array<Float> {
+        var s7 = 0.0f;
+        for (var i = 0; i < win7.size(); i++) {
+            s7 += seriesValue(win7[i], metric);
+        }
+        var base7 = (win7.size() > 0) ? (s7 / win7.size().toFloat()) : 0.0f;
+        var n = ref.size();
+        if (n == 0) {
+            return [base7, 0.0f, 0.0f] as Array<Float>;
+        }
+        var s = 0.0f;
+        for (var i = 0; i < n; i++) {
+            s += seriesValue(ref[i], metric);
+        }
+        var mean = s / n.toFloat();
+        var sd = 0.0f;
+        if (n > 1) {
+            var v = 0.0f;
+            for (var i = 0; i < n; i++) {
+                var d = seriesValue(ref[i], metric) - mean;
+                v += d * d;
+            }
+            sd = Math.sqrt(v / (n - 1).toFloat()).toFloat();
+        }
+        return [base7, mean, sd] as Array<Float>;
+    }
+
+    // Scores with the readiness metric picked in the settings.
     function evaluate(todayRecord as HrvModels.DailyRecord, history as Array<HrvModels.DailyRecord>) as HrvModels.BaselineStatus {
+        return evaluateWith(todayRecord, history, AppConfig.getReadinessMetric());
+    }
+
+    // The stored fields (mean60d, swc*, baseline7d, todayLn) are always ln(rMSSD), the
+    // series the screens draw. `metric` picks the series the score, range position
+    // and drop rules are decided on.
+    function evaluateWith(todayRecord as HrvModels.DailyRecord, history as Array<HrvModels.DailyRecord>,
+            metric as Number) as HrvModels.BaselineStatus {
+        if (metric == HrvModels.METRIC_NORMALISED && todayRecord.rhr <= 0.0f) {
+            metric = HrvModels.METRIC_LN_RMSSD; // no resting HR to normalise by
+        }
         var status = new HrvModels.BaselineStatus();
         status.todayLn = todayRecord.lnRmssd;
         status.todayRhr = todayRecord.rhr;
@@ -30,7 +86,7 @@ module BaselineEngine {
         var priorValid = [] as Array<HrvModels.DailyRecord>;
         for (var i = 0; i < history.size(); i++) {
             var r = history[i];
-            if (!r.date.equals(todayRecord.date) && isBaselineEligible(r)) {
+            if (!r.date.equals(todayRecord.date) && isBaselineEligible(r, metric)) {
                 priorValid.add(r);
             }
         }
@@ -39,7 +95,7 @@ module BaselineEngine {
         for (var i = 0; i < priorValid.size(); i++) {
             allValid.add(priorValid[i]);
         }
-        if (isBaselineEligible(todayRecord)) {
+        if (isBaselineEligible(todayRecord, metric)) {
             allValid.add(todayRecord);
         }
 
@@ -49,6 +105,9 @@ module BaselineEngine {
         var sum7Ln = 0.0f;
         var sum7Rhr = 0.0f;
         var count7 = 0;
+        var win7 = [] as Array<HrvModels.DailyRecord>;
+        // A day with no resting HR (restored or imported) would drag rhr7d down
+        var rhrKnown7 = todayRecord.rhr > 0.0f;
         var cutoff7 = todayRecord.ts - (7 * SEC_PER_DAY);
         for (var i = allValid.size() - 1; i >= 0 && count7 < 7; i--) {
             var rec = allValid[i];
@@ -56,6 +115,8 @@ module BaselineEngine {
                 sum7Ln += rec.lnRmssd;
                 sum7Rhr += rec.rhr;
                 count7 += 1;
+                win7.add(rec);
+                if (rec.rhr <= 0.0f) { rhrKnown7 = false; }
             }
         }
         status.count7 = count7;
@@ -147,13 +208,32 @@ module BaselineEngine {
             status.deltaFromBaselinePct = ((todayRecord.lnRmssd - status.mean60d) / status.mean60d) * 100.0f;
         }
 
+        // Decision series: ln(rMSSD) itself, or the normalised one on the same days
+        var dToday = status.todayLn;
+        var dBase7 = status.baseline7d;
+        var dMean = status.mean60d;
+        var dEffSd = effSd;
+        var dSwcLow = status.swcLow;
+        var dSwcHigh = status.swcHigh;
+        var dSevere = status.severeLow;
+        if (metric != HrvModels.METRIC_LN_RMSSD) {
+            dToday = seriesValue(todayRecord, metric);
+            var ds = seriesStats(win7, refWindow, metric);
+            dBase7 = (count7 > 0) ? ds[0] : dToday;
+            dMean = (nRef > 0) ? ds[1] : dToday;
+            dEffSd = (ds[2] > 0.08f) ? ds[2] : 0.08f;
+            dSwcLow = dMean - (0.5f * dEffSd);
+            dSwcHigh = dMean + (0.5f * dEffSd);
+            dSevere = dMean - (1.0f * dEffSd);
+        }
+
         // Athlete-relative score & normal-range position when calibrated (daysCollected >= 4)
         if (status.daysCollected >= 4) {
-            var z = (status.todayLn - status.mean60d) / effSd;
+            var z = (dToday - dMean) / dEffSd;
             status.score = clampFloat(5.0f + (2.5f * z), 1.0f, 10.0f);
-            if (status.todayLn < status.swcLow) {
+            if (dToday < dSwcLow) {
                 status.rangePos = -1;
-            } else if (status.todayLn > status.swcHigh) {
+            } else if (dToday > dSwcHigh) {
                 status.rangePos = 1;
             } else {
                 status.rangePos = 0;
@@ -170,18 +250,30 @@ module BaselineEngine {
         // Two-day confirmation: a drop on one day alone is mostly day-to-day noise, so it only raises the
         // advice if the previous eligible measurement (at most MAX_CONFIRM_GAP_DAYS old) was low as well.
         var prevLn = 0.0f;
+        var prevVal = 0.0f;
         var hasPrev = false;
         if (priorValid.size() > 0) {
             var lastPrior = priorValid[priorValid.size() - 1];
             if (todayRecord.ts <= 0 || (todayRecord.ts - lastPrior.ts) <= (MAX_CONFIRM_GAP_DAYS * SEC_PER_DAY)) {
                 hasPrev = true;
                 prevLn = lastPrior.lnRmssd;
+                prevVal = seriesValue(lastPrior, metric);
             }
         }
-        var lowToday = status.todayLn < status.swcLow;
-        var severeToday = status.todayLn < status.severeLow;
-        var confirmedSevere = severeToday && hasPrev && prevLn < status.severeLow;
-        var confirmedLow = lowToday && hasPrev && prevLn < status.swcLow;
+        var lowToday = dToday < dSwcLow;
+        var severeToday = dToday < dSevere;
+        var confirmedSevere = severeToday && hasPrev && prevVal < dSevere;
+        var confirmedLow = lowToday && hasPrev && prevVal < dSwcLow;
+
+        // High HRV with low resting HR for several days: ln(rMSSD) above the normal range
+        // today, the day before and on the 7-day mean, with the 7-day resting HR below its
+        // own range. Good adaptation looks like this, but so do accumulated fatigue and low
+        // energy intake, so it asks for a check, not a rest day. Always raw ln(rMSSD).
+        var saturated = status.daysCollected >= SATURATION_MIN_DAYS
+            && status.count7 >= MIN_7D_SAMPLES && hasPrev
+            && status.todayLn > status.swcHigh && prevLn > status.swcHigh
+            && status.baseline7d > status.swcHigh
+            && status.rhr7d < (status.rhrMean60d - effRhrSd) && rhrKnown7;
         var isSick = (todayRecord.tags & HrvModels.TAG_SICK) != 0;
         var isInjured = (todayRecord.tags & HrvModels.TAG_INJURY) != 0;
 
@@ -209,7 +301,7 @@ module BaselineEngine {
         if (confirmedSevere && status.daysCollected >= 7) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_SEVERE_DROP;
-        } else if (status.count7 >= MIN_7D_SAMPLES && status.baseline7d < status.swcLow && lowToday) {
+        } else if (status.count7 >= MIN_7D_SAMPLES && dBase7 < dSwcLow && lowToday) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_TREND_DROP;
         } else if (todayRecord.ortho && todayRecord.dHr >= 28.0f && lowToday) {
@@ -221,7 +313,7 @@ module BaselineEngine {
         } else if (isInjured) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_INJURY_FLAG;
-        } else if (status.count7 >= MIN_7D_SAMPLES && status.baseline7d < status.swcLow) {
+        } else if (status.count7 >= MIN_7D_SAMPLES && dBase7 < dSwcLow) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_TREND_DROP;
         } else if (severeToday || confirmedLow) {
@@ -233,7 +325,10 @@ module BaselineEngine {
         } else if (todayRecord.ortho && todayRecord.dHr >= 25.0f) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_ORTHO_STRESS;
-        } else if (todayRecord.fatigue >= 4 && todayRecord.sleep > 0 && todayRecord.sleep <= 2 && status.todayLn < status.mean60d) {
+        } else if (saturated) {
+            status.adviceCode = HrvModels.ADVICE_AMBER;
+            status.reasonCode = HrvModels.REASON_HIGH_HRV_LOW_HR;
+        } else if (todayRecord.fatigue >= 4 && todayRecord.sleep > 0 && todayRecord.sleep <= 2 && dToday < dMean) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_HIGH_FATIGUE;
         } else {

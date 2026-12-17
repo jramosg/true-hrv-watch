@@ -783,6 +783,7 @@ class IntervalsSync {
         if (sub.find("Late Caffeine") != null) { mask = mask | HrvModels.TAG_CAFFEINE; }
         if (sub.find("Injury") != null) { mask = mask | HrvModels.TAG_INJURY; }
         if (sub.find("Cycle") != null) { mask = mask | HrvModels.TAG_CYCLE; }
+        if (sub.find("Low Intake") != null) { mask = mask | HrvModels.TAG_LOW_INTAKE; }
         return mask;
     }
 

@@ -181,7 +181,7 @@ alarmante. Si se repite varios días, tómalo como señal de fatiga acumulada.
 
 Puntuaciones 1 a 5: **sueño, fatiga, agujetas, estrés y disposición física**.
 
-**8 etiquetas:**
+**9 etiquetas:**
 
 | Etiqueta | Uso |
 |---|---|
@@ -193,11 +193,14 @@ Puntuaciones 1 a 5: **sueño, fatiga, agujetas, estrés y disposición física**
 | Cafeína tardía | Cafeína por la tarde o noche |
 | Lesión / Dolor | Lesión o dolor |
 | Ciclo menstrual | Fase del ciclo que quieras registrar |
+| Ingesta baja / Dieta | Comiste poco o estás en déficit |
 
 **Enfermo** y **Lesión** cambian la recomendación: con Enfermo y una caída de
 HRV o FC en reposo elevada, el resultado es **Rojo**. Si no, es **Ámbar**.
 Lesión da **Ámbar**. Además, los días marcados como Enfermo o Lesión se excluyen
 del cálculo de tu línea base de 7 y 60 días para no distorsionar tu rango normal.
+**Ingesta baja** no cambia la recomendación ni sale de la línea base: sirve para
+ver en **Tus etiquetas** y en el Lab cómo se mueve tu HRV esos días.
 
 **Tus etiquetas (Tag Insights) y consistencia:**
 
@@ -206,7 +209,7 @@ del cálculo de tu línea base de 7 y 60 días para no distorsionar tu rango nor
   **SELECT (START)** o toca la pantalla para abrir
   **Tus etiquetas**; pulsa **BACK** para volver a Tendencia (y `UP`/`DOWN`
   para desplazarte si hay más de 4 etiquetas). Muestra el **cambio típico** de
-  rMSSD en los días con cada etiqueta (excepto Enfermo y Lesión) frente a tus
+  rMSSD en los días con cada etiqueta (excepto Enfermo y Lesión; Ingesta baja sí aparece) frente a tus
   días válidos sin esa etiqueta, ordenadas por magnitud (p. ej.
   `Alcohol -14% (n=5)*`). Solo utiliza lecturas aptas para la línea base (buena
   calidad, sin Enfermo ni Lesión) y exige al menos **3 días con la etiqueta** y
@@ -262,8 +265,11 @@ evitar rangos demasiado estrechos).
   bajo el rango (un solo día algo bajo no cambia el color; la pantalla sigue
   indicando "Bajo el rango normal"); tendencia de 7 días baja (con al menos 3 días
   válidos en los últimos 7); FC en reposo por encima de media + 1,5 DE; ΔFC
-  ortostática de 25+; etiqueta Enfermo o Lesión; fatiga alta con sueño pobre y
-  HRV bajo la media.
+  ortostática de 25+; etiqueta Enfermo o Lesión; **HRV alta con FC en reposo
+  baja varios días** (hoy, el día anterior y la media de 7 días por encima de
+  tu rango, y la FC de 7 días más de 1 DE por debajo de tu media, con 7+
+  días): el reloj muestra "HRV alta, FC baja: revisa comida y carga"; fatiga
+  alta con sueño pobre y HRV bajo la media.
 - **Verde**: nada de lo anterior.
 
 **Reglas prácticas:**
@@ -272,6 +278,11 @@ evitar rangos demasiado estrechos).
   que el día anterior también lo estuviera (como máximo 3 días antes). Mira la
   tendencia de varios días.
 - Ámbar con una causa clara (alcohol, mal sueño, viaje) suele ser puntual.
+- Ámbar por **HRV alta con FC baja** no es una alerta de enfermedad ni un
+  diagnóstico. Puede ser buena adaptación (por ejemplo en una descarga), pero
+  también fatiga acumulada o comer menos de lo que gastas: con un RR más largo
+  el rMSSD sube aunque no estés más recuperado. Revisa cuánto comes y cómo te
+  sienta la carga.
 - Rojo dos o más días seguidos: prioriza sueño y descanso. Si además hay
   síntomas, consulta a un profesional sanitario.
 - Verde no es permiso para ignorar cómo te sientes.
@@ -292,6 +303,7 @@ Express) y algunos desde el menú del reloj.
 | Respiración guiada | Sí / No | No |
 | Guardar actividad FIT | Sí / No | Sí |
 | Check-in en reloj | Sí / No | Sí |
+| Métrica de disposición | ln(rMSSD) / Normalizada ln(rMSSD/RR) | ln(rMSSD) |
 | Sincronizar con Intervals.icu | Sí / No | No |
 
 **Relojes con poca memoria.** En el Forerunner 245, fēnix 6 / 6S y Enduro
@@ -300,6 +312,16 @@ de relojes se guardan 75. Con 7 días Insights no tiene datos suficientes, así
 que en esos relojes no se abre (**SELECT** en Tendencia no hace nada), y el
 rango normal se calcula con esos 7 días. Si ya
 tenías más días guardados, al abrir la app se conservan los 7 más recientes.
+
+**Métrica de disposición.** Con **ln(rMSSD)** el color y la puntuación se
+deciden sobre tu HRV tal cual. Con **Normalizada ln(rMSSD/RR)** se decide sobre
+el rMSSD dividido por el intervalo RR medio, que quita la parte de la subida
+de HRV que solo se debe a una FC más baja (y la bajada que solo se debe a una
+FC más alta; la regla de FC en reposo elevada sigue avisando). Las pantallas y
+gráficos siguen mostrando ln(rMSSD). Al cambiarla se vuelve a puntuar todo el
+historial del reloj y de TrueHRV Cloud; los días ya enviados a Intervals.icu
+conservan el valor con el que se subieron. La alerta de HRV alta con FC baja
+usa siempre ln(rMSSD).
 
 ### Historial: eliminar lecturas
 
@@ -493,7 +515,8 @@ show "No RR Intervals!".
 
 **Morning protocol:** measure on waking, supine, same conditions daily.
 Duration 60 s (default), 90 s, 120 s or 180 s. Answer the check-in and add any of
-the 8 tags. You need 4 valid days before advice appears. The Home screen also
+the 9 tags (Low Intake / Dieting keeps the day in the baseline and only feeds
+Tag Insights). You need 4 valid days before advice appears. The Home screen also
 shows your 14-day measurement consistency (e.g. `11/14 days`; `6/7 days` on the
 watches that keep 7 days), highlighted in amber when you have fewer than 5
 readings in the last 7 days.
@@ -529,7 +552,14 @@ days), and on Orthostatic tests with 5+ eligible 60-day tests, how today's ΔHR
 compares to your average (`+X vs your avg`). Judge trends over several days, not
 a single reading. Readings tagged Sick / Injury are excluded from baselines
 (while today's Sick / Injury safety overrides still apply), and 7-day trend
-alerts require at least 3 valid readings in the last 7 days. Poor-signal
+alerts require at least 3 valid readings in the last 7 days. Several days of
+high HRV with a low resting HR (today, the day before and the 7-day mean above
+your range, 7-day resting HR more than 1 SD below your mean, 7+ days) give
+Amber with "HRV up, HR low: check food & load": it can be adaptation, but also
+fatigue or low energy intake, and it is not a diagnosis. The **Readiness
+Metric** setting decides the advice on ln(rMSSD) (default) or on normalised
+ln(rMSSD/RR); screens still show ln(rMSSD), and switching re-scores the
+history on the watch and in TrueHRV Cloud. Poor-signal
 readings (>10% artifacts or <20 valid beats) are discarded without advice,
 FIT save, or sync so you can check the strap and repeat the measurement.
 

@@ -16,6 +16,10 @@ module AppConfig {
     const SKIP_RHR = 2;
     const SKIP_SDNN = 4;
 
+    // The readiness metric the stored advice was last scored with
+    // (HistoryStore.refreshForMetric).
+    const SCORED_METRIC_STORE = "scored_metric_v1";
+
     function intervalsSkip() as Number {
         try {
             var v = Storage.getValue(INTERVALS_SKIP_STORE);
@@ -92,6 +96,11 @@ module AppConfig {
 
     function getArtifactThresholdPct() as Number {
         return getNumberProp("artifactThresholdPct", 20);
+    }
+
+    function getReadinessMetric() as Number {
+        var m = getNumberProp("readinessMetric", HrvModels.METRIC_LN_RMSSD);
+        return (m == HrvModels.METRIC_NORMALISED) ? m : HrvModels.METRIC_LN_RMSSD;
     }
 
     function isGuidedBreathing() as Boolean {

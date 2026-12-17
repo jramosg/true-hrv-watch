@@ -19,6 +19,8 @@
         <string id="AdviceBuildingDesc">Need 4+ days</string>
         <string id="AdviceAmberDesc">Go easy today</string>
         <string id="AdviceRedDesc">Recover today</string>
+        <string id="AdviceHighHrvLowHrDesc">Food &amp; load?</string>
+        <string id="AdviceHighHrvLowHrShort">Food/load?</string>
         <string id="PoorSignalTitle">Signal</string>
         <string id="SummaryDetailsTitle">Data</string>
         <string id="HistoryTitle">Log</string>

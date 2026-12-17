@@ -55,7 +55,8 @@ module InsightsEngine {
             HrvModels.TAG_HARD_TRAIN,
             HrvModels.TAG_LATE_MEAL,
             HrvModels.TAG_CAFFEINE,
-            HrvModels.TAG_CYCLE
+            HrvModels.TAG_CYCLE,
+            HrvModels.TAG_LOW_INTAKE
         ] as Array<Number>;
 
         var numCandidates = candidateTags.size();
@@ -69,7 +70,7 @@ module InsightsEngine {
             for (var i = 0; i < total; i++) {
                 var r = history[i];
                 // isBaselineEligible already drops poor-signal, Sick and Injury days
-                if (!BaselineEngine.isBaselineEligible(r)) {
+                if (!BaselineEngine.isBaselineEligible(r, HrvModels.METRIC_LN_RMSSD)) {
                     continue;
                 }
                 if ((r.tags & mask) != 0) {

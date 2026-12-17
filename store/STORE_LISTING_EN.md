@@ -90,6 +90,11 @@ after 20 s without a strap.
   Injury are excluded from your baseline.
 - Elevated resting HR, 7-day downward trends and orthostatic ΔHR feed
   into the advice.
+- Several days of high HRV with a low resting HR give Amber with "check
+  food & load": it can be adaptation, but also fatigue or low energy
+  intake. It is not a diagnosis.
+- Readiness Metric setting: decide the advice on ln(rMSSD) (default) or on
+  normalised ln(rMSSD/RR), which removes the heart-rate dependence.
 
 | Result | Watch text | Meaning |
 |---|---|---|
@@ -100,9 +105,9 @@ after 20 s without a strap.
 ### 60-second check-in
 
 After each test, rate sleep, fatigue, soreness, stress and physical
-readiness (1–5), then add any of **8 lifestyle tags**: Alcohol, Travel,
+readiness (1–5), then add any of **9 lifestyle tags**: Alcohol, Travel,
 Sick / Unwell, Hard Session Yesterday, Late Meal, Late Caffeine,
-Injury / Pain, Menstrual Cycle. The Sick and Injury tags make the advice
+Injury / Pain, Menstrual Cycle, Low Intake / Dieting. The Sick and Injury tags make the advice
 more cautious.
 
 The **Tag insights** screen (SELECT on the 14-day trend) shows the typical

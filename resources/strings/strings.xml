@@ -54,6 +54,9 @@
         <string id="SetWatchCheckin">Check-in on Watch</string>
         <string id="SetGuidedBreathing">Guided Breathing (6/min)</string>
         <string id="SetSaveFit">Save FIT Activity</string>
+        <string id="SetReadinessMetric">Readiness Metric</string>
+        <string id="SetMetricLn">ln(rMSSD)</string>
+        <string id="SetMetricNorm">Normalised ln(rMSSD/RR)</string>
         <string id="SetIntervalsEnabled">Sync to Intervals.icu</string>
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
         <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
@@ -68,6 +71,8 @@
         <string id="AdviceBuildingDesc">Need 4+ days of data</string>
         <string id="AdviceGreenDesc">Train as planned</string>
         <string id="AdviceAmberDesc">Keep it easy today</string>
+        <string id="AdviceHighHrvLowHrDesc">HRV up, HR low: check food &amp; load</string>
+        <string id="AdviceHighHrvLowHrShort">Check food &amp; load</string>
         <string id="AdviceRedDesc">Prioritize recovery</string>
 
         <!-- Signal Quality -->
@@ -156,6 +161,7 @@
         <string id="TagCaffeine">Late Caffeine</string>
         <string id="TagInjury">Injury / Pain</string>
         <string id="TagCycle">Menstrual Cycle</string>
+        <string id="TagLowIntake">Low Intake / Dieting</string>
         <string id="TagDone">Save &amp; Finish</string>
 
         <!-- Summary -->
@@ -207,6 +213,7 @@
         <string id="InsightsTagHard">Hard Session</string>
         <string id="InsightsTagCaff">Late Caff.</string>
         <string id="InsightsTagCycle">Cycle</string>
+        <string id="InsightsTagLowIntake">Low Intake</string>
         <string id="HistoryTitle">History</string>
         <string id="HistoryEmpty">No history recorded yet</string>
         <string id="HistoryDeleteHint">START: Delete</string>
@@ -225,6 +232,8 @@
         <string id="MenuBreathing">Guided Breathing</string>
         <string id="MenuSaveFit">Save FIT Activity</string>
         <string id="MenuWatchCheckin">Watch Check-in</string>
+        <string id="MenuReadinessMetric">Readiness Metric</string>
+        <string id="MenuMetricNormShort">Normalised</string>
         <string id="MenuSyncNow">Sync Intervals.icu</string>
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
