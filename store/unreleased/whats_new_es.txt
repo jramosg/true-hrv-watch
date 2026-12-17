@@ -1,3 +1,0 @@
-Cambiado: con la métrica de disposición Normalizada, la barra de inicio, la tendencia de 14 días y la página Detalles muestran ahora rMSSD/RR, el valor con el que se decide el consejo, así que coinciden con ENTRENA, SUAVE y DESCANSA. Antes mostraban ln(rMSSD) fuera cual fuera el ajuste.
-
-Cambiado: ya no hay logaritmos en pantalla. La media de 7 días y tu rango normal se leen en ms (por ejemplo 7d: 86 ms, Rango: 74-95 ms), o en rMSSD/RR en % con la métrica Normalizada (7d: 8,1%, Rango: 7,7-8,6%), el mismo valor que HRV:HR en Intervals.icu. "Norm" en la tendencia pasa a ser "Rango".

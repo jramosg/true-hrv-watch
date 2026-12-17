@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-17
+
 ### Changed
 - **The screens draw what the advice is decided on.** Under the Normalised readiness metric, the Home bar, the 7-day line on Home, the 14-day trend (dots, 7-day line and normal range) and the 7d / 60d rows of the Details page now use ln(rMSSD/RR) and the normal range the advice is compared with. They used to draw ln(rMSSD) whatever the setting, so a drop or rise that only followed resting HR showed on the screens but not in the advice, or the other way round. A dot's colour still also reflects the checks that do not depend on its position (two-day confirmation, resting HR, orthostatic, tags, the high-HRV/low-HR flag), and each day was judged against its own day's range. A day with no resting HR is decided on ln(rMSSD), so the chart is drawn on ln(rMSSD) that day.
 - **No more logarithms on the screens.** The 7-day mean and the normal range read as rMSSD in ms (`7d: 86 ms`, `Range: 74-95 ms`), or as rMSSD/RR in % under the Normalised metric (`7d: 8.1%`, `Range: 7.7-8.6%`), the same rMSSD/RR as the Context page and Intervals.icu's HRV:HR. Under the Normalised metric the trend is titled "14d rMSSD/RR". The big rMSSD and resting HR on Home stay as measured. The first Details row shows today in the same units as the 7d and 60d rows (rMSSD, or rMSSD/RR) instead of ln(rMSSD).
