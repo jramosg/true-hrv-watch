@@ -1,6 +1,11 @@
 import Toybox.Ant;
 import Toybox.Lang;
 
+// Last failure (getLastError(), for diagnostics).
+const ANT_E_NONE = 0;
+const ANT_E_OPEN = 1;    // channel creation, config, or open failed
+const ANT_E_REOPEN = 2;  // channel closed and reopen failed
+
 class AntHrmReceiver {
     private const DEVICE_TYPE_HRM = 120;
     private const ANT_FREQUENCY = 57;
@@ -13,6 +18,7 @@ class AntHrmReceiver {
     private var _deviceId as Number = 0;
     private var _lastBeatTime as Number? = null;
     private var _lastBeatCount as Number? = null;
+    private var _err as Number = ANT_E_NONE;
 
     public function initialize(listener as SensorManager) {
         _listener = listener;
@@ -22,6 +28,7 @@ class AntHrmReceiver {
         if (_running) {
             return true;
         }
+        _err = ANT_E_NONE;
         try {
             var assignment = new Ant.ChannelAssignment(
                 Ant.CHANNEL_TYPE_RX_NOT_TX,
@@ -47,14 +54,20 @@ class AntHrmReceiver {
             _deviceId = preferredDeviceId;
             _running = ch.open();
             if (!_running) {
+                _err = ANT_E_OPEN;
                 stop();
                 return false;
             }
             return true;
         } catch (ex) {
+            _err = ANT_E_OPEN;
             stop();
             return false;
         }
+    }
+
+    public function getLastError() as Number {
+        return _err;
     }
 
     public function isRunning() as Boolean {
@@ -108,9 +121,11 @@ class AntHrmReceiver {
                     if (ch != null && _running) {
                         try {
                             if (!ch.open()) {
+                                _err = ANT_E_REOPEN;
                                 _running = false;
                             }
                         } catch (ex) {
+                            _err = ANT_E_REOPEN;
                             _running = false;
                         }
                     }
@@ -125,6 +140,7 @@ class AntHrmReceiver {
         }
         if (!_connected) {
             _connected = true;
+            _err = ANT_E_NONE;
             var ch = _channel;
             if (ch != null) {
                 try {

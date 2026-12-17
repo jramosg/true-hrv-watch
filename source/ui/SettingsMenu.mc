@@ -83,7 +83,7 @@ module SettingsMenu {
         Cloud.go(Cloud.OP_MENU_ADD, menu, null);
         menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.MenuForgetSensor) as String,
-            null,
+            savedSensorLabel(),
             :forget_sensor,
             null
         ));
@@ -113,6 +113,25 @@ module SettingsMenu {
         if (mode == HrvModels.SENSOR_ANT) { return WatchUi.loadResource(Rez.Strings.SetModeAnt) as String; }
         if (mode == HrvModels.SENSOR_BLE) { return WatchUi.loadResource(Rez.Strings.SetModeBle) as String; }
         return WatchUi.loadResource(Rez.Strings.SetModeAuto) as String;
+    }
+
+    function savedSensorLabel() as String {
+        var antId = AppConfig.getPreferredAntId();
+        var bleName = AppConfig.getPreferredBleName();
+        var label = "";
+        if (antId > 0) {
+            label = "ANT+ #" + antId.toString();
+        }
+        if (bleName.length() > 0) {
+            if (label.length() > 0) {
+                label += " / ";
+            }
+            label += bleName;
+        }
+        if (label.length() == 0) {
+            return WatchUi.loadResource(Rez.Strings.MenuSensorNone) as String;
+        }
+        return label;
     }
 }
 

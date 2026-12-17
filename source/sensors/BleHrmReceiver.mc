@@ -16,6 +16,16 @@ const BLE_ENABLE = 3;     // connected, turning HR notifications on
 const BLE_STREAM = 4;     // notifications on
 const BLE_RECONNECT = 5;  // link dropped, the system is reconnecting
 
+// Last failure (getLastError(), for diagnostics).
+const BLE_E_NONE = 0;
+const BLE_E_PROFILE = 1;  // HR profile registration failed
+const BLE_E_SCAN = 2;     // the scan did not start
+const BLE_E_PAIR = 3;     // pairDevice() refused the device
+const BLE_E_CONNECT = 4;  // no connection in time
+const BLE_E_SERVICE = 5;  // no HR service, characteristic or CCCD
+const BLE_E_WRITE = 6;    // the CCCD write failed
+const BLE_E_DROP = 7;     // link lost and not back in time, or quiet
+
 // True if raw advertising data lists the Heart Rate service: 16-bit UUID lists
 // (AD types 0x02, 0x03), 16-bit service data (0x16) or 128-bit UUID lists
 // (0x06, 0x07) holding 0x180D on the Bluetooth base UUID. AD structures are
@@ -153,6 +163,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private var _deviceName as String = "BLE HRM";
     private var _noRrPackets as Number = 0;
     private var _emittedNoRrError as Boolean = false;
+    private var _err as Number = BLE_E_NONE;
 
     public function initialize(listener as SensorManager) {
         BleDelegate.initialize();
@@ -168,6 +179,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         try {
             BluetoothLowEnergy.setDelegate(self);
         } catch (ex) {
+            _err = BLE_E_SCAN;
             return false;
         }
         _preferredName = preferredName;
@@ -192,6 +204,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _profileThrew = false;
         _noRrPackets = 0;
         _emittedNoRrError = false;
+        _err = BLE_E_NONE;
         _running = true;
         // Pairings left by an earlier receiver in this run would make
         // pairDevice() refuse the same strap.
@@ -232,6 +245,11 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         return _phase;
     }
 
+    // The last failure, a BLE_E_* code.
+    public function getLastError() as Number {
+        return _err;
+    }
+
     // Once a second while a measurement runs.
     public function tick() as Void {
         if (!_running) {
@@ -249,11 +267,15 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             }
         } else if (_phase == BLE_CONNECT) {
             if (_phaseT >= CONNECT_S) {
+                _err = BLE_E_CONNECT;
                 _nameFails += 1;
                 giveUpDevice(_nameFails >= 2);
             }
         } else if (_phase == BLE_ENABLE) {
             if (_phaseT >= ENABLE_S) {
+                if (_gattBusy != GATT_NONE) {
+                    _err = BLE_E_WRITE;
+                }
                 // No HR service in two windows (slow discovery gets the
                 // first): a name candidate is skipped. A write that fails on
                 // a device with the service never skips it.
@@ -267,6 +289,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         } else if (_phase == BLE_STREAM) {
             _quietT += 1;
             if (_quietT >= QUIET_S) {
+                _err = BLE_E_DROP;
                 dropDevice();
                 _listener.onBleDisconnected();
                 beginScan();
@@ -281,6 +304,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             }
         } else if (_phase == BLE_RECONNECT) {
             if (_phaseT >= RECONNECT_S) {
+                _err = BLE_E_DROP;
                 // Dropped while enabling, never showed the HR service, and
                 // did not come back: counts as a failed attempt.
                 if (!_sawHrService && _enableDrops > 0) {
@@ -337,6 +361,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         } catch (ex) {
             _profile = 0;
             _profileThrew = true;
+            _err = BLE_E_PROFILE;
         }
     }
 
@@ -352,6 +377,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         } else {
             _profile = 0;
             _profileThrew = false;
+            _err = BLE_E_PROFILE;
             _phaseT = 0;
         }
     }
@@ -377,6 +403,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _scanning = true;
         } catch (ex) {
             _scanning = false;
+            _err = BLE_E_SCAN;
         }
     }
 
@@ -406,6 +433,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             }
         } else if (_phase == BLE_SCAN) {
             _scanning = false;
+            // During the pause after a refused pairing, keep that error.
+            if (_pauseT == 0) {
+                _err = BLE_E_SCAN;
+            }
         }
     }
 
@@ -479,6 +510,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             // pairDevice() returns null without throwing, most often for a
             // device still paired from a dropped link. Clear the pairings;
             // tick() scans again after two seconds.
+            _err = BLE_E_PAIR;
             unpairAll();
             _pauseT = 2;
             _phaseT = 0;
@@ -536,6 +568,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 _gattBusy = GATT_NONE;
                 _enableDrops += 1;
                 if (_enableDrops >= ENABLE_DROPS_MAX) {
+                    _err = BLE_E_DROP;
                     giveUpDevice(!_sawHrService);
                 } else {
                     setPhase(BLE_RECONNECT);
@@ -563,6 +596,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         if (cccd == null) {
             // tick() retries until ENABLE_S, then gives the device up.
+            _err = BLE_E_SERVICE;
             return;
         }
         _sawHrService = true;
@@ -573,6 +607,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             cccd.requestWrite([0x01, 0x00]b);
         } catch (ex) {
             _gattBusy = GATT_NONE;
+            _err = BLE_E_WRITE;
         }
     }
 
@@ -586,6 +621,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
         if (status == BluetoothLowEnergy.STATUS_SUCCESS) {
             setPhase(BLE_STREAM);
+            _err = BLE_E_NONE;
             _quietT = 0;
             _nameFails = 0;
             _enableDrops = 0;
@@ -594,8 +630,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _proven = _candidate;
             _resubscribed = false;
             _listener.onBleConnected(_deviceName);
+        } else {
+            // tick() writes again until ENABLE_S.
+            _err = BLE_E_WRITE;
         }
-        // Otherwise tick() writes again until ENABLE_S.
     }
 
     public function onCharacteristicChanged(characteristic as BluetoothLowEnergy.Characteristic, value as Lang.ByteArray) as Void {

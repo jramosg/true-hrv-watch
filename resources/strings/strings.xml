@@ -108,6 +108,20 @@
         <string id="TipModeAutoShort">Auto mode</string>
         <string id="TipWetPads">Wet the strap pads</string>
         <string id="TipWetPadsShort">Wet pads</string>
+        <string id="MeasureErrRadioTitle">Radio Error</string>
+        <string id="MeasureErrRadioTitleShort">Radio Err</string>
+        <string id="MeasureErrRadioPill">No radio</string>
+        <string id="MeasureErrRadioHint">Restart watch or check BT</string>
+        <string id="MeasureErrRadioHintShort">Restart watch</string>
+        <string id="ErrBleProfile">BLE: profile</string>
+        <string id="ErrBleScan">BLE: scan</string>
+        <string id="ErrBlePair">BLE: pair</string>
+        <string id="ErrBleConnect">BLE: timeout</string>
+        <string id="ErrBleService">BLE: no HR</string>
+        <string id="ErrBleWrite">BLE: notify</string>
+        <string id="ErrBleDrop">BLE: dropped</string>
+        <string id="ErrAntOpen">ANT+: open</string>
+        <string id="ErrAntReopen">ANT+: closed</string>
         <string id="MeasureWarmup">Stabilizing</string>
         <string id="MeasureHoldStill">Breathe easy, hold still</string>
         <string id="MeasureRecording">Measuring HRV</string>
@@ -256,5 +270,6 @@
         <string id="MenuRestoreNone">0 restored</string>
         <string id="MenuRestoreNoneIntervals">0 TrueHRV days</string>
         <string id="MenuSensorCleared">Cleared</string>
+        <string id="MenuSensorNone">None</string>
     </strings>
 </resources>

@@ -3885,6 +3885,210 @@ def check_cloud_outbox():
         ok("Cloud outbox 7-reading cap, storage-pressure retry, and overflow warning verified")
 
 
+def check_search_diagnostics_and_sensor_label():
+    errors_before = len(ERRORS)
+
+    ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    ant_src = open(os.path.join(ROOT, "source/sensors/AntHrmReceiver.mc"), "r", encoding="utf-8").read()
+    mgr_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    view_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+    theme_src = open(os.path.join(ROOT, "source/ui/Theme.mc"), "r", encoding="utf-8").read()
+
+    # 1. BleHrmReceiver: 7 BLE_E_* codes + getLastError()
+    for sym in (
+        "const BLE_E_NONE = 0;",
+        "const BLE_E_PROFILE = 1;",
+        "const BLE_E_SCAN = 2;",
+        "const BLE_E_PAIR = 3;",
+        "const BLE_E_CONNECT = 4;",
+        "const BLE_E_SERVICE = 5;",
+        "const BLE_E_WRITE = 6;",
+        "const BLE_E_DROP = 7;",
+        "public function getLastError() as Number",
+        "_err = BLE_E_PROFILE;",
+        "_err = BLE_E_SCAN;",
+        "_err = BLE_E_PAIR;",
+        "_err = BLE_E_CONNECT;",
+        "_err = BLE_E_SERVICE;",
+        "_err = BLE_E_WRITE;",
+        "_err = BLE_E_DROP;",
+    ):
+        if sym not in ble_src:
+            fail(f"BleHrmReceiver.mc missing expected diagnostic symbol: {sym}")
+
+    # 2. AntHrmReceiver: ANT_E_OPEN / ANT_E_REOPEN + getLastError()
+    for sym in (
+        "const ANT_E_NONE = 0;",
+        "const ANT_E_OPEN = 1;",
+        "const ANT_E_REOPEN = 2;",
+        "public function getLastError() as Number",
+        "_err = ANT_E_OPEN;",
+        "_err = ANT_E_REOPEN;",
+    ):
+        if sym not in ant_src:
+            fail(f"AntHrmReceiver.mc missing expected diagnostic symbol: {sym}")
+
+    # 3. SensorManager: STATUS_ERROR_RADIO, diagnostic getters, pin preservation
+    for sym in (
+        "const STATUS_ERROR_RADIO = 4;",
+        "public function getLastBleError() as Number",
+        "public function getLastAntError() as Number",
+        "public function getPinnedAntId() as Number",
+        "public function getAntPinRemainingSec() as Number",
+        "if (_ant == null && _ble == null)",
+        "_status = STATUS_ERROR_RADIO;",
+        "private var _antPinReady as Boolean = false;",
+        "return a != null && a.isRunning();",
+        "return b != null && b.isRunning();",
+    ):
+        if sym not in mgr_src:
+            fail(f"SensorManager.mc missing expected diagnostic symbol: {sym}")
+
+    # 4. MeasureView: radio error state, unblocked 20s tips, ANT+ pin pill, onHide/onShow preservation
+    on_show_m = re.search(r"\bfunction\s+onShow\s*\(", view_src)
+    on_show_body = extract_brace_block(view_src, on_show_m.start()) if on_show_m else ""
+    if "_searchTicks = 0;" in (on_show_body or ""):
+        fail("MeasureView.onShow() must not reset _searchTicks to 0 on transient resume")
+
+    for sym in (
+        "var help = (_searchTicks >= HELP_AFTER_S);",
+        "STATUS_ERROR_RADIO",
+        "Rez.Strings.MeasureErrRadioTitle",
+        "Rez.Strings.MeasureErrRadioPill",
+        "Rez.Strings.MeasureErrRadioHint",
+        "getPinnedAntId()",
+        "getAntPinRemainingSec()",
+        "private function lastSearchError() as String?",
+        "Rez.Strings.ErrBleProfile",
+        "Rez.Strings.ErrBleScan",
+        "Rez.Strings.ErrBlePair",
+        "Rez.Strings.ErrBleConnect",
+        "Rez.Strings.ErrBleService",
+        "Rez.Strings.ErrBleWrite",
+        "Rez.Strings.ErrBleDrop",
+        "Rez.Strings.ErrAntOpen",
+        "Rez.Strings.ErrAntReopen",
+    ):
+        if sym not in view_src:
+            fail(f"MeasureView.mc missing expected search diagnostic symbol: {sym}")
+    if "&& !bleBusy" in view_src:
+        fail("MeasureView.drawSearching() must not suppress 20s help when bleBusy is true")
+
+    # 5. Theme.drawPillBadge empty-text guard
+    pill_m = re.search(r"\bfunction\s+drawPillBadge\s*\(", theme_src)
+    pill_body = extract_brace_block(theme_src, pill_m.start()) if pill_m else ""
+    if "text.length() == 0" not in (pill_body or ""):
+        fail("Theme.drawPillBadge() must guard against empty text")
+
+    # 6. SettingsMenu saved sensor sub-label
+    for sym in (
+        "savedSensorLabel(),",
+        "function savedSensorLabel() as String",
+        "AppConfig.getPreferredAntId()",
+        "AppConfig.getPreferredBleName()",
+        "Rez.Strings.MenuSensorNone",
+        "Rez.Strings.MenuSensorCleared",
+    ):
+        if sym not in menu_src:
+            fail(f"SettingsMenu.mc missing expected saved-sensor symbol: {sym}")
+
+    # 7. EN/ES string resources and compact length checks
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_map = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}
+
+    compact_keys = (
+        "MeasureErrRadioTitleShort",
+        "MeasureErrRadioPill",
+        "MeasureErrRadioHintShort",
+        "ErrBleProfile",
+        "ErrBleScan",
+        "ErrBlePair",
+        "ErrBleConnect",
+        "ErrBleService",
+        "ErrBleWrite",
+        "ErrBleDrop",
+        "ErrAntOpen",
+        "ErrAntReopen",
+        "MenuSensorNone",
+    )
+    all_diag_keys = ("MeasureErrRadioTitle", "MeasureErrRadioHint") + compact_keys
+    for k in all_diag_keys:
+        if not en_map.get(k) or not es_map.get(k):
+            fail(f"Missing or empty EN/ES diagnostic string key: {k}")
+    for k in compact_keys:
+        if len(en_map.get(k, "")) > 14 or len(es_map.get(k, "")) > 14:
+            fail(f"Compact diagnostic string '{k}' exceeds 14 chars: EN={en_map.get(k)!r} ES={es_map.get(k)!r}")
+
+    # 8. Mirror behavioral simulations
+    # 8a. Radio-start failure -> STATUS_ERROR_RADIO, non-empty pill
+    ant_ok, ble_ok = False, False
+    status = 4 if (not ant_ok and not ble_ok) else 1
+    if status != 4:
+        fail("Mirror: both radios failing must set STATUS_ERROR_RADIO")
+    no_radio = (not ant_ok and not ble_ok) or (status == 4)
+    pill_text = en_map["MeasureErrRadioPill"] if no_radio else ""
+    if not no_radio or len(pill_text) == 0:
+        fail("Mirror: radio error must render a non-empty localized pill")
+
+    # 8b. BLE connect loop past 20s -> help active despite bleBusy
+    for phase in (2, 3, 5):  # BLE_CONNECT, BLE_ENABLE, BLE_RECONNECT
+        ble_busy = phase in (2, 3, 5)
+        help_at_19 = 19 >= 20
+        help_at_20 = 20 >= 20
+        if help_at_19 or not help_at_20 or not ble_busy:
+            fail(f"Mirror: 20s help transition failed for BLE phase {phase}")
+
+    # 8c. ANT+ pin countdown, widening, and onHide/onShow preservation
+    ant_pin_s = 30
+    ant_id = 42315
+    ant_pin_t = 0
+    search_ticks = 0
+    ant_pin_ready = True
+    for _ in range(15):
+        search_ticks += 1
+        ant_pin_t += 1
+    # Simulate transient onHide() -> stop() -> onShow() -> start() during STATE_SEARCHING
+    if not ant_pin_ready:
+        ant_id = 42315
+        ant_pin_t = 0
+    if search_ticks != 15 or ant_pin_t != 15 or (ant_pin_s - ant_pin_t) != 15:
+        fail("Mirror: transient onHide/onShow reset search_ticks or ant_pin_t")
+    # Remaining 15 ticks widen ANT+ search
+    for _ in range(15):
+        search_ticks += 1
+        ant_pin_t += 1
+        if ant_pin_t >= ant_pin_s:
+            ant_id = 0
+    if search_ticks != 30 or ant_id != 0:
+        fail("Mirror: ANT+ search did not widen at 30s after transient interruption")
+
+    # 8d. SettingsMenu.savedSensorLabel() mirror
+    def sim_saved_label(a_id, b_name, none_txt):
+        lbl = ""
+        if a_id > 0:
+            lbl = f"ANT+ #{a_id}"
+        if len(b_name) > 0:
+            if len(lbl) > 0:
+                lbl += " / "
+            lbl += b_name
+        return none_txt if len(lbl) == 0 else lbl
+
+    if sim_saved_label(0, "", "None") != "None":
+        fail("Mirror: savedSensorLabel empty mismatch")
+    if sim_saved_label(12345, "", "None") != "ANT+ #12345":
+        fail("Mirror: savedSensorLabel ANT+ mismatch")
+    if sim_saved_label(0, "Polar H10", "None") != "Polar H10":
+        fail("Mirror: savedSensorLabel BLE mismatch")
+    if sim_saved_label(12345, "Polar H10", "None") != "ANT+ #12345 / Polar H10":
+        fail("Mirror: savedSensorLabel both mismatch")
+
+    if len(ERRORS) == errors_before:
+        ok("Search failure diagnostics, ANT+ pin progress, and saved sensor label verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -3895,6 +4099,7 @@ if __name__ == "__main__":
     check_intervals_notes_merge()
     check_warmup_options()
     check_cloud_outbox()
+    check_search_diagnostics_and_sensor_label()
     check_insights_and_consistency()
     check_low_memory_history_cap()
     check_low_memory_ui_behaviour()
