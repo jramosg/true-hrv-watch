@@ -1,4 +1,5 @@
 import Toybox.Lang;
+import Toybox.StringUtil;
 import Toybox.Test;
 
 // Advertising data parsing and name matching of BleHrmReceiver.mc. The
@@ -54,5 +55,94 @@ function bleNamesOfHeartRateSensors(logger as Test.Logger) as Boolean {
         Test.assertMessage(!bleLooksLikeHrName(no[i]), no[i]);
     }
     Test.assertMessage(!bleLooksLikeHrName(null), "null");
+    return true;
+}
+
+(:test)
+function bleCleanNameStripsNulAndWhitespace(logger as Test.Logger) as Boolean {
+    var nulTrail = StringUtil.utf8ArrayToString([0x50, 0x6F, 0x6C, 0x61, 0x72, 0x00, 0x58]);
+    var clean1 = bleCleanName("Polar H10 8C1E2F");
+    var clean2 = bleCleanName("  Polar H10  ");
+    var clean3 = bleCleanName(nulTrail);
+    Test.assertMessage(clean1 != null && clean1.equals("Polar H10 8C1E2F"), "clean");
+    Test.assertMessage(clean2 != null && clean2.equals("Polar H10"), "trimmed");
+    Test.assertMessage(clean3 != null && clean3.equals("Polar"), "nul stripped");
+    Test.assertMessage(bleCleanName("   ") == null, "whitespace only");
+    Test.assertMessage(bleCleanName("") == null, "empty");
+    Test.assertMessage(bleCleanName(null) == null, "null");
+    return true;
+}
+
+(:test)
+function bleRawLocalNameParsesAdTypes(logger as Test.Logger) as Boolean {
+    // AD 0x09 Complete Local Name: "Polar H10 1A2B" with NUL + trailing space
+    var complete = [0x02, 0x01, 0x06,
+        0x11, 0x09, 0x50, 0x6F, 0x6C, 0x61, 0x72, 0x20, 0x48, 0x31, 0x30,
+        0x20, 0x31, 0x41, 0x32, 0x42, 0x00, 0x20]b;
+    // AD 0x08 Shortened Local Name: "Polar H10"
+    var shortened = [0x0A, 0x08, 0x50, 0x6F, 0x6C, 0x61, 0x72, 0x20, 0x48, 0x31, 0x30]b;
+    // 0x08 then 0x09: prefers 0x09 ("Polar H10 AB")
+    var both1 = [0x06, 0x08, 0x50, 0x6F, 0x6C, 0x61, 0x72,
+        0x0D, 0x09, 0x50, 0x6F, 0x6C, 0x61, 0x72, 0x20, 0x48, 0x31, 0x30, 0x20, 0x41, 0x42]b;
+    // 0x09 then 0x08: keeps 0x09 ("Polar H10 AB")
+    var both2 = [0x0D, 0x09, 0x50, 0x6F, 0x6C, 0x61, 0x72, 0x20, 0x48, 0x31, 0x30, 0x20, 0x41, 0x42,
+        0x06, 0x08, 0x50, 0x6F, 0x6C, 0x61, 0x72]b;
+    // Absent name: Flags + 0x180D + manufacturer data
+    var noName = [0x02, 0x01, 0x06, 0x03, 0x03, 0x0D, 0x18, 0x04, 0xFF, 0x6B, 0x00, 0x01]b;
+    var truncated = [0x09, 0x09, 0x50, 0x6F]b;
+    var zero = [0x00, 0x04, 0x09, 0x41, 0x42, 0x43]b;
+
+    var r1 = bleRawLocalName(complete);
+    var r2 = bleRawLocalName(shortened);
+    var r3 = bleRawLocalName(both1);
+    var r4 = bleRawLocalName(both2);
+    Test.assertMessage(r1 != null && r1.equals("Polar H10 1A2B"), "complete");
+    Test.assertMessage(r2 != null && r2.equals("Polar H10"), "shortened");
+    Test.assertMessage(r3 != null && r3.equals("Polar H10 AB"), "0x08 then 0x09");
+    Test.assertMessage(r4 != null && r4.equals("Polar H10 AB"), "0x09 then 0x08");
+    Test.assertMessage(bleRawLocalName(noName) == null, "no name");
+    Test.assertMessage(bleRawLocalName(truncated) == null, "truncated");
+    Test.assertMessage(bleRawLocalName(zero) == null, "zero length");
+    Test.assertMessage(bleRawLocalName([]b) == null, "empty");
+    Test.assertMessage(bleRawLocalName(null) == null, "null");
+    return true;
+}
+
+(:test)
+function bleNameMatchesExactAndPrefix(logger as Test.Logger) as Boolean {
+    var nulName = StringUtil.utf8ArrayToString([
+        0x50, 0x6F, 0x6C, 0x61, 0x72, 0x20, 0x48, 0x31, 0x30,
+        0x20, 0x38, 0x43, 0x31, 0x45, 0x32, 0x46, 0x00
+    ]);
+    Test.assertMessage(
+        bleNameMatches("Polar H10 8C1E2F", "Polar H10 8C1E2F") == BLE_MATCH_EXACT,
+        "exact");
+    Test.assertMessage(
+        bleNameMatches(nulName, "  Polar H10 8C1E2F  ") == BLE_MATCH_EXACT,
+        "exact with whitespace and nul");
+    Test.assertMessage(
+        bleNameMatches("Polar H10", "Polar H10 8C1E2F") == BLE_MATCH_PREFIX,
+        "shortened prefix");
+    Test.assertMessage(
+        bleNameMatches("Po", "Polar H10 8C1E2F") == BLE_MATCH_NONE,
+        "too-short prefix");
+    Test.assertMessage(
+        bleNameMatches("Polar H10 8C1E2F", "Polar H10") == BLE_MATCH_EXACT,
+        "saved shortened matched by full");
+    Test.assertMessage(
+        bleNameMatches("Polar H10 111111", "Polar H10 8C1E2F") == BLE_MATCH_NONE,
+        "different serial");
+    Test.assertMessage(
+        bleNameMatches("HRM-Pro:123456", "Polar H10 8C1E2F") == BLE_MATCH_NONE,
+        "different brand");
+    Test.assertMessage(
+        bleNameMatches(null, "Polar H10 8C1E2F") == BLE_MATCH_NONE,
+        "null scan name");
+    Test.assertMessage(
+        bleNameMatches("Polar H10 8C1E2F", null) == BLE_MATCH_NONE,
+        "null preferred");
+    Test.assertMessage(
+        bleNameMatches("Polar H10 8C1E2F", "") == BLE_MATCH_NONE,
+        "empty preferred");
     return true;
 }
