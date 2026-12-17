@@ -231,6 +231,7 @@
         <string id="MenuRestoreCloud">Restaurar de la nube</string>
         <string id="CloudNoServer">Pon la URL en ajustes</string>
         <string id="CloudLinked">Vinculado - elige p. desvincular</string>
+        <string id="CloudOutboxOverflow">Cola llena - lectura perdida</string>
         <string id="CloudNotLinked">Sin vincular - elige</string>
         <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Vincular TrueHRV Cloud</string>
