@@ -36,6 +36,12 @@ module HrvModels {
     const TAG_CAFFEINE = 32;
     const TAG_INJURY = 64;
     const TAG_CYCLE = 128;
+    const TAG_LOW_INTAKE = 256;
+
+    // Readiness metric: the series the advice is decided on
+    const METRIC_LN_RMSSD = 0;
+    // ln(rMSSD / mean RR): ln(rMSSD) with the heart-rate dependence taken out
+    const METRIC_NORMALISED = 1;
 
     function formatTagsShort(tags as Number) as String {
         if (tags == 0) {
@@ -50,6 +56,7 @@ module HrvModels {
         if ((tags & TAG_CAFFEINE) != 0) { parts.add("Caff"); }
         if ((tags & TAG_INJURY) != 0) { parts.add("Inj"); }
         if ((tags & TAG_CYCLE) != 0) { parts.add("Cyc"); }
+        if ((tags & TAG_LOW_INTAKE) != 0) { parts.add("Fuel"); }
         var out = "";
         for (var i = 0; i < parts.size(); i++) {
             if (i > 0) { out += ","; }
@@ -71,6 +78,7 @@ module HrvModels {
         if ((tags & TAG_CAFFEINE) != 0) { parts.add("Late Caffeine"); }
         if ((tags & TAG_INJURY) != 0) { parts.add("Injury"); }
         if ((tags & TAG_CYCLE) != 0) { parts.add("Cycle"); }
+        if ((tags & TAG_LOW_INTAKE) != 0) { parts.add("Low Intake"); }
         var out = "";
         for (var i = 0; i < parts.size(); i++) {
             if (i > 0) { out += ", "; }
@@ -90,6 +98,7 @@ module HrvModels {
     const REASON_HIGH_FATIGUE = 7;
     const REASON_ORTHO_STRESS = 8;
     const REASON_INJURY_FLAG = 9;
+    const REASON_HIGH_HRV_LOW_HR = 10;
 
     class HrvMeasurementResult {
         public var rmssd as Float = 0.0f;

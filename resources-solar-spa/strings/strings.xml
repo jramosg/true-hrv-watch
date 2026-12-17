@@ -9,6 +9,8 @@
         <string id="AdviceGreenDesc">Entrena normal</string>
         <string id="AdviceAmberDesc">Ve suave hoy</string>
         <string id="AdviceRedDesc">Descansa hoy</string>
+        <string id="AdviceHighHrvLowHrDesc">¿Comida/carga?</string>
+        <string id="AdviceHighHrvLowHrShort">¿Comida?</string>
         <string id="MeasureStandPrompt">De pie, calma</string>
         <string id="MeasureErrNoRrTitle">¡Sin RR!</string>
         <string id="MeasureErrNoRrDesc">Solo BPM</string>

@@ -136,7 +136,7 @@ class SummaryView extends WatchUi.View {
         );
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * (calibrated ? 0.80f : 0.78f)).toNumber(), Graphics.FONT_XTINY, Theme.adviceDesc(_status.adviceCode), null);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * (calibrated ? 0.80f : 0.78f)).toNumber(), Graphics.FONT_XTINY, Theme.statusDesc(_status), Theme.statusDescShort(_status));
     }
 
     private function drawDetailsPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {

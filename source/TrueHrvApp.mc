@@ -34,6 +34,7 @@ class TrueHrvApp extends Application.AppBase {
     public function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         Theme.adaptToDisplay();
         HistoryStore.prepareAtStart();
+        HistoryStore.refreshForMetric();
         return [new HomeView(), new HomeDelegate()];
     }
 
@@ -43,6 +44,7 @@ class TrueHrvApp extends Application.AppBase {
     }
 
     public function onSettingsChanged() as Void {
+        HistoryStore.refreshForMetric();
         WatchUi.requestUpdate();
     }
 }

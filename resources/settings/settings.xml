@@ -44,6 +44,12 @@
                 <listEntry value="25">@Strings.SetArtLenient</listEntry>
             </settingConfig>
         </setting>
+        <setting propertyKey="@Properties.readinessMetric" title="@Strings.SetReadinessMetric">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.SetMetricLn</listEntry>
+                <listEntry value="1">@Strings.SetMetricNorm</listEntry>
+            </settingConfig>
+        </setting>
         <setting propertyKey="@Properties.guidedBreathing" title="@Strings.SetGuidedBreathing">
             <settingConfig type="boolean"/>
         </setting>

@@ -119,7 +119,8 @@ module ParityCheck {
         packedAll as Array<Array<Number>>,
         scoresAll as Array<Array<Float>>,
         floatsAll as Array<Array<Float>>,
-        orthoCounts as Array<Number>
+        orthoCounts as Array<Number>,
+        metrics as Array<Number>
     ) as Boolean {
         maxRelDiff = 0.0f;
         var allOk = true;
@@ -149,7 +150,7 @@ module ParityCheck {
             var badPrefixes = 0;
             var lastStatus = null as HrvModels.BaselineStatus?;
             for (var i = 0; i < history.size(); i++) {
-                var st = BaselineEngine.evaluate(history[i], history.slice(0, i + 1));
+                var st = BaselineEngine.evaluateWith(history[i], history.slice(0, i + 1), metrics[c]);
                 evaluations += 1;
                 var p = pack(st);
                 if (p != packedAll[c][i] || !near(st.score, scoresAll[c][i])) {
@@ -200,7 +201,7 @@ function parityHrvCalculatorMatchesThePythonEngine(logger as Test.Logger) as Boo
 function parityBaselineEngineMatchesThePythonEngine(logger as Test.Logger) as Boolean {
     return ParityCheck.runHistories(logger, ParityGolden.HIST_NAMES, ParityGolden.HIST_RECORDS,
         ParityGolden.HIST_PACKED, ParityGolden.HIST_SCORES, ParityGolden.HIST_FLOATS,
-        ParityGolden.HIST_ORTHO_COUNT);
+        ParityGolden.HIST_ORTHO_COUNT, ParityGolden.HIST_METRIC);
 }
 
 (:test, :bigtest)
@@ -214,7 +215,7 @@ function parityHrvCalculatorMatchesOnTheTargetedScenarios(logger as Test.Logger)
 function parityBaselineEngineMatchesOnTheTargetedScenarios(logger as Test.Logger) as Boolean {
     return ParityCheck.runHistories(logger, ParityGoldenBig.HIST_NAMES, ParityGoldenBig.HIST_RECORDS,
         ParityGoldenBig.HIST_PACKED, ParityGoldenBig.HIST_SCORES, ParityGoldenBig.HIST_FLOATS,
-        ParityGoldenBig.HIST_ORTHO_COUNT);
+        ParityGoldenBig.HIST_ORTHO_COUNT, ParityGoldenBig.HIST_METRIC);
 }
 
 // The Python engine assumes Math.round rounds halves away from zero. With

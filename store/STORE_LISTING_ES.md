@@ -92,6 +92,11 @@ tras 20 s sin banda.
   con etiqueta de enfermedad o lesión se excluyen de tu línea base.
 - La FC en reposo elevada, las tendencias a la baja de 7 días y la ΔFC
   ortostática influyen en la recomendación.
+- Varios días de HRV alta con FC en reposo baja dan Ámbar con "revisa
+  comida y carga": puede ser adaptación, pero también fatiga o poca energía.
+  No es un diagnóstico.
+- Ajuste Métrica de disposición: decide la recomendación sobre ln(rMSSD)
+  (por defecto) o sobre ln(rMSSD/RR) normalizada, sin la dependencia de la FC.
 
 | Resultado | Texto en el reloj | Significado |
 |---|---|---|
@@ -102,9 +107,9 @@ tras 20 s sin banda.
 ### Check-in de 1 minuto
 
 Tras cada test, valora sueño, fatiga, agujetas, estrés y disposición física
-(1–5) y añade **8 etiquetas de estilo de vida**: Alcohol, Viaje,
+(1–5) y añade **9 etiquetas de estilo de vida**: Alcohol, Viaje,
 Enfermo / Malestar, Sesión dura ayer, Cena tardía, Cafeína tardía,
-Lesión / Dolor, Ciclo menstrual. Las etiquetas de enfermedad y lesión hacen
+Lesión / Dolor, Ciclo menstrual, Ingesta baja / Dieta. Las etiquetas de enfermedad y lesión hacen
 la recomendación más prudente.
 
 La pantalla **Tus etiquetas** (SELECT en la tendencia de 14 días) muestra el

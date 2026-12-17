@@ -38,9 +38,11 @@ The app never reads the optical wrist sensor. Every number comes from real beat-
 - A 1–10 score where 5.0 is your own 60-day mean.
 - Green / Amber / Red advice. A single low day stays Green. A second low day confirms the drop.
 - Days tagged Sick or Injury stay out of the baseline. The app needs 4 valid days to leave the building stage.
+- Several days of high HRV with a low resting HR give Amber with "check food & load": it can be adaptation, fatigue or low energy intake.
+- Readiness can be decided on ln(rMSSD) (default) or on ln(rMSSD/RR), which takes out the heart-rate dependence.
 
 **Check-in and insights**
-- Rate sleep, fatigue, soreness, stress and readiness from 1 to 5, then add up to 8 tags (alcohol, travel, illness, hard session, late meal, late caffeine, injury, menstrual cycle).
+- Rate sleep, fatigue, soreness, stress and readiness from 1 to 5, then add up to 9 tags (alcohol, travel, illness, hard session, late meal, late caffeine, injury, menstrual cycle, low intake / dieting).
 - Tag insights show the typical rMSSD change on tagged days. They are associations in your own data, not causes.
 
 **Your data**

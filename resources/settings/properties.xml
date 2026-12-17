@@ -9,6 +9,7 @@
         <property id="guidedBreathing" type="boolean">false</property>
         <property id="saveFitActivity" type="boolean">true</property>
         <property id="watchCheckin" type="boolean">true</property>
+        <property id="readinessMetric" type="number">0</property>
         <property id="intervalsEnabled" type="boolean">false</property>
         <property id="intervalsAthleteId" type="string">0</property>
         <property id="intervalsApiKey" type="string"></property>

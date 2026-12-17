@@ -231,6 +231,22 @@ module Theme {
         return WatchUi.loadResource(Rez.Strings.AdviceBuildingDesc) as String;
     }
 
+    // The advice line, or the reason when the reason needs its own words.
+    function statusDesc(status as HrvModels.BaselineStatus) as String {
+        if (status.reasonCode == HrvModels.REASON_HIGH_HRV_LOW_HR) {
+            return WatchUi.loadResource(Rez.Strings.AdviceHighHrvLowHrDesc) as String;
+        }
+        return adviceDesc(status.adviceCode);
+    }
+
+    // A shorter advice line for screens where statusDesc does not fit, or null.
+    function statusDescShort(status as HrvModels.BaselineStatus) as String or Null {
+        if (status.reasonCode == HrvModels.REASON_HIGH_HRV_LOW_HR) {
+            return WatchUi.loadResource(Rez.Strings.AdviceHighHrvLowHrShort) as String;
+        }
+        return null;
+    }
+
     function qualityLabel(q as Number) as String {
         if (q == HrvModels.QUALITY_GOOD) { return WatchUi.loadResource(Rez.Strings.QualityGood) as String; }
         if (q == HrvModels.QUALITY_FAIR) { return WatchUi.loadResource(Rez.Strings.QualityFair) as String; }
@@ -262,6 +278,7 @@ module Theme {
         if (mask == HrvModels.TAG_LATE_MEAL) { return WatchUi.loadResource(Rez.Strings.TagLateMeal) as String; }
         if (mask == HrvModels.TAG_CAFFEINE) { return WatchUi.loadResource(Rez.Strings.InsightsTagCaff) as String; }
         if (mask == HrvModels.TAG_CYCLE) { return WatchUi.loadResource(Rez.Strings.InsightsTagCycle) as String; }
+        if (mask == HrvModels.TAG_LOW_INTAKE) { return WatchUi.loadResource(Rez.Strings.InsightsTagLowIntake) as String; }
         return "";
     }
 

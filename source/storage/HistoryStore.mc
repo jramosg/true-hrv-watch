@@ -292,6 +292,33 @@ module HistoryStore {
         return saveAll(all);
     }
 
+    // Re-scores every stored day when the readiness metric changed since the
+    // stored advice was computed, so History, Home and the glance agree with
+    // the new setting. Cheap when nothing changed: one Storage read.
+    function refreshForMetric() as Void {
+        var metric = AppConfig.getReadinessMetric();
+        var last = Storage.getValue(AppConfig.SCORED_METRIC_STORE);
+        var prev = (last instanceof Number) ? (last as Number) : HrvModels.METRIC_LN_RMSSD;
+        if (prev == metric) {
+            return;
+        }
+        var all = loadAll();
+        var prefix = [] as Array<HrvModels.DailyRecord>;
+        for (var i = 0; i < all.size(); i++) {
+            var cur = all[i];
+            var st = BaselineEngine.evaluateWith(cur, prefix, metric);
+            cur.advice = st.adviceCode;
+            cur.score = st.score;
+            prefix.add(cur);
+        }
+        if (all.size() == 0 || saveAll(all)) {
+            try {
+                Storage.setValue(AppConfig.SCORED_METRIC_STORE, metric);
+            } catch (ex) {
+            }
+        }
+    }
+
     function clearAll() as Void {
         try {
             Storage.deleteValue(STORAGE_KEY);

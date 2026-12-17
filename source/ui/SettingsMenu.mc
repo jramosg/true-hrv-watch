@@ -41,6 +41,12 @@ module SettingsMenu {
             :artifact,
             null
         ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuReadinessMetric) as String,
+            metricLabel(AppConfig.getReadinessMetric()),
+            :readiness_metric,
+            null
+        ));
         menu.addItem(new WatchUi.ToggleMenuItem(
             WatchUi.loadResource(Rez.Strings.MenuBreathing) as String,
             null,
@@ -97,6 +103,12 @@ module SettingsMenu {
             : (WatchUi.loadResource(Rez.Strings.SetOrtho120) as String);
     }
 
+    function metricLabel(metric as Number) as String {
+        return (metric == HrvModels.METRIC_NORMALISED)
+            ? (WatchUi.loadResource(Rez.Strings.MenuMetricNormShort) as String)
+            : (WatchUi.loadResource(Rez.Strings.SetMetricLn) as String);
+    }
+
     function sensorModeLabel(mode as Number) as String {
         if (mode == HrvModels.SENSOR_ANT) { return WatchUi.loadResource(Rez.Strings.SetModeAnt) as String; }
         if (mode == HrvModels.SENSOR_BLE) { return WatchUi.loadResource(Rez.Strings.SetModeBle) as String; }
@@ -151,6 +163,12 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             var nextA = (a == 15) ? 20 : ((a == 20) ? 25 : 15);
             AppConfig.setProp("artifactThresholdPct", nextA);
             item.setSubLabel(nextA.toString() + "%");
+        } else if (id == :readiness_metric) {
+            var nextM = (AppConfig.getReadinessMetric() == HrvModels.METRIC_NORMALISED)
+                ? HrvModels.METRIC_LN_RMSSD : HrvModels.METRIC_NORMALISED;
+            AppConfig.setProp("readinessMetric", nextM);
+            HistoryStore.refreshForMetric();
+            item.setSubLabel(SettingsMenu.metricLabel(nextM));
         } else if (id == :breathing && item instanceof WatchUi.ToggleMenuItem) {
             AppConfig.setProp("guidedBreathing", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :save_fit && item instanceof WatchUi.ToggleMenuItem) {

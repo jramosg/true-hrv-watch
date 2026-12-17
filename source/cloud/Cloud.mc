@@ -408,6 +408,7 @@ module Cloud {
                 "warmup_sec" => AppConfig.getWarmupSec(),
                 "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
                 "guided_breathing" => AppConfig.isGuidedBreathing(),
+                "readiness_metric" => AppConfig.getReadinessMetric(),
                 "sensor" => rec.src
             },
             "summary" => summary,

@@ -324,8 +324,10 @@ def check_monkeyc_hygiene(en_ids):
     for sym in (
         "const MIN_7D_SAMPLES = 3;",
         "const MAX_CONFIRM_GAP_DAYS = 3;",
-        "var confirmedSevere = severeToday && hasPrev && prevLn < status.severeLow;",
-        "var confirmedLow = lowToday && hasPrev && prevLn < status.swcLow;",
+        "var confirmedSevere = severeToday && hasPrev && prevVal < dSevere;",
+        "var confirmedLow = lowToday && hasPrev && prevVal < dSwcLow;",
+        "const SATURATION_MIN_DAYS = 7;",
+        "status.reasonCode = HrvModels.REASON_HIGH_HRV_LOW_HR;",
         "function isBaselineEligible(",
         "HrvModels.TAG_SICK",
         "HrvModels.TAG_INJURY",
@@ -1308,6 +1310,10 @@ CONSISTENCY_RECENT_DAYS = 7
 CONSISTENCY_AMBER_MIN = 5
 TAG_SICK = 4
 TAG_INJURY = 64
+TAG_LOW_INTAKE = 256
+METRIC_LN_RMSSD = 0
+METRIC_NORMALISED = 1
+SATURATION_MIN_DAYS = 7
 
 
 def clamp_float(val, min_val, max_val):
@@ -1376,8 +1382,10 @@ def make_daily_record(
     }
 
 
-def ref_is_baseline_eligible(rec):
+def ref_is_baseline_eligible(rec, metric=METRIC_LN_RMSSD):
     """Mirrors BaselineEngine.isBaselineEligible 1:1."""
+    if metric == METRIC_NORMALISED and rec["rhr"] <= 0.0:
+        return False
     if rec["rmssd"] <= 0.0 or rec["artPct"] > 10.0:
         return False
     if (rec["tags"] & TAG_SICK) != 0 or (rec["tags"] & TAG_INJURY) != 0:
@@ -1385,8 +1393,17 @@ def ref_is_baseline_eligible(rec):
     return True
 
 
-def ref_baseline_evaluate(today_rec, history):
-    """Mirrors BaselineEngine.evaluate 1:1."""
+def ref_series_value(rec, metric):
+    """Mirrors BaselineEngine.seriesValue: ln(rMSSD) or ln(rMSSD / mean RR)."""
+    if metric == METRIC_NORMALISED:
+        return rec["lnRmssd"] + math.log(rec["rhr"] / 60000.0)
+    return rec["lnRmssd"]
+
+
+def ref_baseline_evaluate(today_rec, history, metric=METRIC_LN_RMSSD):
+    """Mirrors BaselineEngine.evaluateWith 1:1."""
+    if metric == METRIC_NORMALISED and today_rec["rhr"] <= 0.0:
+        metric = METRIC_LN_RMSSD
     status = {
         "advice": "BUILDING",
         "reason": "BUILDING",
@@ -1413,10 +1430,10 @@ def ref_baseline_evaluate(today_rec, history):
 
     prior_valid = [
         r for r in history
-        if r["date"] != today_rec["date"] and ref_is_baseline_eligible(r)
+        if r["date"] != today_rec["date"] and ref_is_baseline_eligible(r, metric)
     ]
     all_valid = list(prior_valid)
-    if ref_is_baseline_eligible(today_rec):
+    if ref_is_baseline_eligible(today_rec, metric):
         all_valid.append(today_rec)
 
     status["days_collected"] = len(all_valid)
@@ -1424,6 +1441,7 @@ def ref_baseline_evaluate(today_rec, history):
     sum7_ln = 0.0
     sum7_rhr = 0.0
     count7 = 0
+    win7 = []
     cutoff7 = today_rec["ts"] - (7 * SEC_PER_DAY)
     for rec in reversed(all_valid):
         if count7 >= 7:
@@ -1432,6 +1450,7 @@ def ref_baseline_evaluate(today_rec, history):
             sum7_ln += rec["lnRmssd"]
             sum7_rhr += rec["rhr"]
             count7 += 1
+            win7.append(rec)
 
     status["count7"] = count7
     if count7 > 0:
@@ -1491,12 +1510,29 @@ def ref_baseline_evaluate(today_rec, history):
     status["swc_high"] = status["mean60d"] + 0.5 * eff_sd
     status["severe_low"] = status["mean60d"] - 1.0 * eff_sd
 
+    # Decision series (mirrors the dToday/dMean/... locals)
+    d_today, d_base7, d_mean, d_eff_sd = status["today_ln"], status["baseline7d"], status["mean60d"], eff_sd
+    d_swc_low, d_swc_high, d_severe = status["swc_low"], status["swc_high"], status["severe_low"]
+    if metric != METRIC_LN_RMSSD:
+        d_today = ref_series_value(today_rec, metric)
+        vals7 = [ref_series_value(r, metric) for r in win7]
+        vals = [ref_series_value(r, metric) for r in ref_window]
+        d_base7 = (sum(vals7) / len(vals7)) if vals7 else d_today
+        d_mean = (sum(vals) / len(vals)) if vals else d_today
+        d_sd = 0.0
+        if len(vals) > 1:
+            d_sd = math.sqrt(sum((x - d_mean) ** 2 for x in vals) / float(len(vals) - 1))
+        d_eff_sd = d_sd if d_sd > 0.08 else 0.08
+        d_swc_low = d_mean - 0.5 * d_eff_sd
+        d_swc_high = d_mean + 0.5 * d_eff_sd
+        d_severe = d_mean - 1.0 * d_eff_sd
+
     if status["days_collected"] >= 4:
-        z = (status["today_ln"] - status["mean60d"]) / eff_sd
+        z = (d_today - d_mean) / d_eff_sd
         status["score"] = clamp_float(5.0 + 2.5 * z, 1.0, 10.0)
-        if status["today_ln"] < status["swc_low"]:
+        if d_today < d_swc_low:
             status["range_pos"] = -1
-        elif status["today_ln"] > status["swc_high"]:
+        elif d_today > d_swc_high:
             status["range_pos"] = 1
         else:
             status["range_pos"] = 0
@@ -1512,16 +1548,31 @@ def ref_baseline_evaluate(today_rec, history):
 
     # Two-day confirmation (mirrors BaselineEngine.evaluate)
     prev_ln = 0.0
+    prev_val = 0.0
     has_prev = False
     if len(prior_valid) > 0:
         last_prior = prior_valid[-1]
         if today_rec["ts"] <= 0 or (today_rec["ts"] - last_prior["ts"]) <= (MAX_CONFIRM_GAP_DAYS * SEC_PER_DAY):
             has_prev = True
             prev_ln = last_prior["lnRmssd"]
-    low_today = status["today_ln"] < status["swc_low"]
-    severe_today = status["today_ln"] < status["severe_low"]
-    confirmed_severe = severe_today and has_prev and prev_ln < status["severe_low"]
-    confirmed_low = low_today and has_prev and prev_ln < status["swc_low"]
+            prev_val = ref_series_value(last_prior, metric)
+    low_today = d_today < d_swc_low
+    severe_today = d_today < d_severe
+    confirmed_severe = severe_today and has_prev and prev_val < d_severe
+    confirmed_low = low_today and has_prev and prev_val < d_swc_low
+
+    # High HRV with low resting HR for several days, always on raw ln(rMSSD)
+    saturated = (
+        status["days_collected"] >= SATURATION_MIN_DAYS
+        and status["count7"] >= MIN_7D_SAMPLES
+        and has_prev
+        and status["today_ln"] > status["swc_high"]
+        and prev_ln > status["swc_high"]
+        and status["baseline7d"] > status["swc_high"]
+        and status["rhr7d"] < status["rhr_mean60d"] - eff_rhr_sd
+        and today_rec["rhr"] > 0.0
+        and all(r["rhr"] > 0.0 for r in win7)
+    )
 
     is_sick = (today_rec["tags"] & TAG_SICK) != 0
     is_injured = (today_rec["tags"] & TAG_INJURY) != 0
@@ -1546,7 +1597,7 @@ def ref_baseline_evaluate(today_rec, history):
     if confirmed_severe and status["days_collected"] >= 7:
         status["advice"] = "RED"
         status["reason"] = "SEVERE_DROP"
-    elif status["count7"] >= MIN_7D_SAMPLES and status["baseline7d"] < status["swc_low"] and low_today:
+    elif status["count7"] >= MIN_7D_SAMPLES and d_base7 < d_swc_low and low_today:
         status["advice"] = "RED"
         status["reason"] = "TREND_DROP"
     elif today_rec["ortho"] and today_rec["dHr"] >= 28.0 and low_today:
@@ -1558,7 +1609,7 @@ def ref_baseline_evaluate(today_rec, history):
     elif is_injured:
         status["advice"] = "AMBER"
         status["reason"] = "INJURY_FLAG"
-    elif status["count7"] >= MIN_7D_SAMPLES and status["baseline7d"] < status["swc_low"]:
+    elif status["count7"] >= MIN_7D_SAMPLES and d_base7 < d_swc_low:
         status["advice"] = "AMBER"
         status["reason"] = "TREND_DROP"
     elif severe_today or confirmed_low:
@@ -1570,7 +1621,10 @@ def ref_baseline_evaluate(today_rec, history):
     elif today_rec["ortho"] and today_rec["dHr"] >= 25.0:
         status["advice"] = "AMBER"
         status["reason"] = "ORTHO_STRESS"
-    elif today_rec["fatigue"] >= 4 and today_rec["sleep"] > 0 and today_rec["sleep"] <= 2 and status["today_ln"] < status["mean60d"]:
+    elif saturated:
+        status["advice"] = "AMBER"
+        status["reason"] = "HIGH_HRV_LOW_HR"
+    elif today_rec["fatigue"] >= 4 and today_rec["sleep"] > 0 and today_rec["sleep"] <= 2 and d_today < d_mean:
         status["advice"] = "AMBER"
         status["reason"] = "HIGH_FATIGUE"
     else:
@@ -1617,6 +1671,7 @@ REF_TAG_BITS = [
     (32, "Late Caffeine"),
     (64, "Injury"),
     (128, "Cycle"),
+    (256, "Low Intake"),
 ]
 
 
@@ -1969,6 +2024,7 @@ def ref_compute_tag_insights(history):
         TAG_LATE_MEAL,
         TAG_CAFFEINE,
         TAG_CYCLE,
+        TAG_LOW_INTAKE,
     ]
     results = []
     for mask in candidate_tags:
@@ -2385,6 +2441,54 @@ def run_algorithm_tests():
     st = conf_eval(3.95, 3.96, 1)
     assert st["advice"] == "RED" and st["reason"] == "SEVERE_DROP"
     ok("BaselineEngine two-day confirmation (single low day, recency limit, ineligible previous day, severe drop) verified")
+
+    # 4a2. High HRV with low resting HR, and the normalised readiness metric
+    def sat_history(n_lift, lift, low_rhr, days=30, tags=0):
+        t0 = 1_700_000_000
+        recs = []
+        for i in range(days):
+            ln = 4.0 + (0.03 if i % 2 else -0.03)
+            rhr = 50.0 + (1.0 if i % 2 else -1.0)
+            day_tags = 0
+            if i >= days - n_lift:
+                ln, rhr, day_tags = 4.0 + lift, low_rhr, tags
+            recs.append(make_daily_record(f"d{i:02d}", t0 + i * SEC_PER_DAY, ln, rhr=rhr, tags=day_tags))
+        return recs
+
+    h = sat_history(4, 0.12, 46.0)
+    st = ref_baseline_evaluate(h[-1], h)
+    assert (st["advice"], st["reason"]) == ("AMBER", "HIGH_HRV_LOW_HR"), st
+    st = ref_baseline_evaluate(h[-1], h, METRIC_NORMALISED)
+    assert (st["advice"], st["reason"]) == ("AMBER", "HIGH_HRV_LOW_HR"), st  # always raw ln(rMSSD)
+    h = sat_history(4, 0.12, 46.0, tags=TAG_LOW_INTAKE)
+    st = ref_baseline_evaluate(h[-1], h)
+    assert st["reason"] == "HIGH_HRV_LOW_HR" and st["days_collected"] == 30  # tag never excludes a day
+    for n_lift, lift, low_rhr in ((1, 0.12, 46.0), (4, 0.12, 50.0), (4, 0.0, 46.0)):
+        h = sat_history(n_lift, lift, low_rhr)
+        st = ref_baseline_evaluate(h[-1], h)
+        assert (st["advice"], st["reason"]) == ("GREEN", "NORMAL"), (n_lift, lift, low_rhr, st)
+    h = sat_history(3, 0.12, 46.0, days=6)
+    assert ref_baseline_evaluate(h[-1], h)["reason"] == "NORMAL"  # needs SATURATION_MIN_DAYS
+    # Days without a resting HR (restored, imported) must not fake a low 7-day HR.
+    h = sat_history(4, 0.12, 50.0)
+    h[-2]["rhr"] = 0.0
+    h[-3]["rhr"] = 0.0
+    assert ref_baseline_evaluate(h[-1], h)["reason"] == "NORMAL"
+    # rMSSD up only because RR got longer: above range on ln(rMSSD), central once normalised.
+    h = sat_history(1, math.log(60.0 / 45.0) * 0.5, 45.0)
+    h[-1]["lnRmssd"] = h[-2]["lnRmssd"] + math.log(50.0 / 45.0)
+    h[-1]["rmssd"] = math.exp(h[-1]["lnRmssd"])
+    ln_st = ref_baseline_evaluate(h[-1], h)
+    norm_st = ref_baseline_evaluate(h[-1], h, METRIC_NORMALISED)
+    assert ln_st["range_pos"] == 1 and norm_st["range_pos"] == 0, (ln_st, norm_st)
+    assert norm_st["mean60d"] == ln_st["mean60d"]  # stored fields stay ln(rMSSD)
+    # No resting HR: excluded from the normalised series; today without one falls back to ln.
+    h = sat_history(0, 0.0, 50.0, days=10)
+    h[3]["rhr"] = 0.0
+    assert ref_baseline_evaluate(h[-1], h, METRIC_NORMALISED)["days_collected"] == 9
+    h[-1]["rhr"] = 0.0
+    assert ref_baseline_evaluate(h[-1], h, METRIC_NORMALISED) == ref_baseline_evaluate(h[-1], h)
+    ok("BaselineEngine high-HRV/low-HR flag (sustained only, raw ln, Low Intake kept) and normalised metric verified")
 
     # 4b. BaselineEngine hardening: exclude Sick/Injury from baselines & enforce MIN_7D_SAMPLES = 3
     t_today = 1_700_000_000 + 30 * SEC_PER_DAY

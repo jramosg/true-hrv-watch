@@ -65,6 +65,7 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagCaffeine) as String, null, :tag_caff, (_tagsMask & HrvModels.TAG_CAFFEINE) != 0, null));
         menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagInjury) as String, null, :tag_inj, (_tagsMask & HrvModels.TAG_INJURY) != 0, null));
         menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagCycle) as String, null, :tag_cyc, (_tagsMask & HrvModels.TAG_CYCLE) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagLowIntake) as String, null, :tag_fuel, (_tagsMask & HrvModels.TAG_LOW_INTAKE) != 0, null));
         menu.addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.TagDone) as String, null, :save_bot, null));
 
         WatchUi.pushView(menu, new TagsMenuDelegate(self), WatchUi.SLIDE_LEFT);
@@ -173,6 +174,7 @@ class TagsMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (id == :tag_caff) { return HrvModels.TAG_CAFFEINE; }
         if (id == :tag_inj) { return HrvModels.TAG_INJURY; }
         if (id == :tag_cyc) { return HrvModels.TAG_CYCLE; }
+        if (id == :tag_fuel) { return HrvModels.TAG_LOW_INTAKE; }
         return 0;
     }
 }

@@ -155,7 +155,7 @@ function cloudMorningPayloadHasExactlyTheKeysTheServerAccepts(logger as Test.Log
     var top = ["started_at", "local_date", "tz_offset_min", "protocol", "app_version",
         "config", "summary", "checkin", "tags", "advice", "rr", "phases"] as Array<String>;
     var config = ["duration_sec", "ortho_phase_sec", "warmup_sec", "artifact_threshold_pct",
-        "guided_breathing", "sensor"] as Array<String>;
+        "guided_breathing", "readiness_metric", "sensor"] as Array<String>;
     var summary = ["rmssd", "ln_rmssd", "rhr", "sdnn", "pnn50", "art_pct", "score",
         "quality"] as Array<String>;
     // Only the answers that were given are sent.
@@ -171,6 +171,7 @@ function cloudMorningPayloadHasExactlyTheKeysTheServerAccepts(logger as Test.Log
         && p["protocol"] == 0
         && p["local_date"].equals("2026-03-05")
         && cfg["guided_breathing"] instanceof Boolean
+        && cfg["readiness_metric"] instanceof Number
         && (p["summary"] as Dictionary)["rmssd"] instanceof Float
         && (p["phases"] as Array).size() == 1;
 }
