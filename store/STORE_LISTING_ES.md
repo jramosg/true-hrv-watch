@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.4.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.5.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -168,13 +168,17 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.4.0
+## Novedades de la v1.5.0
 
-Nuevo: Restaurar de la nube. Un reloj vinculado a TrueHRV Cloud descarga del portal los últimos 75 días, incluidas las lecturas importadas allí desde tus campos de Intervals.icu (Kubios, por ejemplo) o HRV4Training. Se ejecuta una vez al vincular y está en el menú de ajustes. No está en Forerunner 245, fenix 6 / 6S, Enduro ni Instinct 3 Solar 45 mm.
+Nuevo: varios días de HRV alta con FC en reposo baja dan ahora ámbar, "HRV alta, FC baja: revisa comida y carga", en lugar de un día verde. Puede ser buena adaptación, pero también fatiga acumulada o poca ingesta. Te pide revisar, no es un diagnóstico, y necesita 7 días de historial.
 
-Cambiado: si en el portal apuntas un campo integrado de Intervals.icu (hrv, restingHR, hrvSDNN) a tus propias lecturas, el reloj nunca escribe sobre él.
+Nuevo: ajuste Métrica de disposición, en el menú de ajustes y en Garmin Connect. El consejo puede usar ln(rMSSD) (por defecto) o el rMSSD normalizado por la frecuencia cardiaca, para que una subida que solo sigue a una FC en reposo más baja no puntúe por encima de tu rango. Al cambiarlo se vuelve a puntuar tu historial. Si usas la nube, necesita TrueHRV Cloud 1.10.0.
 
-Cambiado: cuando Restaurar desde Intervals no encuentra ningún día con la marca TrueHRV, ahora muestra "0 días TrueHRV". Las lecturas de otras apps llegan con Restaurar de la nube.
+Nuevo: etiqueta Ingesta baja / Dieta en el check-in de la mañana. Va a las notas de Intervals.icu y a «Tus etiquetas», y el día sigue contando para tu línea base.
+
+Cambiado: desvincular TrueHRV Cloud pide confirmación, y un reloj que no llega a la nube guarda 7 lecturas pendientes de subir en lugar de 2. Si aun así se pierde una, la fila TrueHRV Cloud lo indica.
+
+Cambiado: Sincronizar Intervals guarda el almacenamiento del reloj una vez por lote, así que enviar muchos días es más rápido.
 
 ## Palabras clave
 

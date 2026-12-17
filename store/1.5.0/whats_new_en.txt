@@ -1,0 +1,11 @@
+What's new in 1.5.0
+
+New: several days of high HRV with a low resting HR now give amber, "HRV up, HR low: check food & load", instead of a green day. It can be good adaptation, but also accumulated fatigue or low energy intake. It asks you to check, it is not a diagnosis, and it needs 7 days of history.
+
+New: Readiness Metric setting, in the settings menu and in Garmin Connect. The advice can use ln(rMSSD) (default) or rMSSD normalised by heart rate, so a rise that only follows a lower resting HR no longer scores above your range. Switching re-scores your history. Needs TrueHRV Cloud 1.10.0 if you use the cloud.
+
+New: Low Intake / Dieting tag in the morning check-in. It goes to Intervals.icu notes and Tag Insights, and keeps the day in your baseline.
+
+Changed: unlinking TrueHRV Cloud asks first, and a watch that cannot reach the cloud keeps 7 readings waiting to upload instead of 2. If one is lost anyway, the TrueHRV Cloud row says so.
+
+Changed: Sync Intervals saves the watch's storage once per batch, so sending many days is quicker.
