@@ -12,7 +12,7 @@ TrueHRV
 
 TrueHRV
 
-##### DESCRIPTION (English) (3701 chars) #####
+##### DESCRIPTION (English) (3804 chars) #####
 
 TrueHRV turns your Garmin watch and a chest strap into an honest daily HRV check. Wear the strap, press START, and get a clear Green / Amber / Red readiness call in about a minute.
 
@@ -43,14 +43,14 @@ FAST CHECK-IN: WATCH OR 10-SECOND WEB FLOW
 YOUR DATA, YOUR FILES
 • FIT activity saved to Garmin Connect (optional) with up to 13 custom fields (0–12), closed at the end of the measurement so check-in time never skews duration or RR charts.
 • Direct Intervals.icu wellness sync and restore from the watch menu (optional, for watch-only users; entries carry the TrueHRV marker so Garmin overnight HRV never contaminates your morning baseline).
-• Optional TrueHRV Cloud sync (Free Beta — TRUE LABS at https://truehrv.jonramos.dev): pair in seconds for 180+ day trends, Poincaré SD1/SD2, Lomb-Scargle PSD, filter sensitivity replay (10–35%), and automatic Intervals.icu multi-sport sync (Run km, Bike km, Swim m, Strength min) with sport-impact HRV insights. Works 100% offline too. No analytics, no ads.
+• Optional TrueHRV Cloud sync (Free Beta — TRUE LABS at https://truehrv.jonramos.dev): pair in seconds for 180+ day trends, Poincaré SD1/SD2, Lomb-Scargle PSD, filter sensitivity replay (10–35%), and automatic Intervals.icu multi-sport sync (Run km, Bike km, Swim m, Strength min) with sport-impact HRV insights. Restore from Cloud brings your history back to a new watch, including readings imported in the portal. Works 100% offline too. No analytics, no ads.
 
 COMPATIBLE WATCHES & DISCLAIMER
 Forerunner (70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fenix 5 Plus / 6 / 7 / 8 / 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6, and Instinct AMOLED & Solar models. High-res AMOLED icons included.
 
 Not a medical device; does not diagnose, treat or prevent any condition. Independent app, not affiliated with Garmin, Polar, Wahoo, COROS or Intervals.icu.
 
-##### DESCRIPTION (Spanish) (3786 chars) #####
+##### DESCRIPTION (Spanish) (3895 chars) #####
 
 TrueHRV convierte tu reloj Garmin y una banda pectoral en un control diario honesto de tu HRV. Colócate la banda, pulsa START y obtén una recomendación clara Verde / Ámbar / Rojo en alrededor de un minuto.
 
@@ -81,7 +81,7 @@ CHECK-IN RÁPIDO: EN EL RELOJ O EN 10 SEGUNDOS EN LA WEB
 TUS DATOS, TUS ARCHIVOS
 • Actividad FIT en Garmin Connect (opcional) con hasta 13 campos personalizados (0–12), cerrada al terminar la medición para no distorsionar tiempos ni gráficos RR.
 • Sincronización y restauración directa con Intervals.icu desde el menú del reloj (opcional para usuarios sin Cloud; usa la marca TrueHRV para no mezclar HRV nocturno de Garmin con el matutino).
-• Sincronización opcional con TrueHRV Cloud (Beta gratuita — TRUE LABS en https://truehrv.jonramos.dev): empareja en segundos para ver tendencias de 180+ días, Poincaré SD1/SD2, espectro Lomb-Scargle, replay de filtro (10–35%) y sincronización automática con Intervals.icu dividida por deporte (carrera km, bici km, natación m, fuerza min) e impacto en tu HRV. Funciona 100% offline. Sin analítica ni anuncios.
+• Sincronización opcional con TrueHRV Cloud (Beta gratuita — TRUE LABS en https://truehrv.jonramos.dev): empareja en segundos para ver tendencias de 180+ días, Poincaré SD1/SD2, espectro Lomb-Scargle, replay de filtro (10–35%) y sincronización automática con Intervals.icu dividida por deporte (carrera km, bici km, natación m, fuerza min) e impacto en tu HRV. Restaurar de la nube devuelve tu historial a un reloj nuevo, incluidas las lecturas importadas en el portal. Funciona 100% offline. Sin analítica ni anuncios.
 
 RELOJES COMPATIBLES Y AVISO LEGAL
 Forerunner (70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fēnix 5 Plus / 6 / 7 / 8 / 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6 e Instinct AMOLED y Solar. Incluye iconos AMOLED de alta resolución.

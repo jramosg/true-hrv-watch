@@ -27,7 +27,7 @@ FAST CHECK-IN: WATCH OR 10-SECOND WEB FLOW
 YOUR DATA, YOUR FILES
 • FIT activity saved to Garmin Connect (optional) with up to 13 custom fields (0–12), closed at the end of the measurement so check-in time never skews duration or RR charts.
 • Direct Intervals.icu wellness sync and restore from the watch menu (optional, for watch-only users; entries carry the TrueHRV marker so Garmin overnight HRV never contaminates your morning baseline).
-• Optional TrueHRV Cloud sync (Free Beta — TRUE LABS at https://truehrv.jonramos.dev): pair in seconds for 180+ day trends, Poincaré SD1/SD2, Lomb-Scargle PSD, filter sensitivity replay (10–35%), and automatic Intervals.icu multi-sport sync (Run km, Bike km, Swim m, Strength min) with sport-impact HRV insights. Works 100% offline too. No analytics, no ads.
+• Optional TrueHRV Cloud sync (Free Beta — TRUE LABS at https://truehrv.jonramos.dev): pair in seconds for 180+ day trends, Poincaré SD1/SD2, Lomb-Scargle PSD, filter sensitivity replay (10–35%), and automatic Intervals.icu multi-sport sync (Run km, Bike km, Swim m, Strength min) with sport-impact HRV insights. Restore from Cloud brings your history back to a new watch, including readings imported in the portal. Works 100% offline too. No analytics, no ads.
 
 COMPATIBLE WATCHES & DISCLAIMER
 Forerunner (70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fenix 5 Plus / 6 / 7 / 8 / 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6, and Instinct AMOLED & Solar models. High-res AMOLED icons included.

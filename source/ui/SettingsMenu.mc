@@ -221,8 +221,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 ri.setSubLabel("+" + restoredCount.toString() + " " + (WatchUi.loadResource(Rez.Strings.MenuRestoreOk) as String));
             } else {
                 // Intervals restore reads only days with the TrueHRV line;
-                // say so, since readings from Kubios and others stay out.
-                ri.setSubLabel(WatchUi.loadResource(_fromIntervals
+                // when it found none, say so: Kubios and others stay out.
+                ri.setSubLabel(WatchUi.loadResource(
+                    (_fromIntervals && _sync.restoreSeen == 0)
                     ? Rez.Strings.MenuRestoreNoneIntervals
                     : Rez.Strings.MenuRestoreNone) as String);
             }
