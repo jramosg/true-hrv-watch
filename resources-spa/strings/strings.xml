@@ -97,6 +97,8 @@
         <string id="MeasureSearchingHint">Usa banda de pecho (H10)</string>
         <string id="MeasureSearchingHintShort">Usa banda H10</string>
         <string id="MeasureConnecting">Conectando</string>
+        <string id="MeasureReconnecting">Reconectando...</string>
+        <string id="MeasureReconnectingShort">Reconect.</string>
         <!-- No strap after 20 s: title and rotating tips -->
         <string id="MeasureNoStrap">Aún sin banda</string>
         <string id="MeasureNoStrapShort">Sin banda</string>
