@@ -45,6 +45,8 @@ module Cloud {
     var _sync as CloudSync? = null;
     var _restore as CloudRestore? = null;
     var _probed as Boolean = false;
+    // The settings item whose label changes when the unlink is confirmed.
+    var _unlinkItem as WatchUi.MenuItem? = null;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
         if (op == OP_BEAT) {
@@ -403,49 +405,34 @@ module Cloud {
             : (WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String);
     }
 
+    // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"
+    // that is the second half of the double press that opened it).
+    function unlinkConfirmed() as Void {
+        var item = _unlinkItem;
+        _unlinkItem = null;
+        clearToken();
+        if (item != null) {
+            item.setSubLabel(menuLabel());
+        }
+        WatchUi.requestUpdate();
+    }
+
     function onMenuSelect(item as WatchUi.MenuItem) as Void {
         if (baseUrl().length() == 0) {
             return;
         }
         if (isLinked()) {
+            _unlinkItem = item;
             WatchUi.pushView(
                 new WatchUi.Confirmation(
                     WatchUi.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
                 ),
-                new CloudUnlinkDelegate(item),
+                new ConfirmActionDelegate(new Lang.Method(Cloud, :unlinkConfirmed)),
                 WatchUi.SLIDE_LEFT
             );
             return;
         }
         WatchUi.pushView(new CloudLinkView(), new CloudLinkDelegate(item), WatchUi.SLIDE_LEFT);
-    }
-}
-
-(:cloud)
-class CloudUnlinkDelegate extends WatchUi.ConfirmationDelegate {
-    // START both opens the dialog and confirms it, so a "Yes" that arrives
-    // within this time of the dialog opening is a double press, not a decision.
-    private const MIN_DECISION_MS = 700;
-
-    private var _item as WatchUi.MenuItem?;
-    private var _openedAt as Number;
-
-    public function initialize(item as WatchUi.MenuItem?) {
-        ConfirmationDelegate.initialize();
-        _item = item;
-        _openedAt = System.getTimer();
-    }
-
-    public function onResponse(response as WatchUi.Confirm) as Boolean {
-        var item = _item;
-        _item = null;
-        if (response == WatchUi.CONFIRM_YES && item != null &&
-            (System.getTimer() - _openedAt) >= MIN_DECISION_MS) {
-            Cloud.clearToken();
-            item.setSubLabel(Cloud.menuLabel());
-            WatchUi.requestUpdate();
-        }
-        return true;
     }
 }
 
