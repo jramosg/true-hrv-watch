@@ -204,28 +204,55 @@ function cloudDropsTheBeatsWhenTheOrthostaticPhasesDoNotAddUp(logger as Test.Log
 function cloudKeepsTheNewestTwoPendingReadingsAndUploadsOldestFirst(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
-    Storage.deleteValue("cloud_outbox_v1");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.setOutboxOverflow(false);
     var rec = new HrvModels.DailyRecord();
     var result = new HrvModels.HrvMeasurementResult();
-    var dates = ["2026-03-01", "2026-03-02", "2026-03-03"] as Array<String>;
-    for (var i = 0; i < 3; i++) {
+    var dates = [
+        "2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04",
+        "2026-03-05", "2026-03-06", "2026-03-07", "2026-03-08"
+    ] as Array<String>;
+    for (var i = 0; i < 7; i++) {
         rec.date = dates[i];
         rec.rmssd = 40.0f + i;
         Cloud._rr = null;
         Cloud.go(Cloud.OP_ENQUEUE, rec, result);
     }
-    var box = Cloud.readOutbox();
-    var capped = box.size() == 2
-        && (box[0] as Dictionary)["local_date"].equals("2026-03-02")
-        && (box[1] as Dictionary)["local_date"].equals("2026-03-03");
+    var full = Cloud.readOutbox();
+    var fitsSeven = full.size() == 7
+        && (full[0] as Dictionary)["local_date"].equals("2026-03-01")
+        && (full[6] as Dictionary)["local_date"].equals("2026-03-07")
+        && !Cloud.hasOutboxOverflow();
 
-    Cloud.dropOldest();    // what a successful upload does
-    var after = Cloud.readOutbox();
-    var one = after.size() == 1 && (after[0] as Dictionary)["local_date"].equals("2026-03-03");
+    // An 8th reading drops the oldest and activates the overflow warning.
+    rec.date = dates[7];
+    rec.rmssd = 47.0f;
+    Cloud._rr = null;
+    Cloud.go(Cloud.OP_ENQUEUE, rec, result);
+    var box = Cloud.readOutbox();
+    var capped = box.size() == 7
+        && (box[0] as Dictionary)["local_date"].equals("2026-03-02")
+        && (box[6] as Dictionary)["local_date"].equals("2026-03-08")
+        && Cloud.hasOutboxOverflow();
+
+    // Successful uploads drain oldest-first; overflow clears once empty.
+    var orderOk = true;
+    for (var i = 2; i <= 7; i++) {
+        Cloud.dropOldest();
+        var cur = Cloud.readOutbox();
+        if (cur.size() != (8 - i)
+                || !(cur[0] as Dictionary)["local_date"].equals(dates[i])
+                || !Cloud.hasOutboxOverflow()) {
+            orderOk = false;
+            break;
+        }
+    }
 
     Cloud.dropOldest();
-    var none = Cloud.readOutbox().size() == 0 && Storage.getValue("cloud_outbox_v1") == null;
-    return capped && one && none;
+    var none = Cloud.readOutbox().size() == 0
+        && Storage.getValue(Cloud.OUTBOX_KEY) == null
+        && !Cloud.hasOutboxOverflow();
+    return fitsSeven && capped && orderOk && none;
 }
 
 (:test, :cloudtest)

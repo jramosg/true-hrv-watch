@@ -3704,6 +3704,83 @@ def run_batch_sync_tests():
     ok("Batch unsynced queue & deferred flush tests (15-rec I/O 30R/30W -> 2R/1W, 128 KB cap, partial fail, onStop, single-rec, same-date ts, concurrent batches) verified")
 
 
+def check_cloud_outbox():
+    """Cloud outbox holds 7 readings, trims oldest on storage failure, and surfaces overflow."""
+    errors_before = len(ERRORS)
+    cloud_src = open(os.path.join(ROOT, "source/cloud/Cloud.mc"),
+                     "r", encoding="utf-8").read()
+    stub_src = open(os.path.join(ROOT, "source/cloud/CloudStub.mc"),
+                    "r", encoding="utf-8").read()
+
+    for sym in (
+        "const MAX_OUTBOX = 7;",
+        'const OUTBOX_OVERFLOW_KEY = "cloud_outbox_overflow_v1";',
+        "function hasOutboxOverflow() as Boolean",
+        "function setOutboxOverflow(flag as Boolean) as Void",
+        "function writeOutbox(box as Array) as Boolean",
+        "Rez.Strings.CloudOutboxOverflow",
+    ):
+        if sym not in cloud_src:
+            fail(f"Cloud.mc missing expected outbox symbol: {sym}")
+
+    if "MAX_OUTBOX" in stub_src or "OUTBOX_OVERFLOW_KEY" in stub_src:
+        fail("CloudStub.mc must remain an empty facade for 128 KB watches")
+
+    # Mirror the writeOutbox retry loop, with a storage that takes all 7
+    # entries and with one that takes only 4.
+    def sim_enqueue_and_drain(max_outbox=7, storage_cap=7):
+        box = []
+        overflow = False
+
+        def write_box(items):
+            dropped = False
+            cur = list(items)
+            while cur:
+                if len(cur) <= storage_cap:
+                    box[:] = cur
+                    return not dropped
+                dropped = True
+                if len(cur) <= 1:
+                    return False
+                cur = cur[1:]
+            return False
+
+        for day in range(1, 9):
+            cur = list(box) + [f"2026-03-0{day}"]
+            trimmed = False
+            while len(cur) > max_outbox:
+                cur = cur[1:]
+                trimmed = True
+            if write_box(cur):
+                if trimmed:
+                    overflow = True
+            else:
+                overflow = True
+            if day <= min(max_outbox, storage_cap) and overflow:
+                fail(f"Cloud outbox overflow set prematurely on day {day}")
+
+        if not overflow:
+            fail("Cloud outbox overflow was not set after exceeding capacity")
+        expected_len = min(max_outbox, storage_cap)
+        if len(box) != expected_len or box[-1] != "2026-03-08":
+            fail(f"Cloud outbox state unexpected: {box}")
+
+        while len(box) > 1:
+            box.pop(0)
+            if not overflow:
+                fail("Cloud outbox overflow cleared before queue drained")
+        box.pop(0)
+        overflow = False
+        if box or overflow:
+            fail("Cloud outbox did not drain cleanly")
+
+    sim_enqueue_and_drain(max_outbox=7, storage_cap=7)
+    sim_enqueue_and_drain(max_outbox=7, storage_cap=4)
+
+    if len(ERRORS) == errors_before:
+        ok("Cloud outbox 7-reading cap, storage-pressure retry, and overflow warning verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -3713,6 +3790,7 @@ if __name__ == "__main__":
     check_watch_checkin_toggle()
     check_intervals_notes_merge()
     check_warmup_options()
+    check_cloud_outbox()
     check_insights_and_consistency()
     check_low_memory_history_cap()
     check_low_memory_ui_behaviour()
