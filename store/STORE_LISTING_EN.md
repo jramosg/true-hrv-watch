@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.4.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.5.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -165,13 +165,17 @@ describe compatibility.
 
 ---
 
-## What's New in v1.4.0
+## What's New in v1.5.0
 
-New: Restore from Cloud. A watch linked to TrueHRV Cloud downloads the last 75 days from the portal, including readings imported there from your Intervals.icu fields (Kubios, for example) or HRV4Training. It runs once right after linking and is in the settings menu. Not on Forerunner 245, fenix 6 / 6S, Enduro or Instinct 3 Solar 45 mm.
+New: several days of high HRV with a low resting HR now give amber, "HRV up, HR low: check food & load", instead of a green day. It can be good adaptation, but also accumulated fatigue or low energy intake. It asks you to check, it is not a diagnosis, and it needs 7 days of history.
 
-Changed: if you map a built-in Intervals.icu field (hrv, restingHR, hrvSDNN) to your own readings in the portal, the watch never writes over it.
+New: Readiness Metric setting, in the settings menu and in Garmin Connect. The advice can use ln(rMSSD) (default) or rMSSD normalised by heart rate, so a rise that only follows a lower resting HR no longer scores above your range. Switching re-scores your history. Needs TrueHRV Cloud 1.10.0 if you use the cloud.
 
-Changed: when Restore from Intervals finds no day with the TrueHRV marker, it now says "0 TrueHRV days". Readings from other apps come in through Restore from Cloud.
+New: Low Intake / Dieting tag in the morning check-in. It goes to Intervals.icu notes and Tag Insights, and keeps the day in your baseline.
+
+Changed: unlinking TrueHRV Cloud asks first, and a watch that cannot reach the cloud keeps 7 readings waiting to upload instead of 2. If one is lost anyway, the TrueHRV Cloud row says so.
+
+Changed: Sync Intervals saves the watch's storage once per batch, so sending many days is quicker.
 
 ## Keywords / tags
 
