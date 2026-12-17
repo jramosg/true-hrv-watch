@@ -45,6 +45,8 @@ module Cloud {
     var _sync as CloudSync? = null;
     var _restore as CloudRestore? = null;
     var _probed as Boolean = false;
+    // The settings item whose label changes when the unlink is confirmed.
+    var _unlinkItem as WatchUi.MenuItem? = null;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
         if (op == OP_BEAT) {
@@ -403,14 +405,31 @@ module Cloud {
             : (WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String);
     }
 
+    // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"
+    // that is the second half of the double press that opened it).
+    function unlinkConfirmed() as Void {
+        var item = _unlinkItem;
+        _unlinkItem = null;
+        clearToken();
+        if (item != null) {
+            item.setSubLabel(menuLabel());
+        }
+        WatchUi.requestUpdate();
+    }
+
     function onMenuSelect(item as WatchUi.MenuItem) as Void {
         if (baseUrl().length() == 0) {
             return;
         }
         if (isLinked()) {
-            clearToken();
-            item.setSubLabel(menuLabel());
-            WatchUi.requestUpdate();
+            _unlinkItem = item;
+            WatchUi.pushView(
+                new WatchUi.Confirmation(
+                    WatchUi.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
+                ),
+                new ConfirmActionDelegate(new Lang.Method(Cloud, :unlinkConfirmed)),
+                WatchUi.SLIDE_LEFT
+            );
             return;
         }
         WatchUi.pushView(new CloudLinkView(), new CloudLinkDelegate(item), WatchUi.SLIDE_LEFT);

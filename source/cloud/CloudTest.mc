@@ -5,6 +5,7 @@ import Toybox.Lang;
 import Toybox.Test;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
+import Toybox.WatchUi;
 
 // Runs on the Connect IQ virtual machine, not on a watch:
 //   monkeyc -t -d fenix7pro -f monkey.jungle -o test.prg -y developer_key.der
@@ -239,6 +240,27 @@ function cloudUnlinkingAlsoForgetsReadingsThatWereNotUploaded(logger as Test.Log
 
     Cloud.clearToken();   // unlinking, or the server revoking the device
     return queued && Cloud.readOutbox().size() == 0 && !Cloud.isLinked();
+}
+
+// The settings item asks first: a "No", or the "Yes" that is the second half
+// of the double press that opened the dialog, keeps the link.
+(:test, :cloudtest)
+function cloudUnlinksOnlyAfterTheConfirmation(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue("cloud_token_v1", "token");
+    var item = new WatchUi.MenuItem("TrueHRV Cloud", Cloud.menuLabel(), :cloud, null);
+    var unlink = new Lang.Method(Cloud, :unlinkConfirmed);
+    Cloud._unlinkItem = item;
+
+    new ConfirmActionDelegate(unlink).onResponse(WatchUi.CONFIRM_NO);
+    var keptOnNo = Cloud.isLinked();
+    new ConfirmActionDelegate(unlink).onResponse(WatchUi.CONFIRM_YES);
+    var keptOnDoublePress = Cloud.isLinked();
+
+    Cloud.unlinkConfirmed();   // what a deliberate "Yes" runs
+    var notLinked = WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+    return keptOnNo && keptOnDoublePress && !Cloud.isLinked()
+        && notLinked.equals(item.getSubLabel()) && Cloud._unlinkItem == null;
 }
 
 (:test, :cloudtest)
