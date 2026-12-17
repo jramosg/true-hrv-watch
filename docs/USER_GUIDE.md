@@ -320,7 +320,10 @@ de HRV que solo se debe a una FC más baja (y la bajada que solo se debe a una
 FC más alta; la regla de FC en reposo elevada sigue avisando). Las pantallas y
 gráficos siguen mostrando ln(rMSSD). Al cambiarla se vuelve a puntuar todo el
 historial del reloj y de TrueHRV Cloud; los días ya enviados a Intervals.icu
-conservan el valor con el que se subieron. La alerta de HRV alta con FC baja
+conservan el valor con el que se subieron. En Lab (Mis datos → Métrica de
+readiness) puedes seguir al reloj o elegir otra métrica solo para Lab; el
+reloj mantiene su ajuste, así que ese día los dos pueden dar consejos
+distintos. La alerta de HRV alta con FC baja
 usa siempre ln(rMSSD).
 
 ### Historial: eliminar lecturas
@@ -559,7 +562,8 @@ Amber with "HRV up, HR low: check food & load": it can be adaptation, but also
 fatigue or low energy intake, and it is not a diagnosis. The **Readiness
 Metric** setting decides the advice on ln(rMSSD) (default) or on normalised
 ln(rMSSD/RR); screens still show ln(rMSSD), and switching re-scores the
-history on the watch and in TrueHRV Cloud. Poor-signal
+history on the watch and in TrueHRV Cloud. In Lab (My data → Readiness
+metric) you can follow the watch or pick a metric for Lab only. Poor-signal
 readings (>10% artifacts or <20 valid beats) are discarded without advice,
 FIT save, or sync so you can check the strap and repeat the measurement.
 
