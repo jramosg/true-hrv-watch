@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Math;
@@ -110,6 +111,9 @@ class IntervalsSync {
     private var _sinceTs as Number = 0;
     private var _pendingRec as HrvModels.DailyRecord? = null;
     private var _dayCheck as Boolean = false;
+    private var _batchQueue as Array<HrvModels.DailyRecord?> = [] as Array<HrvModels.DailyRecord?>;
+    private var _batchIdx as Number = 0;
+    private var _batchSynced as Array<Array<Object> > = [] as Array<Array<Object> >;
 
     private var _restoreCallback as Method? = null;
     private var _restoreChunkIdx as Number = 0;
@@ -138,30 +142,80 @@ class IntervalsSync {
     // Sends the unsynced readings newest first, those taken at or after
     // `sinceTs` (0: all). Each day is read first (see startUpload): one that
     // already holds the reading, written by the cloud or an earlier try, is
-    // only marked synced.
+    // only marked synced. Unsynced records are loaded once into a bounded
+    // in-memory queue and synced flags are flushed once when the batch ends.
     public function syncNextUnsynced(callback as Method?, sinceTs as Number) as Number {
         if (_inFlight) {
             return 1;
         }
         _sinceTs = sinceTs;
-        var target = nextPending("");
-        if (target == null) {
+        var cap = batchCap();
+        var pending = HistoryStore.getUnsynced();
+        var queue = [] as Array<HrvModels.DailyRecord?>;
+        for (var i = pending.size() - 1; i >= 0 && queue.size() < cap; i--) {
+            var rec = pending[i];
+            if (rec.ts >= _sinceTs) {
+                queue.add(rec);
+            }
+        }
+        pending = null;
+        if (queue.size() == 0) {
+            clearBatchState();
             return 0;
         }
+        _batchQueue = queue;
+        _batchIdx = 0;
         _batchCount = 0;
-        return startUpload(target, callback, true) ? 1 : -1;
+        _batchSynced = [] as Array<Array<Object> >;
+        var target = dequeueNext();
+        if (target == null) {
+            clearBatchState();
+            return 0;
+        }
+        setStopFlush(method(:flushBatch));
+        if (startUpload(target, callback, true)) {
+            return 1;
+        }
+        clearBatchState();
+        return -1;
     }
 
-    private function nextPending(skipDate as String) as HrvModels.DailyRecord? {
-        var pending = HistoryStore.getUnsynced();
-        if (pending.size() == 0) {
+    private function batchCap() as Number {
+        var storeCap = HistoryStore.maxRecords();
+        return (storeCap < MAX_BATCH) ? storeCap : MAX_BATCH;
+    }
+
+    private function dequeueNext() as HrvModels.DailyRecord? {
+        if (_batchIdx >= _batchQueue.size()) {
             return null;
         }
-        var rec = pending[pending.size() - 1];
-        if (rec.ts < _sinceTs || rec.date.equals(skipDate)) {
-            return null;
-        }
+        var rec = _batchQueue[_batchIdx];
+        _batchQueue[_batchIdx] = null;
+        _batchIdx += 1;
         return rec;
+    }
+
+    public function flushBatch() as Boolean {
+        if (_batchSynced.size() == 0) {
+            return true;
+        }
+        var toFlush = _batchSynced;
+        _batchSynced = [] as Array<Array<Object> >;
+        return HistoryStore.markSyncedBatch(toFlush);
+    }
+
+    private function clearBatchState() as Void {
+        _batchQueue = [] as Array<HrvModels.DailyRecord?>;
+        _batchIdx = 0;
+        _batchSynced = [] as Array<Array<Object> >;
+        setStopFlush(null);
+    }
+
+    private function setStopFlush(cb as Method?) as Void {
+        var app = Application.getApp();
+        if (app has :registerStopFlush) {
+            (app as TrueHrvApp).registerStopFlush(cb);
+        }
     }
 
     public function restoreHistory(callback as Method?) as Boolean {
@@ -339,6 +393,10 @@ class IntervalsSync {
     }
 
     private function abortUpload() as Boolean {
+        if (_batchMode || _batchSynced.size() > 0) {
+            flushBatch();
+            clearBatchState();
+        }
         _inFlight = false;
         _batchMode = false;
         _pendingDate = "";
@@ -425,17 +483,31 @@ class IntervalsSync {
         var ok = (responseCode == 200 || responseCode == 201 || responseCode == 204);
         var marked = true;
         if (ok && pendingDate.length() > 0) {
-            marked = HistoryStore.markSynced(pendingDate, pendingTs);
+            if (_batchMode) {
+                _batchSynced.add([pendingDate, pendingTs] as Array<Object>);
+            } else {
+                marked = HistoryStore.markSynced(pendingDate, pendingTs);
+            }
         }
 
         _batchCount += 1;
         if (ok && marked && _batchMode && _batchCount < MAX_BATCH) {
-            var nextRec = nextPending(pendingDate);
+            var nextRec = dequeueNext();
             var next = _callback;
-            if (nextRec != null && startUpload(nextRec, next, true)) {
-                return;
+            if (nextRec != null) {
+                if (startUpload(nextRec, next, true)) {
+                    return;
+                }
+                ok = false;
+                _callback = next;
             }
-            _callback = next;
+        }
+
+        if (_batchMode || _batchSynced.size() > 0) {
+            if (!flushBatch()) {
+                ok = false;
+            }
+            clearBatchState();
         }
 
         _batchMode = false;
