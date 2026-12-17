@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Application.Properties;
 import Toybox.Application.Storage;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Test;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -201,7 +202,7 @@ function cloudDropsTheBeatsWhenTheOrthostaticPhasesDoNotAddUp(logger as Test.Log
 }
 
 (:test, :cloudtest)
-function cloudKeepsTheNewestTwoPendingReadingsAndUploadsOldestFirst(logger as Test.Logger) as Boolean {
+function cloudKeepsTheNewestSevenPendingReadingsAndUploadsOldestFirst(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
@@ -400,4 +401,38 @@ function cloudRestorePagesFromLocalNoon(logger as Test.Logger) as Boolean {
     logger.debug("h=" + hour + " m=" + info.min);
     return hour >= 11 && hour <= 13 && info.min == 0 && info.sec == 0
         && info.day == day.day;
+}
+
+// A week of full readings (640 beats each, distinct so nothing is shared)
+// must fit in Storage and stay small in the heap: every new reading and every
+// upload loads the whole outbox. Measured on fr255, the smallest watch with
+// the cloud code (512 KB): about 2.8 KB per reading, 20.2 KB for 7.
+(:test, :cloudtest)
+function cloudAWeekOfFullReadingsFitsTheOutbox(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue("cloud_token_v1", "token");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.setOutboxOverflow(false);
+    var rec = new HrvModels.DailyRecord();
+    var result = new HrvModels.HrvMeasurementResult();
+    for (var d = 0; d < Cloud.MAX_OUTBOX; d++) {
+        Cloud.go(Cloud.OP_BEGIN, null, null);
+        for (var i = 0; i < Cloud.MAX_EVENTS; i++) {
+            var ms = 700 + (i * 37 + d * 101) % 600;
+            Cloud.go(Cloud.OP_BEAT, ms.toFloat(), true);
+        }
+        Cloud.go(Cloud.OP_FINISH, null, null);
+        rec.date = "2026-03-0" + (d + 1);
+        Cloud.go(Cloud.OP_ENQUEUE, rec, result);
+    }
+    var before = System.getSystemStats().usedMemory;
+    var box = Cloud.readOutbox();
+    var loaded = System.getSystemStats().usedMemory - before;
+    logger.debug("outbox of " + box.size() + " loads " + loaded + " B");
+    var full = box.size() == Cloud.MAX_OUTBOX
+        && ((box[0] as Dictionary)["rr"] as String).length() == 1708;
+    box = null;
+    var ok = full && loaded < 24576 && !Cloud.hasOutboxOverflow();
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    return ok;
 }
