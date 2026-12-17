@@ -28,16 +28,12 @@ class HomeView extends WatchUi.View {
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
-        Theme.enableAA(dc);
-
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var cx = w / 2;
-        var cy = h / 2;
-        var minDim = (w < h) ? w : h;
-
-        dc.setColor(Theme.BG, Theme.BG);
-        dc.clear();
+        var g = Theme.prepareCanvas(dc, false);
+        var w = g[0];
+        var h = g[1];
+        var cx = g[2];
+        var cy = g[3];
+        var minDim = g[4];
 
         var history = HistoryStore.loadAll();
         var status = BaselineEngine.computeLatestStatus(history);
