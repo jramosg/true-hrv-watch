@@ -33,7 +33,6 @@ class TrueHrvApp extends Application.AppBase {
 
     public function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         Theme.adaptToDisplay();
-        LicenseManager.ensureTrialStarted();
         HistoryStore.prepareAtStart();
         return [new HomeView(), new HomeDelegate()];
     }

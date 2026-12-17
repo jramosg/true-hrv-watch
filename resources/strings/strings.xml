@@ -57,7 +57,6 @@
         <string id="SetIntervalsEnabled">Sync to Intervals.icu</string>
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
         <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
-        <string id="SetLicenseKey">Pro License Key (Optional)</string>
         <string id="SetCloudApiBase">TrueHRV Cloud server URL (optional)</string>
 
         <!-- Advice -->
