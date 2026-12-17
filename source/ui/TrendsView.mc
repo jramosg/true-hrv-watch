@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -30,11 +31,11 @@ class TrendsView extends WatchUi.View {
             shown = (HistoryStore.maxRecords() < 14) ? HistoryStore.maxRecords() : 14;
         }
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(WatchUi.loadResource(Rez.Strings.TrendsTitle) as String, [shown]), null);
+        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(Application.loadResource(Rez.Strings.TrendsTitle) as String, [shown]), null);
 
         if (recent.size() < 2 || status == null) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.TrendsNoData) as String, null);
+            Theme.drawFitted(dc, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.TrendsNoData) as String, null);
             return;
         }
 
@@ -114,8 +115,8 @@ class TrendsView extends WatchUi.View {
         }
 
         // Footer
-        var footer = (WatchUi.loadResource(Rez.Strings.TrendsBase7d) as String) + ": " + status.baseline7d.format("%.2f") +
-            " • " + (WatchUi.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
+        var footer = (Application.loadResource(Rez.Strings.TrendsBase7d) as String) + ": " + status.baseline7d.format("%.2f") +
+            " • " + (Application.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
             status.swcLow.format("%.2f") + "-" + status.swcHigh.format("%.2f");
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, (h * 0.79f).toNumber(), Graphics.FONT_XTINY, footer, null);

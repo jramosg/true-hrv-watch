@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -31,7 +32,7 @@ class QuestionnaireView extends WatchUi.View {
         dc.clear();
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
-        var header = (WatchUi.loadResource(Rez.Strings.QuestTitle) as String) +
+        var header = (Application.loadResource(Rez.Strings.QuestTitle) as String) +
             " " + (_step + 1).toString() + "/5 • " + _result.rmssd.format("%.0f") + "ms";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
         if (Theme.compact(dc)) {
@@ -77,31 +78,31 @@ class QuestionnaireView extends WatchUi.View {
 
         // Footer hints
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestHint) as String, null);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestSkip) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.QuestHint) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.QuestSkip) as String, null);
     }
 
     private function getQuestionLabel(step as Number) as String {
-        if (step == 0) { return WatchUi.loadResource(Rez.Strings.QuestSleep) as String; }
-        if (step == 1) { return WatchUi.loadResource(Rez.Strings.QuestFatigue) as String; }
-        if (step == 2) { return WatchUi.loadResource(Rez.Strings.QuestSoreness) as String; }
-        if (step == 3) { return WatchUi.loadResource(Rez.Strings.QuestStress) as String; }
-        return WatchUi.loadResource(Rez.Strings.QuestCondition) as String;
+        if (step == 0) { return Application.loadResource(Rez.Strings.QuestSleep) as String; }
+        if (step == 1) { return Application.loadResource(Rez.Strings.QuestFatigue) as String; }
+        if (step == 2) { return Application.loadResource(Rez.Strings.QuestSoreness) as String; }
+        if (step == 3) { return Application.loadResource(Rez.Strings.QuestStress) as String; }
+        return Application.loadResource(Rez.Strings.QuestCondition) as String;
     }
 
     private function getScaleLabel(step as Number, val as Number) as String {
         if (step == 0 || step == 4) {
-            if (val == 1) { return WatchUi.loadResource(Rez.Strings.SleepVeryPoor) as String; }
-            if (val == 2) { return WatchUi.loadResource(Rez.Strings.SleepPoor) as String; }
-            if (val == 3) { return WatchUi.loadResource(Rez.Strings.SleepOk) as String; }
-            if (val == 4) { return WatchUi.loadResource(Rez.Strings.SleepGood) as String; }
-            return WatchUi.loadResource(Rez.Strings.SleepGreat) as String;
+            if (val == 1) { return Application.loadResource(Rez.Strings.SleepVeryPoor) as String; }
+            if (val == 2) { return Application.loadResource(Rez.Strings.SleepPoor) as String; }
+            if (val == 3) { return Application.loadResource(Rez.Strings.SleepOk) as String; }
+            if (val == 4) { return Application.loadResource(Rez.Strings.SleepGood) as String; }
+            return Application.loadResource(Rez.Strings.SleepGreat) as String;
         }
-        if (val == 1) { return WatchUi.loadResource(Rez.Strings.ScaleVeryLow) as String; }
-        if (val == 2) { return WatchUi.loadResource(Rez.Strings.ScaleLow) as String; }
-        if (val == 3) { return WatchUi.loadResource(Rez.Strings.ScaleModerate) as String; }
-        if (val == 4) { return WatchUi.loadResource(Rez.Strings.ScaleHigh) as String; }
-        return WatchUi.loadResource(Rez.Strings.ScaleVeryHigh) as String;
+        if (val == 1) { return Application.loadResource(Rez.Strings.ScaleVeryLow) as String; }
+        if (val == 2) { return Application.loadResource(Rez.Strings.ScaleLow) as String; }
+        if (val == 3) { return Application.loadResource(Rez.Strings.ScaleModerate) as String; }
+        if (val == 4) { return Application.loadResource(Rez.Strings.ScaleHigh) as String; }
+        return Application.loadResource(Rez.Strings.ScaleVeryHigh) as String;
     }
 
     private function getBarColor(step as Number, val as Number) as Number {

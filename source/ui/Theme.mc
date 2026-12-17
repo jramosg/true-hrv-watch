@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -218,23 +219,23 @@ module Theme {
     }
 
     function adviceTitle(code as Number) as String {
-        if (code == HrvModels.ADVICE_GREEN) { return WatchUi.loadResource(Rez.Strings.AdviceGreenTitle) as String; }
-        if (code == HrvModels.ADVICE_AMBER) { return WatchUi.loadResource(Rez.Strings.AdviceAmberTitle) as String; }
-        if (code == HrvModels.ADVICE_RED) { return WatchUi.loadResource(Rez.Strings.AdviceRedTitle) as String; }
-        return WatchUi.loadResource(Rez.Strings.AdviceBuildingTitle) as String;
+        if (code == HrvModels.ADVICE_GREEN) { return Application.loadResource(Rez.Strings.AdviceGreenTitle) as String; }
+        if (code == HrvModels.ADVICE_AMBER) { return Application.loadResource(Rez.Strings.AdviceAmberTitle) as String; }
+        if (code == HrvModels.ADVICE_RED) { return Application.loadResource(Rez.Strings.AdviceRedTitle) as String; }
+        return Application.loadResource(Rez.Strings.AdviceBuildingTitle) as String;
     }
 
     function adviceDesc(code as Number) as String {
-        if (code == HrvModels.ADVICE_GREEN) { return WatchUi.loadResource(Rez.Strings.AdviceGreenDesc) as String; }
-        if (code == HrvModels.ADVICE_AMBER) { return WatchUi.loadResource(Rez.Strings.AdviceAmberDesc) as String; }
-        if (code == HrvModels.ADVICE_RED) { return WatchUi.loadResource(Rez.Strings.AdviceRedDesc) as String; }
-        return WatchUi.loadResource(Rez.Strings.AdviceBuildingDesc) as String;
+        if (code == HrvModels.ADVICE_GREEN) { return Application.loadResource(Rez.Strings.AdviceGreenDesc) as String; }
+        if (code == HrvModels.ADVICE_AMBER) { return Application.loadResource(Rez.Strings.AdviceAmberDesc) as String; }
+        if (code == HrvModels.ADVICE_RED) { return Application.loadResource(Rez.Strings.AdviceRedDesc) as String; }
+        return Application.loadResource(Rez.Strings.AdviceBuildingDesc) as String;
     }
 
     // The advice line, or the reason when the reason needs its own words.
     function statusDesc(status as HrvModels.BaselineStatus) as String {
         if (status.reasonCode == HrvModels.REASON_HIGH_HRV_LOW_HR) {
-            return WatchUi.loadResource(Rez.Strings.AdviceHighHrvLowHrDesc) as String;
+            return Application.loadResource(Rez.Strings.AdviceHighHrvLowHrDesc) as String;
         }
         return adviceDesc(status.adviceCode);
     }
@@ -242,15 +243,15 @@ module Theme {
     // A shorter advice line for screens where statusDesc does not fit, or null.
     function statusDescShort(status as HrvModels.BaselineStatus) as String or Null {
         if (status.reasonCode == HrvModels.REASON_HIGH_HRV_LOW_HR) {
-            return WatchUi.loadResource(Rez.Strings.AdviceHighHrvLowHrShort) as String;
+            return Application.loadResource(Rez.Strings.AdviceHighHrvLowHrShort) as String;
         }
         return null;
     }
 
     function qualityLabel(q as Number) as String {
-        if (q == HrvModels.QUALITY_GOOD) { return WatchUi.loadResource(Rez.Strings.QualityGood) as String; }
-        if (q == HrvModels.QUALITY_FAIR) { return WatchUi.loadResource(Rez.Strings.QualityFair) as String; }
-        return WatchUi.loadResource(Rez.Strings.QualityPoor) as String;
+        if (q == HrvModels.QUALITY_GOOD) { return Application.loadResource(Rez.Strings.QualityGood) as String; }
+        if (q == HrvModels.QUALITY_FAIR) { return Application.loadResource(Rez.Strings.QualityFair) as String; }
+        return Application.loadResource(Rez.Strings.QualityPoor) as String;
     }
 
     function qualityColor(q as Number) as Number {
@@ -260,9 +261,9 @@ module Theme {
     }
 
     function rangePosLabel(pos as Number) as String {
-        if (pos > 0) { return WatchUi.loadResource(Rez.Strings.SummaryRangeAbove) as String; }
-        if (pos < 0) { return WatchUi.loadResource(Rez.Strings.SummaryRangeBelow) as String; }
-        return WatchUi.loadResource(Rez.Strings.SummaryRangeWithin) as String;
+        if (pos > 0) { return Application.loadResource(Rez.Strings.SummaryRangeAbove) as String; }
+        if (pos < 0) { return Application.loadResource(Rez.Strings.SummaryRangeBelow) as String; }
+        return Application.loadResource(Rez.Strings.SummaryRangeWithin) as String;
     }
 
     function rangePosColor(pos as Number) as Number {
@@ -272,13 +273,13 @@ module Theme {
     }
 
     function insightTagLabel(mask as Number) as String {
-        if (mask == HrvModels.TAG_ALCOHOL) { return WatchUi.loadResource(Rez.Strings.TagAlcohol) as String; }
-        if (mask == HrvModels.TAG_TRAVEL) { return WatchUi.loadResource(Rez.Strings.TagTravel) as String; }
-        if (mask == HrvModels.TAG_HARD_TRAIN) { return WatchUi.loadResource(Rez.Strings.InsightsTagHard) as String; }
-        if (mask == HrvModels.TAG_LATE_MEAL) { return WatchUi.loadResource(Rez.Strings.TagLateMeal) as String; }
-        if (mask == HrvModels.TAG_CAFFEINE) { return WatchUi.loadResource(Rez.Strings.InsightsTagCaff) as String; }
-        if (mask == HrvModels.TAG_CYCLE) { return WatchUi.loadResource(Rez.Strings.InsightsTagCycle) as String; }
-        if (mask == HrvModels.TAG_LOW_INTAKE) { return WatchUi.loadResource(Rez.Strings.InsightsTagLowIntake) as String; }
+        if (mask == HrvModels.TAG_ALCOHOL) { return Application.loadResource(Rez.Strings.TagAlcohol) as String; }
+        if (mask == HrvModels.TAG_TRAVEL) { return Application.loadResource(Rez.Strings.TagTravel) as String; }
+        if (mask == HrvModels.TAG_HARD_TRAIN) { return Application.loadResource(Rez.Strings.InsightsTagHard) as String; }
+        if (mask == HrvModels.TAG_LATE_MEAL) { return Application.loadResource(Rez.Strings.TagLateMeal) as String; }
+        if (mask == HrvModels.TAG_CAFFEINE) { return Application.loadResource(Rez.Strings.InsightsTagCaff) as String; }
+        if (mask == HrvModels.TAG_CYCLE) { return Application.loadResource(Rez.Strings.InsightsTagCycle) as String; }
+        if (mask == HrvModels.TAG_LOW_INTAKE) { return Application.loadResource(Rez.Strings.InsightsTagLowIntake) as String; }
         return "";
     }
 
@@ -442,12 +443,12 @@ module Theme {
     }
 
     function formatDeleteConfirm(rec as HrvModels.DailyRecord) as String {
-        var tmpl = WatchUi.loadResource(Rez.Strings.DeleteConfirmOne) as String;
+        var tmpl = Application.loadResource(Rez.Strings.DeleteConfirmOne) as String;
         return Lang.format(tmpl, [HistoryStore.formatShortDate(rec.date), rec.rmssd.format("%.0f")]);
     }
 
     function formatDeleteAllConfirm(count as Number) as String {
-        var tmpl = WatchUi.loadResource(Rez.Strings.DeleteConfirmAll) as String;
+        var tmpl = Application.loadResource(Rez.Strings.DeleteConfirmAll) as String;
         return Lang.format(tmpl, [count.toString()]);
     }
 

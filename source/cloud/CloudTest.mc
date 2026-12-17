@@ -287,7 +287,7 @@ function cloudUnlinksOnlyAfterTheConfirmation(logger as Test.Logger) as Boolean 
     var keptOnDoublePress = Cloud.isLinked();
 
     Cloud.unlinkConfirmed();   // what a deliberate "Yes" runs
-    var notLinked = WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+    var notLinked = Application.loadResource(Rez.Strings.CloudNotLinked) as String;
     return keptOnNo && keptOnDoublePress && !Cloud.isLinked()
         && notLinked.equals(item.getSubLabel()) && Cloud._unlinkItem == null;
 }

@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Time;
@@ -52,8 +53,8 @@ class HomeView extends WatchUi.View {
         // Top cyan header
         var isOrtho = (AppConfig.getProtocolType() == HrvModels.PROTOCOL_ORTHO);
         var protoLabel = isOrtho
-            ? (WatchUi.loadResource(Rez.Strings.ProtoOrthoShort) as String)
-            : (WatchUi.loadResource(Rez.Strings.ProtoMorningShort) as String);
+            ? (Application.loadResource(Rez.Strings.ProtoOrthoShort) as String)
+            : (Application.loadResource(Rez.Strings.ProtoMorningShort) as String);
 
         // The 454 px AMOLED watches only have room for the protocol label here.
         var compact = Theme.compact(dc);
@@ -70,12 +71,12 @@ class HomeView extends WatchUi.View {
             Theme.drawEcgPulse(dc, cx, (h * 0.38f).toNumber(), (w * 0.56f).toNumber(), (h * 0.09f).toNumber(), Theme.GREEN);
 
             dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.55f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.HomeNoData) as String, null);
+            Theme.drawFitted(dc, (h * 0.55f).toNumber(), Graphics.FONT_SMALL, Application.loadResource(Rez.Strings.HomeNoData) as String, null);
 
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.67f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.HomeNoDataSub) as String,
-                WatchUi.loadResource(Rez.Strings.HomeNoDataSubShort) as String);
+                Application.loadResource(Rez.Strings.HomeNoDataSub) as String,
+                Application.loadResource(Rez.Strings.HomeNoDataSubShort) as String);
         } else {
             // Readiness headline
             dc.setColor(ringColor, Graphics.COLOR_TRANSPARENT);
@@ -103,7 +104,7 @@ class HomeView extends WatchUi.View {
             var shortWin = (HistoryStore.maxRecords() < InsightsEngine.CONSISTENCY_WINDOW_DAYS);
             var consTxt = (shortWin ? consistency.days7 : consistency.days14).toString() + "/" +
                 (shortWin ? InsightsEngine.CONSISTENCY_RECENT_DAYS : InsightsEngine.CONSISTENCY_WINDOW_DAYS).toString() + " " +
-                (WatchUi.loadResource(Rez.Strings.HomeDaysLabel) as String);
+                (Application.loadResource(Rez.Strings.HomeDaysLabel) as String);
             dc.setColor(consistency.isLowConsistency ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             if (compact) {
                 // The protocol row is left out here; this takes its place.
@@ -115,7 +116,7 @@ class HomeView extends WatchUi.View {
 
         // Bottom Start Cue
         dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * ((minDim >= 400) ? 0.85f : 0.865f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeStartCue) as String, null);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * ((minDim >= 400) ? 0.85f : 0.865f)).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.HomeStartCue) as String, null);
     }
 
     private function drawBaselineBar(
@@ -173,7 +174,7 @@ class HomeView extends WatchUi.View {
         }
 
         if (compact) { return; }
-        var daysTxt = (WatchUi.loadResource(Rez.Strings.HomeBaselineLabel) as String) + ": " +
+        var daysTxt = (Application.loadResource(Rez.Strings.HomeBaselineLabel) as String) + ": " +
             status.baseline7d.format("%.2f") + " (" + status.daysCollected.toString() + "d)";
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, barY + barH + (h * 0.048f).toNumber(), Graphics.FONT_XTINY, daysTxt,

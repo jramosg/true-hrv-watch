@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -106,7 +107,7 @@ class SummaryView extends WatchUi.View {
         // On the compact screens the advice below says it already.
         if (minDim < 400 && !compact) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * (calibrated ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.SummaryTitle) as String, null);
+            Theme.drawFitted(dc, (h * (calibrated ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.SummaryTitle) as String, null);
         }
 
         dc.setColor(advColor, Graphics.COLOR_TRANSPARENT);
@@ -127,7 +128,7 @@ class SummaryView extends WatchUi.View {
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * (calibrated ? 0.58f : 0.54f)).toNumber(), Graphics.FONT_XTINY, scoreRhr, null);
 
-        var qTxt = (compact ? "" : ((WatchUi.loadResource(Rez.Strings.SummaryQuality) as String) + ": ")) +
+        var qTxt = (compact ? "" : ((Application.loadResource(Rez.Strings.SummaryQuality) as String) + ": ")) +
             Theme.qualityLabel(_result.quality) + " (" + _result.artifactPct.format("%.1f") + "%)";
         Theme.drawPillBadge(
             dc, cx, compact ? (Theme.slot(dc, 5) + 2) : (h * (calibrated ? 0.69f : 0.66f)).toNumber(),
@@ -143,30 +144,30 @@ class SummaryView extends WatchUi.View {
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * 0.14f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryDetailsTitle) as String, null);
+        Theme.drawFitted(dc, (h * 0.14f).toNumber(), Graphics.FONT_SMALL, Application.loadResource(Rez.Strings.SummaryDetailsTitle) as String, null);
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
         var y = (h * 0.25f).toNumber();
         var step = (h * 0.092f).toNumber();
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f"));
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f"));
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f"));
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f"));
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f"));
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f"));
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms");
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms");
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%");
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%");
 
         if (_record.tags != 0) {
             Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
@@ -176,16 +177,16 @@ class SummaryView extends WatchUi.View {
                 var sub = tStr.substring(0, 14);
                 if (sub != null) { tStr = sub; }
             }
-            drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryTags) as String, tStr);
+            drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryTags) as String, tStr);
         }
 
         var fitTxt = _fitSaved
-            ? (WatchUi.loadResource(Rez.Strings.SummaryFitSaved) as String)
-            : (WatchUi.loadResource(Rez.Strings.SummaryFitOff) as String);
-        var syncTxt = WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String;
-        if (_syncState == 1) { syncTxt = WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
-        else if (_syncState == 2) { syncTxt = WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
-        else if (_syncState == 3) { syncTxt = WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
+            ? (Application.loadResource(Rez.Strings.SummaryFitSaved) as String)
+            : (Application.loadResource(Rez.Strings.SummaryFitOff) as String);
+        var syncTxt = Application.loadResource(Rez.Strings.SummaryNotSynced) as String;
+        if (_syncState == 1) { syncTxt = Application.loadResource(Rez.Strings.SummarySyncPending) as String; }
+        else if (_syncState == 2) { syncTxt = Application.loadResource(Rez.Strings.SummarySynced) as String; }
+        else if (_syncState == 3) { syncTxt = Application.loadResource(Rez.Strings.MenuSyncFail) as String; }
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         if (minDim >= 400) {
@@ -201,7 +202,7 @@ class SummaryView extends WatchUi.View {
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryContextTitle) as String, null);
+        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Application.loadResource(Rez.Strings.SummaryContextTitle) as String, null);
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
@@ -210,19 +211,19 @@ class SummaryView extends WatchUi.View {
 
         var cvTxt = _status.cv7Valid
             ? (_status.cv7.format("%.1f") + "%")
-            : (WatchUi.loadResource(Rez.Strings.SummaryCvNa) as String);
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryCv7) as String, cvTxt);
+            : (Application.loadResource(Rez.Strings.SummaryCvNa) as String);
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryCv7) as String, cvTxt);
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
         var ratioTxt = (_result.meanRr > 0.0f)
             ? (((_result.rmssd / _result.meanRr) * 100.0f).format("%.1f") + "%")
             : "--";
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryRmssdRr) as String, ratioTxt);
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryRmssdRr) as String, ratioTxt);
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryRhr7d) as String,
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryRhr7d) as String,
             _status.rhr7d.format("%.1f") + " bpm");
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
@@ -230,11 +231,11 @@ class SummaryView extends WatchUi.View {
         var rhr60Txt = (_status.daysCollected >= 2)
             ? (_status.rhrMean60d.format("%.1f") + "+/-" + _status.rhrSd60d.format("%.1f"))
             : (_status.rhrMean60d.format("%.1f") + " bpm");
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryRhr60d) as String, rhr60Txt);
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryRhr60d) as String, rhr60Txt);
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryBaselineDays) as String,
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryBaselineDays) as String,
             _status.daysCollected.toString());
     }
 
@@ -244,7 +245,7 @@ class SummaryView extends WatchUi.View {
         var hasOrthoRef = (_status.orthoCount60d >= BaselineEngine.MIN_ORTHO_REF_SAMPLES);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * (hasOrthoRef ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryOrthoTitle) as String, null);
+        Theme.drawFitted(dc, (h * (hasOrthoRef ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_SMALL, Application.loadResource(Rez.Strings.SummaryOrthoTitle) as String, null);
 
         var wide = (minDim >= 400);
         var leftX = (w * (wide ? 0.10f : 0.14f)).toNumber();
@@ -252,29 +253,29 @@ class SummaryView extends WatchUi.View {
         var y = (h * (hasOrthoRef ? 0.25f : 0.28f)).toNumber();
         var step = (h * (hasOrthoRef ? 0.096f : 0.112f)).toNumber();
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySupine) as String,
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummarySupine) as String,
             _result.rmssd.format("%.0f") + "ms / " + _result.rhr.format("%.0f") + "bpm");
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryStanding) as String,
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryStanding) as String,
             _result.standRmssd.format("%.0f") + "ms / " + _result.standHr.format("%.0f") + "bpm");
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryPeakHr) as String,
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryPeakHr) as String,
             _result.peakStandHr.toString() + " bpm");
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
         var sign = (_result.orthoDeltaHr >= 0.0f) ? "+" : "";
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryDeltaHr) as String,
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryDeltaHr) as String,
             sign + _result.orthoDeltaHr.format("%.0f") + " bpm");
 
         if (hasOrthoRef) {
             var dDiff = Math.round(_result.orthoDeltaHr - _status.orthoDhrMean60d).toNumber();
             var dSign = (dDiff > 0) ? "+" : "";
-            var cmpTxt = dSign + dDiff.toString() + " " + (WatchUi.loadResource(Rez.Strings.SummaryOrthoVsAvg) as String);
+            var cmpTxt = dSign + dDiff.toString() + " " + (Application.loadResource(Rez.Strings.SummaryOrthoVsAvg) as String);
             y += (step * 0.85f).toNumber();
             dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
             dc.drawText(rightX, y, Graphics.FONT_XTINY, cmpTxt, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -283,7 +284,7 @@ class SummaryView extends WatchUi.View {
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryOrthoRatio) as String,
+        drawRow(dc, leftX, rightX, y, Application.loadResource(Rez.Strings.SummaryOrthoRatio) as String,
             _result.orthoRmssdRatio.format("%.2f") + "x");
     }
 
@@ -301,34 +302,34 @@ class SummaryView extends WatchUi.View {
     (:solar)
     private function compactRows() as Array<Array<String> > {
         var rows = [] as Array<Array<String> >;
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f")]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f")]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f")]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms"]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%"]);
+        rows.add([Application.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f")]);
+        rows.add([Application.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f")]);
+        rows.add([Application.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f")]);
+        rows.add([Application.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms"]);
+        rows.add([Application.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%"]);
         if (_record.tags != 0) {
-            rows.add([WatchUi.loadResource(Rez.Strings.SummaryTags) as String, HrvModels.formatTagsShort(_record.tags)]);
+            rows.add([Application.loadResource(Rez.Strings.SummaryTags) as String, HrvModels.formatTagsShort(_record.tags)]);
         }
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryCv7) as String,
-            _status.cv7Valid ? (_status.cv7.format("%.1f") + "%") : (WatchUi.loadResource(Rez.Strings.SummaryCvNa) as String)]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryRmssdRr) as String,
+        rows.add([Application.loadResource(Rez.Strings.SummaryCv7) as String,
+            _status.cv7Valid ? (_status.cv7.format("%.1f") + "%") : (Application.loadResource(Rez.Strings.SummaryCvNa) as String)]);
+        rows.add([Application.loadResource(Rez.Strings.SummaryRmssdRr) as String,
             (_result.meanRr > 0.0f) ? (((_result.rmssd / _result.meanRr) * 100.0f).format("%.1f") + "%") : "--"]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryRhr7d) as String, _status.rhr7d.format("%.1f") + " bpm"]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryRhr60d) as String,
+        rows.add([Application.loadResource(Rez.Strings.SummaryRhr7d) as String, _status.rhr7d.format("%.1f") + " bpm"]);
+        rows.add([Application.loadResource(Rez.Strings.SummaryRhr60d) as String,
             _status.rhrMean60d.format("%.1f") + " bpm"]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryBaselineDays) as String, _status.daysCollected.toString()]);
+        rows.add([Application.loadResource(Rez.Strings.SummaryBaselineDays) as String, _status.daysCollected.toString()]);
         if (_result.isOrthostatic) {
             var sign = (_result.orthoDeltaHr >= 0.0f) ? "+" : "";
-            rows.add([WatchUi.loadResource(Rez.Strings.SummarySupine) as String, _result.rmssd.format("%.0f") + "ms/" + _result.rhr.format("%.0f")]);
-            rows.add([WatchUi.loadResource(Rez.Strings.SummaryStanding) as String, _result.standRmssd.format("%.0f") + "ms/" + _result.standHr.format("%.0f")]);
-            rows.add([WatchUi.loadResource(Rez.Strings.SummaryPeakHr) as String, _result.peakStandHr.toString() + " bpm"]);
-            rows.add([WatchUi.loadResource(Rez.Strings.SummaryDeltaHr) as String, sign + _result.orthoDeltaHr.format("%.0f") + " bpm"]);
-            rows.add([WatchUi.loadResource(Rez.Strings.SummaryOrthoRatio) as String, _result.orthoRmssdRatio.format("%.2f") + "x"]);
+            rows.add([Application.loadResource(Rez.Strings.SummarySupine) as String, _result.rmssd.format("%.0f") + "ms/" + _result.rhr.format("%.0f")]);
+            rows.add([Application.loadResource(Rez.Strings.SummaryStanding) as String, _result.standRmssd.format("%.0f") + "ms/" + _result.standHr.format("%.0f")]);
+            rows.add([Application.loadResource(Rez.Strings.SummaryPeakHr) as String, _result.peakStandHr.toString() + " bpm"]);
+            rows.add([Application.loadResource(Rez.Strings.SummaryDeltaHr) as String, sign + _result.orthoDeltaHr.format("%.0f") + " bpm"]);
+            rows.add([Application.loadResource(Rez.Strings.SummaryOrthoRatio) as String, _result.orthoRmssdRatio.format("%.2f") + "x"]);
         }
-        rows.add([_fitSaved ? (WatchUi.loadResource(Rez.Strings.SummaryFitSaved) as String) : (WatchUi.loadResource(Rez.Strings.SummaryFitOff) as String),
-            (_syncState == 1) ? (WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String)
-            : ((_syncState == 2) ? (WatchUi.loadResource(Rez.Strings.SummarySynced) as String)
-            : ((_syncState == 3) ? (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String) : (WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String)))]);
+        rows.add([_fitSaved ? (Application.loadResource(Rez.Strings.SummaryFitSaved) as String) : (Application.loadResource(Rez.Strings.SummaryFitOff) as String),
+            (_syncState == 1) ? (Application.loadResource(Rez.Strings.SummarySyncPending) as String)
+            : ((_syncState == 2) ? (Application.loadResource(Rez.Strings.SummarySynced) as String)
+            : ((_syncState == 3) ? (Application.loadResource(Rez.Strings.MenuSyncFail) as String) : (Application.loadResource(Rez.Strings.SummaryNotSynced) as String)))]);
         return rows;
     }
 
@@ -337,7 +338,7 @@ class SummaryView extends WatchUi.View {
         var rows = compactRows();
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, Theme.slot(dc, 0), Graphics.FONT_XTINY,
-            (WatchUi.loadResource(Rez.Strings.SummaryDetailsTitle) as String) + " " +
+            (Application.loadResource(Rez.Strings.SummaryDetailsTitle) as String) + " " +
             _page.toString() + "/" + (_totalPages - 1).toString(), null);
         var first = (_page - 1) * 4;
         for (var i = 0; i < 4; i++) {

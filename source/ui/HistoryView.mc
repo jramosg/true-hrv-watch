@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -22,10 +23,10 @@ class HistoryView extends WatchUi.View {
         // Compact screens: the rows start below the subscreen.
         _visibleRows = Theme.compactScreen() ? 3 : 4;
         View.initialize();
-        _headerStr = WatchUi.loadResource(Rez.Strings.HistoryTitle) as String;
-        _emptyStr = WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String;
+        _headerStr = Application.loadResource(Rez.Strings.HistoryTitle) as String;
+        _emptyStr = Application.loadResource(Rez.Strings.HistoryEmpty) as String;
         var isTouch = System.getDeviceSettings().isTouchScreen;
-        _hintStr = WatchUi.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
+        _hintStr = Application.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
     }
 
     // The history is loaded once, on the first show. Returning from a
