@@ -27,6 +27,7 @@
         <string id="MeasureWarmup">Settling</string>
         <string id="InsightsTitle">Tags</string>
         <string id="TrendsTitle">$1$d trend</string>
+        <string id="TrendsTitleNorm">$1$d rMSSD/RR</string>
         <string id="SummaryRangeAbove">Above</string>
         <string id="SummaryRangeWithin">Normal</string>
         <string id="SummaryRangeBelow">Below</string>
