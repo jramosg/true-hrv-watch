@@ -147,12 +147,12 @@ class HomeView extends WatchUi.View {
         dc.setColor(Theme.BORDER, Graphics.COLOR_TRANSPARENT);
         dc.drawRoundedRectangle(barX, barY, barW, barH, rad);
 
-        // Map 7d baseline relative to SWC normal range
-        var span = status.swcHigh - status.swcLow;
+        // Map the 7d mean onto the normal range of the series the advice is decided on
+        var span = status.decSwcHigh - status.decSwcLow;
         if (span < 0.05f) {
             span = 0.05f;
         }
-        var rel = (status.baseline7d - status.swcLow) / span;
+        var rel = (status.decBase7 - status.decSwcLow) / span;
         var posFrac = 0.25f + (rel * 0.50f);
         if (posFrac < 0.08f) { posFrac = 0.08f; }
         if (posFrac > 0.92f) { posFrac = 0.92f; }
@@ -174,7 +174,8 @@ class HomeView extends WatchUi.View {
 
         if (compact) { return; }
         var daysTxt = (WatchUi.loadResource(Rez.Strings.HomeBaselineLabel) as String) + ": " +
-            status.baseline7d.format("%.2f") + " (" + status.daysCollected.toString() + "d)";
+            BaselineEngine.displayValue(status.decBase7, status.metric) +
+            " (" + status.daysCollected.toString() + "d)";
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, barY + barH + (h * 0.048f).toNumber(), Graphics.FONT_XTINY, daysTxt,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);

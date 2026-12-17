@@ -154,11 +154,13 @@ class SummaryView extends WatchUi.View {
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f"));
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String,
+            BaselineEngine.displayValue(_status.decBase7, _status.metric));
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f"));
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String,
+            BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric));
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
@@ -302,8 +304,10 @@ class SummaryView extends WatchUi.View {
     private function compactRows() as Array<Array<String> > {
         var rows = [] as Array<Array<String> >;
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f")]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f")]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f")]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String,
+            BaselineEngine.displayValue(_status.decBase7, _status.metric)]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String,
+            BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric)]);
         rows.add([WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms"]);
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%"]);
         if (_record.tags != 0) {
