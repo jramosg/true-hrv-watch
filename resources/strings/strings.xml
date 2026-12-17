@@ -233,6 +233,7 @@
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
         <string id="CloudNotLinked">Not linked - select</string>
+        <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Link TrueHRV Cloud</string>
         <string id="CloudLinkWaiting">Enter the code there</string>
         <string id="CloudLinkDone">Linked!</string>

@@ -408,12 +408,44 @@ module Cloud {
             return;
         }
         if (isLinked()) {
-            clearToken();
-            item.setSubLabel(menuLabel());
-            WatchUi.requestUpdate();
+            WatchUi.pushView(
+                new WatchUi.Confirmation(
+                    WatchUi.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
+                ),
+                new CloudUnlinkDelegate(item),
+                WatchUi.SLIDE_LEFT
+            );
             return;
         }
         WatchUi.pushView(new CloudLinkView(), new CloudLinkDelegate(item), WatchUi.SLIDE_LEFT);
+    }
+}
+
+(:cloud)
+class CloudUnlinkDelegate extends WatchUi.ConfirmationDelegate {
+    // START both opens the dialog and confirms it, so a "Yes" that arrives
+    // within this time of the dialog opening is a double press, not a decision.
+    private const MIN_DECISION_MS = 700;
+
+    private var _item as WatchUi.MenuItem?;
+    private var _openedAt as Number;
+
+    public function initialize(item as WatchUi.MenuItem?) {
+        ConfirmationDelegate.initialize();
+        _item = item;
+        _openedAt = System.getTimer();
+    }
+
+    public function onResponse(response as WatchUi.Confirm) as Boolean {
+        var item = _item;
+        _item = null;
+        if (response == WatchUi.CONFIRM_YES && item != null &&
+            (System.getTimer() - _openedAt) >= MIN_DECISION_MS) {
+            Cloud.clearToken();
+            item.setSubLabel(Cloud.menuLabel());
+            WatchUi.requestUpdate();
+        }
+        return true;
     }
 }
 
