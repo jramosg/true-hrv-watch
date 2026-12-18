@@ -177,6 +177,9 @@ module ParityCheck {
             bad += floatDiff("rhrSd60d", s.rhrSd60d, f[7]);
             bad += floatDiff("cv7", s.cv7, f[8]);
             bad += floatDiff("orthoDhrMean60d", s.orthoDhrMean60d, f[9]);
+            bad += floatDiff("decBase7", s.decBase7, f[10]);
+            bad += floatDiff("decSwcLow", s.decSwcLow, f[11]);
+            bad += floatDiff("decSwcHigh", s.decSwcHigh, f[12]);
             bad += intDiff("orthoCount60d", s.orthoCount60d, orthoCounts[c]);
 
             if (bad.length() > 0) {

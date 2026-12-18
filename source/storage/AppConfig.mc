@@ -19,6 +19,9 @@ module AppConfig {
     // The readiness metric the stored advice was last scored with
     // (HistoryStore.refreshForMetric).
     const SCORED_METRIC_STORE = "scored_metric_v1";
+    // Set while a metric re-score runs; still set at start-up means that run
+    // died (see HistoryStore.refreshForMetric).
+    const RESCORE_RUNNING_STORE = "rescore_running_v1";
 
     function intervalsSkip() as Number {
         try {

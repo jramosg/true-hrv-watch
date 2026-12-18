@@ -1,10 +1,14 @@
 import Toybox.Ant;
 import Toybox.Lang;
+import Toybox.System;
 
 class AntHrmReceiver {
     private const DEVICE_TYPE_HRM = 120;
     private const ANT_FREQUENCY = 57;
     private const MESSAGE_PERIOD = 8070;
+    // Covers 2-beat Page 4 recovery at the 30 bpm (2000 ms) floor while
+    // rejecting 64 s wraps of the 16-bit ANT+ heartbeat timer.
+    private const MAX_RX_GAP_MS = 5000;
 
     private var _channel as Ant.GenericChannel? = null;
     private var _listener as SensorManager;
@@ -13,6 +17,7 @@ class AntHrmReceiver {
     private var _deviceId as Number = 0;
     private var _lastBeatTime as Number? = null;
     private var _lastBeatCount as Number? = null;
+    private var _lastBeatRxMs as Number = 0;
 
     public function initialize(listener as SensorManager) {
         _listener = listener;
@@ -43,6 +48,7 @@ class AntHrmReceiver {
 
             _lastBeatTime = null;
             _lastBeatCount = null;
+            _lastBeatRxMs = 0;
             _connected = false;
             _deviceId = preferredDeviceId;
             _running = ch.open();
@@ -101,6 +107,7 @@ class AntHrmReceiver {
                     _connected = false;
                     _lastBeatTime = null;
                     _lastBeatCount = null;
+                    _lastBeatRxMs = 0;
                     _listener.onAntBeatGap();
                     _listener.onAntSearchState();
                 } else if (eventCode == Ant.MSG_CODE_EVENT_CHANNEL_CLOSED) {
@@ -116,6 +123,7 @@ class AntHrmReceiver {
                             _connected = false;
                             _lastBeatTime = null;
                             _lastBeatCount = null;
+                            _lastBeatRxMs = 0;
                             _running = false;
                             _listener.onAntBeatGap();
                             _listener.onAntSearchState();
@@ -127,6 +135,12 @@ class AntHrmReceiver {
     }
 
     private function handleBroadcast(payload as Array<Number>) as Void {
+        processBroadcast(payload, System.getTimer());
+    }
+
+    // Decodes an 8-byte ANT+ HRM broadcast at wall-clock timestamp nowMs (ms).
+    // Public so unit tests can feed synthetic ANT+ packets deterministically.
+    public function processBroadcast(payload as Array<Number>, nowMs as Number) as Void {
         if (payload.size() < 8) {
             return;
         }
@@ -153,6 +167,7 @@ class AntHrmReceiver {
         if (_lastBeatCount == null || _lastBeatTime == null) {
             _lastBeatCount = beatCount;
             _lastBeatTime = beatTime;
+            _lastBeatRxMs = nowMs;
             return;
         }
 
@@ -164,7 +179,11 @@ class AntHrmReceiver {
             return;
         }
 
-        if (beatDelta == 1) {
+        var rxElapsed = nowMs - _lastBeatRxMs;
+        if (rxElapsed < 0 || rxElapsed >= MAX_RX_GAP_MS) {
+            // Stale broadcast (e.g. 64 s 16-bit timer wrap) or 32-bit timer rollover
+            _listener.onAntBeatGap();
+        } else if (beatDelta == 1) {
             var diffTicks = (beatTime - prevTime) & 0xFFFF;
             var rrMs = (diffTicks.toFloat() * 1000.0f) / 1024.0f;
             _listener.onAntBeat(hrBpm, rrMs);
@@ -184,6 +203,7 @@ class AntHrmReceiver {
 
         _lastBeatCount = beatCount;
         _lastBeatTime = beatTime;
+        _lastBeatRxMs = nowMs;
     }
 
     // A strap is being tracked (broadcasts arrive); false while searching.

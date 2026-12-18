@@ -258,13 +258,11 @@ class SensorManager {
             return;
         }
         if (_lockedSource.equals(HrvModels.SRC_BLE) || _lockedSource.length() == 0) {
-            _status = STATUS_SEARCHING;
-            if (_lockedSource.equals(HrvModels.SRC_BLE)) {
-                var d = _delegate;
-                if (d != null) {
-                    d.onSensorBeatGap();
-                }
+            var d = _delegate;
+            if (_lockedSource.equals(HrvModels.SRC_BLE) && d != null) {
+                d.onSensorBeatGap();
             }
+            _status = STATUS_SEARCHING;
             notifyStatus();
         }
     }
