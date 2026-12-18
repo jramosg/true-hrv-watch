@@ -10,8 +10,12 @@ name: Dependabot auto-merge
 # code, and only acts on same-repository branches opened by Dependabot.
 on: # zizmor: ignore[dangerous-triggers]
   workflow_run:
-    workflows: [CI, Security]
+    workflows: [CI, Security, CodeQL]
     types: [completed]
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
 
 permissions: {}
 
@@ -56,8 +60,8 @@ jobs:
             exit 0
           fi
 
-          # CI and Security finish at different times: merge only when no
-          # check on the PR is still running or has failed.
+          # CI, Security, and CodeQL finish at different times: merge only when
+          # no check on the PR is still running or has failed.
           open=$(gh pr checks "$pr" -R "$REPO" --json bucket \
                    -q '[.[] | select(.bucket != "pass" and .bucket != "skipping")] | length' || echo 1)
           if [ "$open" != 0 ]; then
