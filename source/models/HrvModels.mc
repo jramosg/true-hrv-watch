@@ -155,6 +155,14 @@ module HrvModels {
         public var cv7Valid as Boolean = false;
         public var orthoDhrMean60d as Float = 0.0f;
         public var orthoCount60d as Number = 0;
+        // The series the advice was decided on (ln(rMSSD), or ln(rMSSD/RR) under the
+        // normalised metric) and its 7-day mean, 60-day mean and normal range.
+        public var metric as Number = METRIC_LN_RMSSD;
+        public var decToday as Float = 0.0f;
+        public var decBase7 as Float = 0.0f;
+        public var decMean60d as Float = 0.0f;
+        public var decSwcLow as Float = 0.0f;
+        public var decSwcHigh as Float = 0.0f;
 
         public function initialize() {
         }
