@@ -317,6 +317,10 @@ class SensorManager {
             return;
         }
         if (_lockedSource.equals(HrvModels.SRC_BLE) || _lockedSource.length() == 0) {
+            var d = _delegate;
+            if (_lockedSource.equals(HrvModels.SRC_BLE) && d != null) {
+                d.onSensorBeatGap();
+            }
             _status = STATUS_SEARCHING;
             notifyStatus();
         }

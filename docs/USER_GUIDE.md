@@ -1,4 +1,4 @@
-# TrueHRV v1.5.0 — Guía de usuario
+# TrueHRV v1.5.2 — Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -561,8 +561,10 @@ your range, 7-day resting HR more than 1 SD below your mean, 7+ days) give
 Amber with "HRV up, HR low: check food & load": it can be adaptation, but also
 fatigue or low energy intake, and it is not a diagnosis. The **Readiness
 Metric** setting decides the advice on ln(rMSSD) (default) or on normalised
-ln(rMSSD/RR); screens still show ln(rMSSD), and switching re-scores the
-history on the watch and in TrueHRV Cloud. In Lab (My data → Readiness
+ln(rMSSD/RR). The Home bar, the HRV Trend and the Details page follow it:
+the 7-day mean and the normal range read in ms under ln(rMSSD), or as
+rMSSD/RR in % under the normalised metric (the same value as Intervals.icu's
+HRV:HR). Switching re-scores the history on the watch and in TrueHRV Cloud. In Lab (My data → Readiness
 metric) you can follow the watch or pick a metric for Lab only. Poor-signal
 readings (>10% artifacts or <20 valid beats) are discarded without advice,
 FIT save, or sync so you can check the strap and repeat the measurement.

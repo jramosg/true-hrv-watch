@@ -1062,23 +1062,33 @@ def check_delete_readings():
     ok("History delete invariants (single load, confirmed execute* callbacks, local-only wording) verified")
 
 
-def ref_ant_parse_stream(packets):
-    """Mirrors AntHrmReceiver.handleBroadcast (with signed-byte & 0xFF masking)"""
+def ref_ant_parse_stream(packets, timestamps=None, max_rx_gap_ms=5000):
+    """Mirrors AntHrmReceiver.processBroadcast (with signed-byte & 0xFF masking and wall-clock freshness)"""
     last_count = None
     last_time = None
+    last_rx_ms = 0
     events = []
-    for p in packets:
+    for idx, p in enumerate(packets):
+        now_ms = timestamps[idx] if timestamps is not None else None
         page = (p[0] & 0xFF) & 0x7F
         beat_time = (p[4] & 0xFF) | ((p[5] & 0xFF) << 8)
         beat_count = p[6] & 0xFF
         hr = p[7] & 0xFF
         if last_count is None:
             last_count, last_time = beat_count, beat_time
+            if now_ms is not None:
+                last_rx_ms = now_ms
             continue
         delta = (beat_count - last_count) & 0xFF
         if delta == 0:
             continue
-        elif delta == 1:
+        if now_ms is not None:
+            rx_elapsed = now_ms - last_rx_ms
+            if rx_elapsed < 0 or rx_elapsed >= max_rx_gap_ms:
+                events.append(("gap",))
+                last_count, last_time, last_rx_ms = beat_count, beat_time, now_ms
+                continue
+        if delta == 1:
             ticks = (beat_time - last_time) & 0xFFFF
             events.append(("beat", hr, (ticks * 1000.0) / 1024.0))
         elif delta == 2 and page == 4:
@@ -1090,6 +1100,8 @@ def ref_ant_parse_stream(packets):
         else:
             events.append(("gap",))
         last_count, last_time = beat_count, beat_time
+        if now_ms is not None:
+            last_rx_ms = now_ms
     return events
 
 
@@ -2309,6 +2321,44 @@ def run_algorithm_tests():
     assert len(ev_signed) == 1 and ev_signed[0][0] == "beat"
     assert abs(ev_signed[0][2] - (792 * 1000.0 / 1024.0)) < 0.01
     ok("ANT+ signed-byte (& 0xFF) payload decoding verified")
+
+    # 1c. ANT+ wall-clock freshness check: 64 s timer wrap, Page 4 stale, duplicate frame, 32-bit rollover
+    tw0 = 1000
+    tw1 = (tw0 + 1024) & 0xFFFF
+    tw_mid = (tw1 + 1024) & 0xFFFF
+    tw2 = (tw_mid + 1024) & 0xFFFF
+    tw3 = (tw2 + 1024) & 0xFFFF
+    tw_mid2 = (tw3 + 1024) & 0xFFFF
+    tw4 = (tw_mid2 + 1024) & 0xFFFF
+    tw5 = (tw4 + 1024) & 0xFFFF
+    wrap_pkts = [
+        [0, 0, 0, 0, tw0 & 0xFF, tw0 >> 8, 1, 60],           # seed @ 1000 ms
+        [0, 0, 0, 0, tw0 & 0xFF, tw0 >> 8, 1, 60],           # duplicate @ 4500 ms (must not advance last_rx_ms)
+        [0, 0, 0, 0, tw1 & 0xFF, tw1 >> 8, 2, 60],           # fresh @ 5999 ms (elapsed 4999 < 5000)
+        [4, 0, tw_mid & 0xFF, tw_mid >> 8, tw2 & 0xFF, tw2 >> 8, 4, 60],  # fresh Page 4 @ 8000 ms
+        [0, 0, 0, 0, tw3 & 0xFF, tw3 >> 8, 5, 60],           # 64 s wrap @ 73000 ms -> gap
+        [4, 0, tw_mid2 & 0xFF, tw_mid2 >> 8, tw4 & 0xFF, tw4 >> 8, 7, 60],  # stale Page 4 @ 78000 ms (elapsed == 5000) -> gap
+        [0, 0, 0, 0, tw5 & 0xFF, tw5 >> 8, 8, 60],           # fresh re-anchor @ 79000 ms -> beat
+    ]
+    wrap_ts = [1000, 4500, 5999, 8000, 73000, 78000, 79000]
+    ev_wrap = ref_ant_parse_stream(wrap_pkts, wrap_ts)
+    assert len(ev_wrap) == 6, f"Expected 6 events across wrap test, got {ev_wrap}"
+    assert ev_wrap[0][0] == "beat" and abs(ev_wrap[0][2] - 1000.0) < 0.01
+    assert ev_wrap[1][0] == "beat" and ev_wrap[2][0] == "beat"
+    assert ev_wrap[3][0] == "gap"
+    assert ev_wrap[4][0] == "gap"
+    assert ev_wrap[5][0] == "beat" and abs(ev_wrap[5][2] - 1000.0) < 0.01
+
+    roll_pkts = [
+        [0, 0, 0, 0, tw0 & 0xFF, tw0 >> 8, 1, 60],
+        [0, 0, 0, 0, tw1 & 0xFF, tw1 >> 8, 2, 60],
+        [0, 0, 0, 0, tw2 & 0xFF, tw2 >> 8, 3, 60],
+        [0, 0, 0, 0, tw3 & 0xFF, tw3 >> 8, 4, 60],
+    ]
+    roll_ts = [2147482000, 2147483000, 500, 1500]
+    ev_roll = ref_ant_parse_stream(roll_pkts, roll_ts)
+    assert [e[0] for e in ev_roll] == ["beat", "gap", "beat"], f"Unexpected rollover events: {ev_roll}"
+    ok("ANT+ wall-clock freshness check (64 s wrap, Page 4 stale, 32-bit rollover) verified")
 
     # 2. BLE 0x2A37 parsing (Polar H10 multi-RR + COROS no-RR)
     polar_pkt = bytes([0x10, 58, 0x00, 0x04, 0x20, 0x04])  # 1024 & 1056 ticks -> 1000.0ms, 1031.25ms
@@ -4089,9 +4139,41 @@ def check_search_diagnostics_and_sensor_label():
         ok("Search failure diagnostics, ANT+ pin progress, and saved sensor label verified")
 
 
+def check_sensor_gap_invariants():
+    errors_before = len(ERRORS)
+    sm_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    ant_src = open(os.path.join(ROOT, "source/sensors/AntHrmReceiver.mc"), "r", encoding="utf-8").read()
+
+    on_ble_disc_idx = sm_src.find("function onBleDisconnected()")
+    if on_ble_disc_idx == -1:
+        fail("SensorManager.mc missing onBleDisconnected()")
+    else:
+        block = extract_brace_block(sm_src, on_ble_disc_idx) or ""
+        if "_lockedSource.equals(HrvModels.SRC_BLE)" not in block or "onSensorBeatGap()" not in block:
+            fail("SensorManager.onBleDisconnected() must emit onSensorBeatGap() when locked to SRC_BLE")
+
+    for sym in (
+        "import Toybox.System;",
+        "private const MAX_RX_GAP_MS = 5000;",
+        "private var _lastBeatRxMs as Number = 0;",
+        "processBroadcast(payload, System.getTimer());",
+        "public function processBroadcast(payload as Array<Number>, nowMs as Number) as Void",
+        "rxElapsed < 0 || rxElapsed >= MAX_RX_GAP_MS",
+    ):
+        if sym not in ant_src:
+            fail(f"AntHrmReceiver.mc missing expected freshness symbol: {sym}")
+
+    if ant_src.count("_lastBeatRxMs = 0;") < 2:
+        fail("AntHrmReceiver.mc must reset _lastBeatRxMs = 0 in start() and RF search/timeout events")
+
+    if len(ERRORS) == errors_before:
+        ok("BLE disconnect gap forwarding and ANT+ wall-clock freshness invariants verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
+    check_sensor_gap_invariants()
     check_poor_signal_gate()
     check_interpretation_features()
     check_fit_save_at_measurement_end()

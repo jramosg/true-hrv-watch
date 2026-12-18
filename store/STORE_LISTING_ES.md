@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.5.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.5.2 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -168,17 +168,11 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.5.0
+## Novedades de la v1.5.2
 
-Nuevo: varios días de HRV alta con FC en reposo baja dan ahora ámbar, "HRV alta, FC baja: revisa comida y carga", en lugar de un día verde. Puede ser buena adaptación, pero también fatiga acumulada o poca ingesta. Te pide revisar, no es un diagnóstico, y necesita 7 días de historial.
+Cambiado: con la métrica de disposición Normalizada, la barra de inicio, la tendencia de 14 días y la página Detalles muestran ahora rMSSD/RR, el valor con el que se decide el consejo, así que coinciden con ENTRENA, SUAVE y DESCANSA. Antes mostraban ln(rMSSD) fuera cual fuera el ajuste.
 
-Nuevo: ajuste Métrica de disposición, en el menú de ajustes y en Garmin Connect. El consejo puede usar ln(rMSSD) (por defecto) o el rMSSD normalizado por la frecuencia cardiaca, para que una subida que solo sigue a una FC en reposo más baja no puntúe por encima de tu rango. Al cambiarlo se vuelve a puntuar tu historial. Si usas la nube, necesita TrueHRV Cloud 1.10.0.
-
-Nuevo: etiqueta Ingesta baja / Dieta en el check-in de la mañana. Va a las notas de Intervals.icu y a «Tus etiquetas», y el día sigue contando para tu línea base.
-
-Cambiado: desvincular TrueHRV Cloud pide confirmación, y un reloj que no llega a la nube guarda 7 lecturas pendientes de subir en lugar de 2. Si aun así se pierde una, la fila TrueHRV Cloud lo indica.
-
-Cambiado: Sincronizar Intervals guarda el almacenamiento del reloj una vez por lote, así que enviar muchos días es más rápido.
+Cambiado: ya no hay logaritmos en pantalla. La media de 7 días y tu rango normal se leen en ms (por ejemplo 7d: 86 ms, Rango: 74-95 ms), o en rMSSD/RR en % con la métrica Normalizada (7d: 8,1%, Rango: 7,7-8,6%), el mismo valor que HRV:HR en Intervals.icu. "Norm" en la tendencia pasa a ser "Rango".
 
 ## Palabras clave
 
