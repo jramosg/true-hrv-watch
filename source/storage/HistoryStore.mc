@@ -2,6 +2,8 @@ import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Time;
+import Toybox.Timer;
+import Toybox.WatchUi;
 import Toybox.Time.Gregorian;
 
 module HistoryStore {
@@ -292,30 +294,119 @@ module HistoryStore {
         return saveAll(all);
     }
 
+    // Days re-scored per timer tick. One evaluateWith() walks the whole prior
+    // history, so scoring all 75 days in one go is quadratic work in a single
+    // call; on a real watch that can trip the watchdog (the simulator does not
+    // enforce it) and the app dies on start-up or when the metric is switched.
+    const RESCORE_CHUNK = 5;
+    const RESCORE_TICK_MS = 60;
+    var _rescorer as MetricRescorer? = null;
+
     // Re-scores every stored day when the readiness metric changed since the
     // stored advice was computed, so History, Home and the glance agree with
-    // the new setting. Cheap when nothing changed: one Storage read.
+    // the new setting. Cheap when nothing changed: one Storage read. The work
+    // runs in small timer steps; until it ends the old advice stays shown.
     function refreshForMetric() as Void {
         var metric = AppConfig.getReadinessMetric();
         var last = Storage.getValue(AppConfig.SCORED_METRIC_STORE);
         var prev = (last instanceof Number) ? (last as Number) : HrvModels.METRIC_LN_RMSSD;
+        var interrupted = _rescorer != null; // our own run, replaced by this call
+        if (_rescorer != null) {
+            _rescorer.cancel();
+            _rescorer = null;
+        }
         if (prev == metric) {
+            Storage.deleteValue(AppConfig.RESCORE_RUNNING_STORE);
             return;
         }
-        var all = loadAll();
-        var prefix = [] as Array<HrvModels.DailyRecord>;
-        for (var i = 0; i < all.size(); i++) {
-            var cur = all[i];
-            var st = BaselineEngine.evaluateWith(cur, prefix, metric);
-            cur.advice = st.adviceCode;
-            cur.score = st.score;
-            prefix.add(cur);
+        if (!interrupted && Storage.getValue(AppConfig.RESCORE_RUNNING_STORE) != null) {
+            // The last re-score never finished: the app died in it. Do not
+            // retry on every launch (that locks the user out); accept the
+            // metric and re-score only the latest day, which Home, the glance
+            // and the score ring show. Older History dots keep their advice.
+            Storage.deleteValue(AppConfig.RESCORE_RUNNING_STORE);
+            Storage.setValue(AppConfig.SCORED_METRIC_STORE, metric);
+            rescoreLatest(metric);
+            return;
         }
-        if (all.size() == 0 || saveAll(all)) {
-            try {
-                Storage.setValue(AppConfig.SCORED_METRIC_STORE, metric);
-            } catch (ex) {
+        Storage.setValue(AppConfig.RESCORE_RUNNING_STORE, 1);
+        _rescorer = new MetricRescorer(loadAll(), metric);
+        _rescorer.start();
+    }
+
+    function rescoreLatest(metric as Number) as Void {
+        var all = loadAll();
+        if (all.size() == 0) {
+            return;
+        }
+        var cur = all[all.size() - 1];
+        var st = BaselineEngine.evaluateWith(cur, all.slice(0, all.size() - 1), metric);
+        cur.advice = st.adviceCode;
+        cur.score = st.score;
+        saveAll(all);
+    }
+
+    class MetricRescorer {
+        private var _all as Array<HrvModels.DailyRecord>;
+        private var _metric as Number;
+        private var _next as Number = 0;
+        private var _prefix as Array<HrvModels.DailyRecord> = [] as Array<HrvModels.DailyRecord>;
+        private var _timer as Timer.Timer? = null;
+
+        function initialize(all as Array<HrvModels.DailyRecord>, metric as Number) {
+            _all = all;
+            _metric = metric;
+        }
+
+        function start() as Void {
+            _timer = new Timer.Timer();
+            (_timer as Timer.Timer).start(method(:step), RESCORE_TICK_MS, true);
+        }
+
+        function cancel() as Void {
+            if (_timer != null) {
+                (_timer as Timer.Timer).stop();
+                _timer = null;
             }
+        }
+
+        function step() as Void {
+            var end = _next + RESCORE_CHUNK;
+            if (end > _all.size()) {
+                end = _all.size();
+            }
+            while (_next < end) {
+                var cur = _all[_next];
+                var st = BaselineEngine.evaluateWith(cur, _prefix, _metric);
+                cur.advice = st.adviceCode;
+                cur.score = st.score;
+                _prefix.add(cur);
+                _next += 1;
+            }
+            if (_next >= _all.size()) {
+                cancel();
+                finish();
+            }
+        }
+
+        // A measurement saved while this ran must not be lost: re-read the
+        // store and copy the new advice onto the days that are still there.
+        private function finish() as Void {
+            var fresh = loadAll();
+            for (var i = 0; i < fresh.size() && i < _all.size(); i++) {
+                if (fresh[i].date.equals(_all[i].date)) {
+                    fresh[i].advice = _all[i].advice;
+                    fresh[i].score = _all[i].score;
+                }
+            }
+            if (fresh.size() == 0 || saveAll(fresh)) {
+                try {
+                    Storage.setValue(AppConfig.SCORED_METRIC_STORE, _metric);
+                } catch (ex) {
+                }
+            }
+            Storage.deleteValue(AppConfig.RESCORE_RUNNING_STORE);
+            WatchUi.requestUpdate();
         }
     }
 

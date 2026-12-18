@@ -1,0 +1,3 @@
+Novedades de la 1.5.2
+
+Corregido: la app podía cerrarse en un reloj con mucho historial al elegir la métrica de disposición Normalizada (en el reloj o en Garmin Connect) y luego no abrir hasta volver a la métrica anterior. Ahora, al cambiar de métrica, el historial se recalcula en pasos pequeños con la app ya abierta, y si un recálculo falla, el siguiente arranque no lo repite.

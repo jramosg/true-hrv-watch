@@ -170,7 +170,7 @@
         <!-- Summary -->
         <string id="SummaryTitle">Morning Summary</string>
         <string id="SummaryDetailsTitle">Details</string>
-        <string id="SummaryLnRmssd">ln(rMSSD)</string>
+        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">7d Baseline</string>
         <string id="SummaryNormal60d">60d Range</string>
         <string id="SummarySdnn">SDNN</string>
@@ -203,9 +203,10 @@
 
         <!-- Trends, Insights & History -->
         <string id="TrendsTitle">$1$d HRV Trend</string>
+        <string id="TrendsTitleNorm">$1$d rMSSD/RR</string>
         <string id="TrendsNoData">Record 2+ days for trends</string>
         <string id="TrendsBase7d">7d</string>
-        <string id="TrendsRange">Norm</string>
+        <string id="TrendsRange">Range</string>
         <string id="InsightsTitle">Tag Insights</string>
         <string id="InsightsSubtitle">Typical change if tagged</string>
         <string id="InsightsLowSample">* low sample (&lt;6d)</string>
