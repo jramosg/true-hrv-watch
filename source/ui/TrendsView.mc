@@ -29,8 +29,13 @@ class TrendsView extends WatchUi.View {
         if (shown < 2) {
             shown = (HistoryStore.maxRecords() < 14) ? HistoryStore.maxRecords() : 14;
         }
+        // Everything below is drawn on the series the advice is decided on: ln(rMSSD), or
+        // ln(rMSSD/RR) under the normalised metric (unless today has no resting HR).
+        var metric = (status != null) ? status.metric : HrvModels.METRIC_LN_RMSSD;
+        var norm = metric == HrvModels.METRIC_NORMALISED;
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(WatchUi.loadResource(Rez.Strings.TrendsTitle) as String, [shown]), null);
+        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(WatchUi.loadResource(
+            norm ? Rez.Strings.TrendsTitleNorm : Rez.Strings.TrendsTitle) as String, [shown]), null);
 
         if (recent.size() < 2 || status == null) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
@@ -49,11 +54,23 @@ class TrendsView extends WatchUi.View {
             chartY = belowSub;
         }
 
-        // Compute Y range covering points + SWC band
-        var minVal = status.swcLow - 0.15f;
-        var maxVal = status.swcHigh + 0.15f;
-        for (var i = 0; i < recent.size(); i++) {
-            var v = recent[i].lnRmssd;
+        // Each day's value on that series; null for a day it cannot place (no signal, or
+        // no resting HR to normalise by), which then has no dot and no say in the 7d line.
+        var n = recent.size();
+        var vals = new [n] as Array<Float or Null>;
+        for (var i = 0; i < n; i++) {
+            var r = recent[i];
+            if (r.rmssd > 0.0f && (!norm || r.rhr > 0.0f)) {
+                vals[i] = BaselineEngine.seriesValue(r, metric);
+            }
+        }
+
+        // Compute Y range covering points + normal range band
+        var minVal = status.decSwcLow - 0.15f;
+        var maxVal = status.decSwcHigh + 0.15f;
+        for (var i = 0; i < n; i++) {
+            var v = vals[i];
+            if (v == null) { continue; }
             if (v < minVal) { minVal = v - 0.10f; }
             if (v > maxVal) { maxVal = v + 0.10f; }
         }
@@ -61,8 +78,8 @@ class TrendsView extends WatchUi.View {
         if (span < 0.2f) { span = 0.2f; }
 
         // Shaded 60d normal range band with crisp top/bottom hairlines
-        var bandTop = valueToY(status.swcHigh, minVal, span, chartY, chartH);
-        var bandBot = valueToY(status.swcLow, minVal, span, chartY, chartH);
+        var bandTop = valueToY(status.decSwcHigh, minVal, span, chartY, chartH);
+        var bandBot = valueToY(status.decSwcLow, minVal, span, chartY, chartH);
         if (bandBot < bandTop + 6) { bandBot = bandTop + 6; }
         dc.setColor(Theme.BAND_FILL, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(chartX, bandTop, chartW, bandBot - bandTop);
@@ -72,10 +89,10 @@ class TrendsView extends WatchUi.View {
         dc.drawLine(chartX, bandBot, chartX + chartW, bandBot);
 
         // Pass 1: Smooth 7d rolling baseline polyline
-        var n = recent.size();
         var prevX = 0;
         var prevY = 0;
         var lineW = (minDim >= 360) ? 3 : 2;
+        var started = false;
         for (var i = 0; i < n; i++) {
             var x = chartX + ((n > 1) ? ((i * chartW) / (n - 1)) : (chartW / 2));
 
@@ -83,30 +100,34 @@ class TrendsView extends WatchUi.View {
             var cnt7 = 0;
             var startK = (i - 6 > 0) ? (i - 6) : 0;
             for (var k = startK; k <= i; k++) {
-                if (recent[k].rmssd > 0.0f) {
-                    sum7 += recent[k].lnRmssd;
+                var vk = vals[k];
+                if (vk != null) {
+                    sum7 += vk;
                     cnt7 += 1;
                 }
             }
-            var avg7 = (cnt7 > 0) ? (sum7 / cnt7.toFloat()) : recent[i].lnRmssd;
-            var lineY = valueToY(avg7, minVal, span, chartY, chartH);
+            if (cnt7 == 0) { continue; }
+            var lineY = valueToY(sum7 / cnt7.toFloat(), minVal, span, chartY, chartH);
 
             dc.setColor(Theme.BLUE, Graphics.COLOR_TRANSPARENT);
-            if (i > 0) {
+            if (started) {
                 dc.setPenWidth(lineW);
                 dc.drawLine(prevX, prevY, x, lineY);
             }
             dc.fillCircle(x, lineY, lineW);
             prevX = x;
             prevY = lineY;
+            started = true;
         }
 
-        // Pass 2: Daily ln(rMSSD) dots with crisp black cutout rings
+        // Pass 2: Daily dots with crisp black cutout rings
         var dotR = minDim / 55;
         if (dotR < 4) { dotR = 4; }
         for (var i = 0; i < n; i++) {
+            var v = vals[i];
+            if (v == null) { continue; }
             var x = chartX + ((n > 1) ? ((i * chartW) / (n - 1)) : (chartW / 2));
-            var ptY = valueToY(recent[i].lnRmssd, minVal, span, chartY, chartH);
+            var ptY = valueToY(v, minVal, span, chartY, chartH);
             dc.setColor(Theme.BG, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(x, ptY, dotR + 2);
             dc.setColor(Theme.adviceColor(recent[i].advice), Graphics.COLOR_TRANSPARENT);
@@ -114,9 +135,10 @@ class TrendsView extends WatchUi.View {
         }
 
         // Footer
-        var footer = (WatchUi.loadResource(Rez.Strings.TrendsBase7d) as String) + ": " + status.baseline7d.format("%.2f") +
+        var footer = (WatchUi.loadResource(Rez.Strings.TrendsBase7d) as String) + ": " +
+            BaselineEngine.displayValue(status.decBase7, metric) +
             " • " + (WatchUi.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
-            status.swcLow.format("%.2f") + "-" + status.swcHigh.format("%.2f");
+            BaselineEngine.displayRange(status.decSwcLow, status.decSwcHigh, metric);
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, (h * 0.79f).toNumber(), Graphics.FONT_XTINY, footer, null);
     }

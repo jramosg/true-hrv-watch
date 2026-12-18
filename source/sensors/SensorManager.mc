@@ -269,6 +269,10 @@ class SensorManager {
 
     public function onBleDisconnected() as Void {
         if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
+            var d = _delegate;
+            if (_lockedSource.equals(HrvModels.SRC_BLE) && d != null) {
+                d.onSensorBeatGap();
+            }
             _status = STATUS_SEARCHING;
             notifyStatus();
         }
