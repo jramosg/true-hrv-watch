@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Gaps in chest strap data.** After a Bluetooth disconnect, rMSSD and pNN50 no longer compare beats from opposite sides of the gap. After a long ANT+ interruption, the watch discards stale beat timing so a timer rollover cannot produce a false RR interval.
+
 ## [1.5.2] - 2026-12-17
 
 ### Fixed
