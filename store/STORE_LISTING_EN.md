@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.5.2 · Type: Watch App · Languages: English, Spanish
+Version: 1.5.3 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -165,11 +165,11 @@ describe compatibility.
 
 ---
 
-## What's New in v1.5.2
+## What's New in v1.5.3
 
-Changed: with the Normalised readiness metric, the Home bar, the 14-day trend and the Details page now show rMSSD/RR, the value the advice is decided on, so they agree with PROCEED, REDUCE and REST. They used to show ln(rMSSD) whatever the setting.
-
-Changed: no more logarithms on screen. The 7-day mean and your normal range read in ms (for example 7d: 86 ms, Range: 74-95 ms), or as rMSSD/RR in % with the Normalised metric (7d: 8.1%, Range: 7.7-8.6%), the same value as Intervals.icu HRV:HR. "Norm" on the trend now reads "Range".
+• Warmup starts with the first valid beat interval. The watch shows when it is waiting for a beat or reconnecting.
+• The search screen offers troubleshooting tips. You can see the saved strap in Settings. Bluetooth search handles shortened strap names and retries failed connections after 20 seconds.
+• After a Bluetooth dropout, rMSSD and pNN50 no longer compare beats across the gap. After a long ANT+ interruption, the watch discards outdated timing data.
 
 ## Keywords / tags
 

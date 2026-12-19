@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.5.2 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.5.3 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -168,11 +168,11 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.5.2
+## Novedades de la v1.5.3
 
-Cambiado: con la métrica de disposición Normalizada, la barra de inicio, la tendencia de 14 días y la página Detalles muestran ahora rMSSD/RR, el valor con el que se decide el consejo, así que coinciden con ENTRENA, SUAVE y DESCANSA. Antes mostraban ln(rMSSD) fuera cual fuera el ajuste.
-
-Cambiado: ya no hay logaritmos en pantalla. La media de 7 días y tu rango normal se leen en ms (por ejemplo 7d: 86 ms, Rango: 74-95 ms), o en rMSSD/RR en % con la métrica Normalizada (7d: 8,1%, Rango: 7,7-8,6%), el mismo valor que HRV:HR en Intervals.icu. "Norm" en la tendencia pasa a ser "Rango".
+• La estabilización empieza al recibir el primer intervalo válido entre latidos. El reloj indica si espera un latido o intenta recuperar la conexión.
+• La pantalla de búsqueda ofrece consejos y en Ajustes puedes ver la banda guardada. La búsqueda por Bluetooth reconoce nombres abreviados y vuelve a intentar la conexión tras 20 segundos.
+• Si se corta el Bluetooth, rMSSD y pNN50 ya no comparan latidos separados por el corte. Tras una interrupción larga de ANT+, el reloj descarta los datos de tiempo obsoletos.
 
 ## Palabras clave
 

@@ -1,4 +1,4 @@
-# TrueHRV v1.5.2 — Guía de usuario
+# TrueHRV v1.5.3 — Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -86,6 +86,10 @@ app) ya está conectado, el reloj no podrá conectarse.
 6. Si tras 20 s no encuentra ninguna banda, el título pasa a "Aún sin banda" y
    la línea inferior va mostrando qué probar (ver
    [Solución de problemas](#banda-no-encontrada)).
+
+En Ajustes puedes ver la banda guardada junto a la opción para olvidarla.
+Si falla el enlace Bluetooth, el reloj espera 20 s antes de volver a probar
+esa banda. Durante la medición, un aviso indica si intenta reconectar.
 
 ## 4. Protocolo matutino
 
@@ -515,6 +519,11 @@ show "No RR Intervals!".
 - *BLE:* a H10 accepts one BLE connection by default. Enable Dual Bluetooth
   in Polar Beat, or close Polar Beat, then set sensor mode to BLE Only (or
   Auto). Menu names may vary by Beat version.
+
+**Strap connection.** Warmup starts with the first valid RR interval. Settings
+shows the saved strap next to the option to forget it. After a failed Bluetooth
+pairing, the watch waits 20 s before retrying that strap. During a measurement,
+a banner shows when the watch is reconnecting.
 
 **Morning protocol:** measure on waking, supine, same conditions daily.
 Duration 60 s (default), 90 s, 120 s or 180 s. Answer the check-in and add any of
