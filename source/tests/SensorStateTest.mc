@@ -173,25 +173,33 @@ function bleEnableFlappingAndSkipRing(logger as Test.Logger) as Boolean {
 
 (:test)
 function bleScanPriorityAndNoRrThreshold(logger as Test.Logger) as Boolean {
-    // Candidate priority: HR service > preferred name > named HR after NAME_GRACE_S = 4.
+    // Candidate priority: higher-ranked preferred > HR service (wins ties) > named HR after NAME_GRACE_S = 4.
     Test.assertMessage(
-        BleHrmReceiver.pickScanCandidate(true, true, true, 0) == BleHrmReceiver.BLE_PICK_HR,
-        "HR beats preferred and named"
+        BleHrmReceiver.pickScanCandidate(true, 0, true, 2, true, 0) == BleHrmReceiver.BLE_PICK_PREFERRED,
+        "higher-ranked preferred beats HR"
     );
     Test.assertMessage(
-        BleHrmReceiver.pickScanCandidate(false, true, true, 0) == BleHrmReceiver.BLE_PICK_PREFERRED,
+        BleHrmReceiver.pickScanCandidate(true, 2, true, 2, true, 0) == BleHrmReceiver.BLE_PICK_HR,
+        "HR wins equal rank tie against preferred"
+    );
+    Test.assertMessage(
+        BleHrmReceiver.pickScanCandidate(true, 0, false, -1, true, 0) == BleHrmReceiver.BLE_PICK_HR,
+        "HR beats named"
+    );
+    Test.assertMessage(
+        BleHrmReceiver.pickScanCandidate(false, -1, true, 1, true, 0) == BleHrmReceiver.BLE_PICK_PREFERRED,
         "preferred beats named"
     );
     Test.assertMessage(
-        BleHrmReceiver.pickScanCandidate(false, false, true, 3) == BleHrmReceiver.BLE_PICK_NONE,
+        BleHrmReceiver.pickScanCandidate(false, -1, false, -1, true, 3) == BleHrmReceiver.BLE_PICK_NONE,
         "named waits during grace period (3s)"
     );
     Test.assertMessage(
-        BleHrmReceiver.pickScanCandidate(false, false, true, 4) == BleHrmReceiver.BLE_PICK_NAMED,
+        BleHrmReceiver.pickScanCandidate(false, -1, false, -1, true, 4) == BleHrmReceiver.BLE_PICK_NAMED,
         "named selected at NAME_GRACE_S (4s)"
     );
     Test.assertMessage(
-        BleHrmReceiver.pickScanCandidate(false, false, false, 10) == BleHrmReceiver.BLE_PICK_NONE,
+        BleHrmReceiver.pickScanCandidate(false, -1, false, -1, false, 10) == BleHrmReceiver.BLE_PICK_NONE,
         "no candidates returns none"
     );
 
@@ -274,53 +282,49 @@ function sensorManagerLockingRecoveryAndWidening(logger as Test.Logger) as Boole
 
 (:test)
 function measureViewSensorStatusTransitions(logger as Test.Logger) as Boolean {
-    // STATUS_CONNECTED from SEARCHING enters WARMUP or RECORDING.
+    // STATUS_CONNECTED keeps STATE_SEARCHING until first valid RR beat arrives.
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_CONNECTED, MeasureView.STATE_SEARCHING, 10, false) == MeasureView.STATUS_ACT_ENTER_WARMUP,
-        "connected with warmup enters warmup"
+        MeasureView.nextStatusAction(SensorManager.STATUS_CONNECTED, MeasureView.STATE_SEARCHING, false) == MeasureView.STATUS_ACT_NONE,
+        "connected while searching waits for first valid RR beat"
     );
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_CONNECTED, MeasureView.STATE_SEARCHING, 0, false) == MeasureView.STATUS_ACT_ENTER_RECORDING,
-        "connected without warmup enters recording"
-    );
-    Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_CONNECTED, MeasureView.STATE_RECORDING, 10, true) == MeasureView.STATUS_ACT_NONE,
+        MeasureView.nextStatusAction(SensorManager.STATUS_CONNECTED, MeasureView.STATE_RECORDING, true) == MeasureView.STATUS_ACT_NONE,
         "connected while recording is no-op"
     );
 
     // Pre-beat drop reverts WARMUP / RECORDING back to SEARCHING; post-beat drop marks signal lost.
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_WARMUP, 10, false) == MeasureView.STATUS_ACT_REVERT_SEARCH,
+        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_WARMUP, false) == MeasureView.STATUS_ACT_REVERT_SEARCH,
         "drop in warmup before beat reverts"
     );
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_RECORDING, 0, false) == MeasureView.STATUS_ACT_REVERT_SEARCH,
+        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_RECORDING, false) == MeasureView.STATUS_ACT_REVERT_SEARCH,
         "drop in recording before beat reverts"
     );
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_WARMUP, 10, true) == MeasureView.STATUS_ACT_SIGNAL_LOST,
+        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_WARMUP, true) == MeasureView.STATUS_ACT_SIGNAL_LOST,
         "drop in warmup after beat marks signal lost"
     );
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_RECORDING, 0, true) == MeasureView.STATUS_ACT_SIGNAL_LOST,
+        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_RECORDING, true) == MeasureView.STATUS_ACT_SIGNAL_LOST,
         "drop in recording after beat marks signal lost"
     );
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_STAND_UP, 0, true) == MeasureView.STATUS_ACT_SIGNAL_LOST,
+        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_STAND_UP, true) == MeasureView.STATUS_ACT_SIGNAL_LOST,
         "drop in stand up marks signal lost"
     );
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_STANDING, 0, true) == MeasureView.STATUS_ACT_SIGNAL_LOST,
+        MeasureView.nextStatusAction(SensorManager.STATUS_SEARCHING, MeasureView.STATE_STANDING, true) == MeasureView.STATUS_ACT_SIGNAL_LOST,
         "drop in standing marks signal lost"
     );
 
     // STATUS_ERROR_NO_RR always transitions to error.
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_ERROR_NO_RR, MeasureView.STATE_SEARCHING, 10, false) == MeasureView.STATUS_ACT_ERROR_NO_RR,
+        MeasureView.nextStatusAction(SensorManager.STATUS_ERROR_NO_RR, MeasureView.STATE_SEARCHING, false) == MeasureView.STATUS_ACT_ERROR_NO_RR,
         "no-RR error from searching"
     );
     Test.assertMessage(
-        MeasureView.nextStatusAction(SensorManager.STATUS_ERROR_NO_RR, MeasureView.STATE_WARMUP, 10, false) == MeasureView.STATUS_ACT_ERROR_NO_RR,
+        MeasureView.nextStatusAction(SensorManager.STATUS_ERROR_NO_RR, MeasureView.STATE_WARMUP, false) == MeasureView.STATUS_ACT_ERROR_NO_RR,
         "no-RR error from warmup"
     );
     return true;

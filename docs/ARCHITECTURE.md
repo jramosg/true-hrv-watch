@@ -22,8 +22,8 @@ flowchart LR
 stateDiagram-v2
     [*] --> SEARCHING: Start ANT+ / BLE
     SEARCHING --> ERROR_NO_RR: BLE 15 packets without RR
-    SEARCHING --> WARMUP: STATUS_CONNECTED (warmup > 0)
-    SEARCHING --> RECORDING: STATUS_CONNECTED (warmup = 0)
+    SEARCHING --> WARMUP: First valid RR beat (warmup > 0)
+    SEARCHING --> RECORDING: First valid RR beat (warmup = 0)
     WARMUP --> SEARCHING: Link drops before first RR
     RECORDING --> SEARCHING: Link drops before first RR
     WARMUP --> RECORDING: Warmup timer elapsed

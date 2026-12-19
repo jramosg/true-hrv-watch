@@ -15,22 +15,16 @@ class MeasureView extends WatchUi.View {
 
     const STATUS_ACT_NONE = 0;
     const STATUS_ACT_ERROR_NO_RR = 1;
-    const STATUS_ACT_ENTER_WARMUP = 2;
-    const STATUS_ACT_ENTER_RECORDING = 3;
-    const STATUS_ACT_REVERT_SEARCH = 4;
-    const STATUS_ACT_SIGNAL_LOST = 5;
+    const STATUS_ACT_REVERT_SEARCH = 2;
+    const STATUS_ACT_SIGNAL_LOST = 3;
 
     public static function nextStatusAction(
         status as Number,
         currentState as Number,
-        warmupSec as Number,
         hadBeat as Boolean
     ) as Number {
         if (status == SensorManager.STATUS_ERROR_NO_RR) {
             return STATUS_ACT_ERROR_NO_RR;
-        }
-        if (status == SensorManager.STATUS_CONNECTED && currentState == STATE_SEARCHING) {
-            return (warmupSec > 0) ? STATUS_ACT_ENTER_WARMUP : STATUS_ACT_ENTER_RECORDING;
         }
         if (status == SensorManager.STATUS_SEARCHING) {
             if ((currentState == STATE_WARMUP || currentState == STATE_RECORDING) && !hadBeat) {
@@ -101,7 +95,6 @@ class MeasureView extends WatchUi.View {
     public function onShow() as Void {
         if (!_started && !_completed) {
             _started = true;
-            _searchTicks = 0;
             _signalLost = false;
             _noBeatSec = 0;
             _dropAlerted = false;
@@ -116,6 +109,9 @@ class MeasureView extends WatchUi.View {
 
     public function onHide() as Void {
         if (!_completed && (_state == STATE_SEARCHING || _state == STATE_ERROR_NO_RR || (_state == STATE_WARMUP && !_hadBeat))) {
+            if (_state != STATE_SEARCHING) {
+                _searchTicks = 0;
+            }
             _state = STATE_SEARCHING;
             _phaseElapsed = 0;
             _signalLost = false;
@@ -167,21 +163,17 @@ class MeasureView extends WatchUi.View {
         _sensorSource = source;
         _sensorLabel = label;
 
-        var act = nextStatusAction(status, _state, _warmupSec, _hadBeat);
+        var act = nextStatusAction(status, _state, _hadBeat);
         if (act == STATUS_ACT_ERROR_NO_RR) {
-            _fitRecorder.discard();
-            Cloud.go(Cloud.OP_DISCARD, null, null);
+            if (_state != STATE_SEARCHING) {
+                _fitRecorder.discard();
+                Cloud.go(Cloud.OP_DISCARD, null, null);
+            }
             _state = STATE_ERROR_NO_RR;
             _signalLost = false;
             _noBeatSec = 0;
             _dropAlerted = false;
             vibratePulse(80, 250);
-        } else if (act == STATUS_ACT_ENTER_WARMUP || act == STATUS_ACT_ENTER_RECORDING) {
-            _signalLost = false;
-            _noBeatSec = 0;
-            _dropAlerted = false;
-            vibratePulse(60, 120);
-            enterWarmupOrRecording();
         } else if (act == STATUS_ACT_REVERT_SEARCH) {
             _fitRecorder.discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
@@ -202,6 +194,17 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onSensorBeat(hrBpm as Number, rrMs as Float, source as String, label as String) as Void {
+        if (_state == STATE_SEARCHING) {
+            if (!HrvCalculator.isValidRr(rrMs)) {
+                return;
+            }
+            if (_warmupSec > 0) {
+                vibratePulse(60, 120);
+            }
+            enterWarmupOrRecording();
+            // With zero warmup this beat enters the normal recording path.
+        }
+
         _liveHr = hrBpm;
         _liveRr = rrMs;
         _sensorSource = source;
@@ -212,10 +215,7 @@ class MeasureView extends WatchUi.View {
         _signalLost = false;
         _dropAlerted = false;
 
-        if (_state == STATE_SEARCHING) {
-            vibratePulse(60, 120);
-            enterWarmupOrRecording();
-        } else if (_state == STATE_RECORDING) {
+        if (_state == STATE_RECORDING) {
             var kept = _supineCalc.addBeat(rrMs);
             Cloud.go(Cloud.OP_BEAT, rrMs, kept);
             if (kept) {
@@ -510,58 +510,172 @@ class MeasureView extends WatchUi.View {
 
     private function drawSearching(dc as Graphics.Dc, cx as Number, cy as Number, w as Number, h as Number, minDim as Number) as Void {
         var compact = Theme.compact(dc);
+        var connected = (_sensorMgr.getStatus() == _sensorMgr.STATUS_CONNECTED);
+        var accent = connected ? Theme.GREEN : Theme.CYAN;
+        var antOn = _sensorMgr.isAntActive();
+        var bleOn = _sensorMgr.isBleActive();
+        var noRadio = (!antOn && !bleOn) || (_sensorMgr.getStatus() == _sensorMgr.STATUS_ERROR_RADIO);
+        var errTxt = connected ? null : lastSearchError();
+
+        if (noRadio) {
+            if (!compact) {
+                dc.setPenWidth(2);
+                dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
+                dc.drawCircle(cx, cy, (minDim * 0.45f).toNumber());
+            }
+            dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
+                WatchUi.loadResource(Rez.Strings.MeasureErrRadioTitle) as String, null);
+
+            Theme.drawPillBadge(
+                dc, cx, compact ? Theme.slot(dc, 3) : (h * 0.54f).toNumber(),
+                WatchUi.loadResource(Rez.Strings.MeasureErrRadioPill) as String,
+                Theme.SURFACE, Theme.RED, Theme.TEXT, Graphics.FONT_XTINY
+            );
+
+            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.74f).toNumber(), Graphics.FONT_XTINY,
+                WatchUi.loadResource(Rez.Strings.MeasureErrRadioHint) as String, null);
+
+            if (errTxt != null) {
+                dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
+                Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY,
+                    errTxt, null);
+            }
+            return;
+        }
+
         var step = _searchTicks % 3;
         dc.setPenWidth(2);
         if (!compact) {
-            dc.setColor((step == 0) ? Theme.CYAN : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
+            dc.setColor((step == 0) ? accent : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(cx, cy, (minDim * 0.24f).toNumber());
-            dc.setColor((step == 1) ? Theme.CYAN : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
+            dc.setColor((step == 1) ? accent : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(cx, cy, (minDim * 0.35f).toNumber());
-            dc.setColor((step == 2) ? Theme.CYAN : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
+            dc.setColor((step == 2) ? accent : Theme.SUBTLE_RING, Graphics.COLOR_TRANSPARENT);
             dc.drawCircle(cx, cy, (minDim * 0.45f).toNumber());
         }
 
         var blePhase = _sensorMgr.getBlePhase();
         var bleBusy = (blePhase == BLE_CONNECT || blePhase == BLE_ENABLE
             || blePhase == BLE_RECONNECT);
-        var help = (_searchTicks >= HELP_AFTER_S) && !bleBusy;
+        var help = (_searchTicks >= HELP_AFTER_S) && !connected;
+        var titleRes = connected
+            ? Rez.Strings.MeasureConnected
+            : (help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching);
+        var titleShortRes = connected
+            ? Rez.Strings.MeasureConnectedShort
+            : (help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort);
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
-            WatchUi.loadResource(help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching) as String,
-            WatchUi.loadResource(help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort) as String);
+            WatchUi.loadResource(titleRes) as String,
+            WatchUi.loadResource(titleShortRes) as String);
 
         if (!compact) {
-            Theme.drawEcgPulse(dc, cx, (h * 0.44f).toNumber(), (w * 0.48f).toNumber(), (h * 0.08f).toNumber(), Theme.CYAN);
+            Theme.drawEcgPulse(dc, cx, (h * 0.44f).toNumber(), (w * 0.48f).toNumber(), (h * 0.08f).toNumber(), accent);
         }
 
         var radios = "";
-        if (_sensorMgr.isAntActive()) { radios += "ANT+"; }
-        if (_sensorMgr.isBleActive()) {
-            if (radios.length() > 0) { radios += "  •  "; }
+        if (antOn) {
+            var pinId = _sensorMgr.getPinnedAntId();
+            var pinRem = _sensorMgr.getAntPinRemainingSec();
+            if (pinId > 0 && pinRem > 0) {
+                if (compact) {
+                    radios = "#" + pinId.toString() + (bleOn ? "" : (" " + pinRem.toString() + "s"));
+                } else {
+                    radios = "ANT+ #" + pinId.toString() + (bleOn ? "" : (" (" + pinRem.toString() + "s)"));
+                }
+            } else {
+                radios = "ANT+";
+            }
+        }
+        if (bleOn) {
+            if (radios.length() > 0) {
+                radios += compact ? "•" : "  •  ";
+            }
             radios += "BLE";
+        }
+        var badge = radios;
+        if (connected && _sensorLabel.length() > 0) {
+            badge = _sensorLabel;
+            if (badge.length() > 18) {
+                var sub = badge.substring(0, 18);
+                if (sub != null) { badge = sub; }
+            }
+        }
+        // Reserve both 14 px pill paddings and space for the outer ring.
+        var maxBadge = (w * 0.86f).toNumber() - 28;
+        if (dc.getTextWidthInPixels(badge, Graphics.FONT_XTINY) > maxBadge) {
+            if (!connected) {
+                badge = antOn ? (bleOn ? "ANT+ / BLE" : "ANT+") : "BLE";
+            } else {
+                while (badge.length() > 1 &&
+                        dc.getTextWidthInPixels(badge, Graphics.FONT_XTINY) > maxBadge) {
+                    var shorter = badge.substring(0, badge.length() - 1);
+                    if (shorter == null) { break; }
+                    badge = shorter;
+                }
+            }
         }
         Theme.drawPillBadge(
             dc, cx, compact ? Theme.slot(dc, 3) : (h * 0.61f).toNumber(),
-            radios, Theme.SURFACE, Theme.CYAN, Theme.CYAN, Graphics.FONT_XTINY
+            badge, Theme.SURFACE, accent, accent, Graphics.FONT_XTINY
         );
 
-        // While a BLE device is connecting, say so and name it: before, a
-        // strap that connected and dropped left no trace on this screen.
+        // While connected without a beat yet, or while a BLE device is
+        // connecting, show that state instead of the generic search hint.
         var hint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
         var hintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
-        if (bleBusy) {
-            hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
-            hint = hintShort + " " + _sensorMgr.getBleName();
+        if (connected) {
+            hint = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeat) as String;
+            hintShort = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeatShort) as String;
         } else if (help) {
             var tip = searchTip((_searchTicks - HELP_AFTER_S) / HELP_STEP_S);
             if (tip != null) {
                 hint = WatchUi.loadResource(tip[0]) as String;
                 hintShort = WatchUi.loadResource(tip[1]) as String;
             }
+        } else if (bleBusy) {
+            hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
+            hint = hintShort + " " + _sensorMgr.getBleName();
         }
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY,
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.76f).toNumber(), Graphics.FONT_XTINY,
             hint, hintShort);
+
+        if (!bleBusy && errTxt != null) {
+            dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
+                errTxt, null);
+        } else if (help && bleBusy) {
+            var connShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
+            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
+                connShort + " " + _sensorMgr.getBleName(), connShort);
+        }
+    }
+
+    private function lastSearchError() as String? {
+        var resId = null as ResourceId?;
+        var bleErr = _sensorMgr.getLastBleError();
+        if (_sensorMode != HrvModels.SENSOR_ANT && bleErr != BLE_E_NONE) {
+            if (bleErr == BLE_E_PROFILE) { resId = Rez.Strings.ErrBleProfile; }
+            else if (bleErr == BLE_E_SCAN) { resId = Rez.Strings.ErrBleScan; }
+            else if (bleErr == BLE_E_PAIR) { resId = Rez.Strings.ErrBlePair; }
+            else if (bleErr == BLE_E_CONNECT) { resId = Rez.Strings.ErrBleConnect; }
+            else if (bleErr == BLE_E_SERVICE) { resId = Rez.Strings.ErrBleService; }
+            else if (bleErr == BLE_E_WRITE) { resId = Rez.Strings.ErrBleWrite; }
+            else if (bleErr == BLE_E_DROP) { resId = Rez.Strings.ErrBleDrop; }
+        }
+        if (resId == null && _sensorMode != HrvModels.SENSOR_BLE) {
+            var antErr = _sensorMgr.getLastAntError();
+            if (antErr == ANT_E_OPEN) { resId = Rez.Strings.ErrAntOpen; }
+            else if (antErr == ANT_E_REOPEN) { resId = Rez.Strings.ErrAntReopen; }
+        }
+        if (resId != null) {
+            return WatchUi.loadResource(resId) as String;
+        }
+        return null;
     }
 
     // Tip `step` of the no-strap help as [text, short text], or null for the
