@@ -3,8 +3,8 @@ import Toybox.Math;
 
 class HrvCalculator {
     private const WINDOW_SIZE = 11;
-    const MIN_RR_MS = 300.0f;
-    const MAX_RR_MS = 2000.0f;
+    static const MIN_RR_MS = 300.0f;
+    static const MAX_RR_MS = 2000.0f;
     private const MAX_RSA_DEV = 0.55f;
     private const MAX_SLOPE_JUMP = 0.32f;
     private const TREND_DAMP = 0.65f;

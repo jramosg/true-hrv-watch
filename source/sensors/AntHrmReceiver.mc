@@ -113,12 +113,20 @@ class AntHrmReceiver {
                 } else if (eventCode == Ant.MSG_CODE_EVENT_CHANNEL_CLOSED) {
                     var ch = _channel;
                     if (ch != null && _running) {
+                        var reopened = false;
                         try {
-                            if (!ch.open()) {
-                                _running = false;
-                            }
+                            reopened = ch.open();
                         } catch (ex) {
+                            reopened = false;
+                        }
+                        if (!reopened) {
+                            _connected = false;
+                            _lastBeatTime = null;
+                            _lastBeatCount = null;
+                            _lastBeatRxMs = 0;
                             _running = false;
+                            _listener.onAntBeatGap();
+                            _listener.onAntSearchState();
                         }
                     }
                 }

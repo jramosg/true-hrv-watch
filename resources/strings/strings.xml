@@ -97,6 +97,9 @@
         <string id="MeasureSearchingHint">Use H10/HRM chest strap</string>
         <string id="MeasureSearchingHintShort">Use H10/HRM strap</string>
         <string id="MeasureConnecting">Connecting</string>
+        <string id="MeasureReconnecting">Reconnecting...</string>
+        <string id="MeasureReconnectingShort">Reconnect</string>
+
         <string id="MeasureConnected">Strap Connected</string>
         <string id="MeasureConnectedShort">Connected</string>
         <string id="MeasureWaitingBeat">Waiting for heartbeat</string>
