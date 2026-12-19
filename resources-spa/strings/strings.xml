@@ -115,6 +115,18 @@
         <string id="TipModeAutoShort">Modo Auto</string>
         <string id="TipWetPads">Moja los electrodos</string>
         <string id="TipWetPadsShort">Moja banda</string>
+        <string id="MeasureErrRadioTitle">Error radio</string>
+        <string id="MeasureErrRadioPill">Sin radio</string>
+        <string id="MeasureErrRadioHint">Reinicia reloj</string>
+        <string id="ErrBleProfile">BLE: perfil</string>
+        <string id="ErrBleScan">BLE: escaneo</string>
+        <string id="ErrBlePair">BLE: enlace</string>
+        <string id="ErrBleConnect">BLE: espera</string>
+        <string id="ErrBleService">BLE: sin FC</string>
+        <string id="ErrBleWrite">BLE: notif.</string>
+        <string id="ErrBleDrop">BLE: corte</string>
+        <string id="ErrAntOpen">ANT+: abrir</string>
+        <string id="ErrAntReopen">ANT+: cierre</string>
         <string id="MeasureWarmup">Estabilizando</string>
         <string id="MeasureHoldStill">Respira normal, quieto</string>
         <string id="MeasureRecording">Midiendo HRV</string>
@@ -264,5 +276,6 @@
         <string id="MenuRestoreNone">0 restaurados</string>
         <string id="MenuRestoreNoneIntervals">0 días TrueHRV</string>
         <string id="MenuSensorCleared">Borrado</string>
+        <string id="MenuSensorNone">Ninguno</string>
     </strings>
 </resources>
