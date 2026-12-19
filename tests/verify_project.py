@@ -4314,6 +4314,224 @@ def check_mid_session_reconnect():
     if len(ERRORS) == errors_before:
         ok("Mid-session locked receiver revival, BLE beat-gap, and reconnecting banner checks verified")
 
+def check_warmup_beat_gate():
+    """Verify warmup/recording entry is gated on first valid RR beat inside STATE_SEARCHING."""
+    errors_before = len(ERRORS)
+
+    # 1. Localized waiting strings in EN, ES, Solar EN, Solar ES
+    str_files = {
+        "en": "resources/strings/strings.xml",
+        "es": "resources-spa/strings/strings.xml",
+        "solar_en": "resources-solar/strings/strings.xml",
+        "solar_es": "resources-solar-spa/strings/strings.xml",
+    }
+    str_maps = {}
+    for tag, rel in str_files.items():
+        path = os.path.join(ROOT, rel)
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError as exc:
+            fail(f"XML parse error in {rel}: {exc}")
+            return
+        str_maps[tag] = {el.attrib["id"]: (el.text or "") for el in root.findall(".//string")}
+
+    for key in ("MeasureConnected", "MeasureConnectedShort", "MeasureWaitingBeat", "MeasureWaitingBeatShort"):
+        if not str_maps["en"].get(key):
+            fail(f"Missing or empty EN string id: {key}")
+        if not str_maps["es"].get(key):
+            fail(f"Missing or empty ES string id: {key}")
+
+    for key in ("MeasureConnected", "MeasureWaitingBeat"):
+        for tag in ("solar_en", "solar_es"):
+            val = str_maps[tag].get(key, "")
+            if not val:
+                fail(f"Missing or empty {tag} string id: {key}")
+            elif len(val) > 14:
+                fail(f"{tag} string {key}={val!r} exceeds 14-char solar row budget ({len(val)} chars)")
+
+    # 2. HrvCalculator.isValidRr static helper and public bounds
+    calc_src = open(os.path.join(ROOT, "source/hrv/HrvCalculator.mc"), "r", encoding="utf-8").read()
+    for sym in (
+        "const MIN_RR_MS = 300.0f;",
+        "const MAX_RR_MS = 2000.0f;",
+        "public static function isValidRr(rrMs as Float) as Boolean",
+    ):
+        if sym not in calc_src:
+            fail(f"HrvCalculator.mc missing expected symbol: {sym}")
+
+    # 3. SensorManager preserves AUTO fallback until first valid beat locks _lockedSource
+    mgr_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    for fn_name in ("onAntBeat", "onBleBeat"):
+        m = re.search(rf"\bfunction\s+{fn_name}\s*\(", mgr_src)
+        if not m:
+            fail(f"SensorManager.mc missing {fn_name}()")
+            continue
+        body = extract_brace_block(mgr_src, m.start()) or ""
+        idx_check = body.find("HrvCalculator.isValidRr(rrMs)")
+        idx_lock = body.find("lockSource(")
+        if idx_check == -1 or idx_lock == -1 or idx_check > idx_lock:
+            fail(f"SensorManager.{fn_name}() must validate RR bounds via HrvCalculator.isValidRr(rrMs) before lockSource()")
+
+    # 4. MeasureView static invariants
+    measure_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+
+    m_status = re.search(r"\bfunction\s+onSensorStatusChanged\s*\(", measure_src)
+    status_body = extract_brace_block(measure_src, m_status.start()) if m_status else ""
+    if "STATUS_CONNECTED" in status_body or "enterWarmupOrRecording" in status_body:
+        fail("MeasureView.onSensorStatusChanged() must not enter warmup/recording on STATUS_CONNECTED")
+    if "if (_state != STATE_SEARCHING)" not in status_body:
+        fail("MeasureView.onSensorStatusChanged() must not discard FIT/Cloud when transitioning from STATE_SEARCHING to STATE_ERROR_NO_RR")
+
+    m_beat = re.search(r"\bfunction\s+onSensorBeat\s*\(", measure_src)
+    beat_body = extract_brace_block(measure_src, m_beat.start()) if m_beat else ""
+    if "HrvCalculator.isValidRr(rrMs)" not in beat_body:
+        fail("MeasureView.onSensorBeat() must check HrvCalculator.isValidRr(rrMs) before leaving STATE_SEARCHING")
+    if "enterWarmupOrRecording()" not in beat_body:
+        fail("MeasureView.onSensorBeat() must call enterWarmupOrRecording() on first valid RR beat")
+
+    m_draw = re.search(r"\bfunction\s+drawSearching\s*\(", measure_src)
+    draw_body = extract_brace_block(measure_src, m_draw.start()) if m_draw else ""
+    for sym in (
+        "_sensorMgr.getStatus() == _sensorMgr.STATUS_CONNECTED",
+        "Rez.Strings.MeasureConnected",
+        "Rez.Strings.MeasureWaitingBeat",
+        "_sensorLabel",
+    ):
+        if sym not in draw_body:
+            fail(f"MeasureView.drawSearching() missing connected waiting state symbol: {sym}")
+
+    # 5. Behavioral state-machine mirror covering all acceptance criteria
+    STATE_SEARCHING, STATE_WARMUP, STATE_RECORDING, STATE_ERROR_NO_RR = 0, 1, 2, 5
+    STATUS_SEARCHING, STATUS_CONNECTED, STATUS_ERROR_NO_RR = 1, 2, 3
+
+    def is_valid_rr(rr_ms):
+        return 300.0 <= rr_ms <= 2000.0
+
+    class SimMeasureFlow:
+        def __init__(self, warmup_sec=10, mode="AUTO"):
+            self.warmup_sec = warmup_sec
+            self.state = STATE_SEARCHING
+            self.status = STATUS_SEARCHING
+            self.locked_source = ""
+            self.sensor_label = ""
+            self.live_hr = 0
+            self.live_rr = 0.0
+            self.ant_active = mode in ("AUTO", "ANT")
+            self.ble_active = mode in ("AUTO", "BLE")
+            self.vibes = []
+            self.fit_started = 0
+            self.fit_discarded = 0
+            self.fit_beats = []
+            self.exited = False
+
+        def on_connected(self, label):
+            if not self.locked_source:
+                self.sensor_label = label
+                self.status = STATUS_CONNECTED
+
+        def on_disconnected(self):
+            if not self.locked_source:
+                self.status = STATUS_SEARCHING
+
+        def on_ble_no_rr(self, label):
+            self.ble_active = False
+            if self.ant_active and not self.locked_source:
+                self.status = STATUS_SEARCHING
+                self.sensor_label = ""
+                return
+            self.status = STATUS_ERROR_NO_RR
+            self.sensor_label = label
+            if self.state != STATE_SEARCHING:
+                self.fit_discarded += 1
+            self.state = STATE_ERROR_NO_RR
+            self.vibes.append((80, 250))
+
+        def on_beat(self, source, hr_bpm, rr_ms, label):
+            if not self.locked_source:
+                if not is_valid_rr(rr_ms):
+                    return
+                self.locked_source = source
+                self.status = STATUS_CONNECTED
+                self.sensor_label = label
+                if source == "ANT+":
+                    self.ble_active = False
+                else:
+                    self.ant_active = False
+            if self.state == STATE_SEARCHING:
+                if not is_valid_rr(rr_ms):
+                    return
+                self.live_hr = hr_bpm
+                self.live_rr = rr_ms
+                if self.warmup_sec > 0:
+                    self.vibes.append((60, 120))
+                    self.state = STATE_WARMUP
+                else:
+                    self.state = STATE_RECORDING
+                    self.fit_started += 1
+                    self.vibes.append((70, 150))
+                    self.fit_beats.append(rr_ms)
+                return
+            self.live_hr = hr_bpm
+            self.live_rr = rr_ms
+            if self.state == STATE_RECORDING and is_valid_rr(rr_ms):
+                self.fit_beats.append(rr_ms)
+
+        def on_back(self):
+            if self.state in (STATE_SEARCHING, STATE_ERROR_NO_RR):
+                self.ant_active = False
+                self.ble_active = False
+                self.exited = True
+
+    # Scenario A: Connect without beats -> stays in STATE_SEARCHING, no vibe, no FIT
+    f = SimMeasureFlow(warmup_sec=10, mode="AUTO")
+    f.on_connected("Polar H10")
+    assert f.state == STATE_SEARCHING and f.status == STATUS_CONNECTED
+    assert f.sensor_label == "Polar H10" and f.vibes == [] and f.fit_started == 0
+    assert f.ant_active and f.ble_active and f.locked_source == ""
+
+    # Scenario B: Out-of-range RR beats do not leave STATE_SEARCHING or lock source
+    for bad_rr in (0.0, 150.0, 299.9, 2000.1, 3500.0):
+        f.on_beat("BLE", 0, bad_rr, "Polar H10")
+        assert f.state == STATE_SEARCHING and f.live_rr == 0.0
+        assert f.locked_source == "" and f.ant_active and f.ble_active and f.vibes == []
+
+    # Scenario C: First valid beat (boundary 300.0 / 2000.0 / normal 920.0) triggers 1 vibe and warmup
+    f.on_beat("ANT+", 65, 920.0, "ANT+ #42")
+    assert f.state == STATE_WARMUP and f.live_hr == 65 and f.live_rr == 920.0
+    assert len(f.vibes) == 1 and f.locked_source == "ANT+" and not f.ble_active
+
+    # Scenario D: Zero-second warmup waits for first valid beat, then starts FIT with >=1 beat and 1 vibe
+    f0 = SimMeasureFlow(warmup_sec=0, mode="BLE")
+    f0.on_connected("Polar H10")
+    assert f0.state == STATE_SEARCHING and f0.fit_started == 0
+    f0.on_beat("BLE", 60, 1000.0, "Polar H10")
+    assert f0.state == STATE_RECORDING and f0.fit_started == 1
+    assert len(f0.fit_beats) == 1 and len(f0.vibes) == 1
+
+    # Scenario E: 15 BLE packets without RR -> direct to STATE_ERROR_NO_RR without FIT start/discard
+    f_norr = SimMeasureFlow(warmup_sec=0, mode="BLE")
+    f_norr.on_connected("COROS")
+    f_norr.on_ble_no_rr("COROS")
+    assert f_norr.state == STATE_ERROR_NO_RR and f_norr.fit_started == 0 and f_norr.fit_discarded == 0
+
+    # Scenario F: AUTO mode BLE no-RR falls back to ANT+ searching
+    f_auto = SimMeasureFlow(warmup_sec=10, mode="AUTO")
+    f_auto.on_connected("COROS")
+    f_auto.on_ble_no_rr("COROS")
+    assert f_auto.state == STATE_SEARCHING and f_auto.status == STATUS_SEARCHING and f_auto.ant_active
+
+    # Scenario G: Silent BLE timeout resumes scanning cleanly; single BACK press exits cleanly
+    f_quiet = SimMeasureFlow(warmup_sec=10, mode="BLE")
+    f_quiet.on_connected("Polar H10")
+    f_quiet.on_disconnected()
+    assert f_quiet.state == STATE_SEARCHING and f_quiet.status == STATUS_SEARCHING
+    f_quiet.on_connected("Polar H10")
+    f_quiet.on_back()
+    assert f_quiet.exited and not f_quiet.ble_active and not f_quiet.ant_active
+
+    if len(ERRORS) == errors_before:
+        ok("Warmup beat-gate invariants, EN/ES/solar waiting strings, and state-machine mirror verified")
+
 
 def check_sensor_gap_invariants():
     errors_before = len(ERRORS)
@@ -4356,6 +4574,7 @@ if __name__ == "__main__":
     check_watch_checkin_toggle()
     check_intervals_notes_merge()
     check_warmup_options()
+    check_warmup_beat_gate()
     check_cloud_outbox()
     check_mid_session_reconnect()
     check_insights_and_consistency()

@@ -99,6 +99,11 @@
         <string id="MeasureConnecting">Conectando</string>
         <string id="MeasureReconnecting">Reconectando...</string>
         <string id="MeasureReconnectingShort">Reconect.</string>
+
+        <string id="MeasureConnected">Banda Conectada</string>
+        <string id="MeasureConnectedShort">Conectada</string>
+        <string id="MeasureWaitingBeat">Esperando latido</string>
+        <string id="MeasureWaitingBeatShort">Espera latido</string>
         <!-- No strap after 20 s: title and rotating tips -->
         <string id="MeasureNoStrap">Aún sin banda</string>
         <string id="MeasureNoStrapShort">Sin banda</string>

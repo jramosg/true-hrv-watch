@@ -222,6 +222,9 @@ class SensorManager {
             return;
         }
         if (_lockedSource.length() == 0) {
+            if (!HrvCalculator.isValidRr(rrMs)) {
+                return;
+            }
             lockSource(HrvModels.SRC_ANT);
         }
         var d = _delegate;
@@ -272,6 +275,9 @@ class SensorManager {
             return;
         }
         if (_lockedSource.length() == 0) {
+            if (!HrvCalculator.isValidRr(rrMs)) {
+                return;
+            }
             lockSource(HrvModels.SRC_BLE);
         }
         var d = _delegate;
