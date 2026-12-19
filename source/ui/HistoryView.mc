@@ -149,17 +149,10 @@ class HistoryView extends WatchUi.View {
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
-        Theme.enableAA(dc);
-
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var cx = w / 2;
-        var cy = h / 2;
-        var minDim = (w < h) ? w : h;
-
-        dc.setColor(Theme.BG, Theme.BG);
-        dc.clear();
-        Theme.drawSubtleBorder(dc, cx, cy, minDim);
+        var g = Theme.prepareCanvas(dc, true);
+        var w = g[0];
+        var h = g[1];
+        var minDim = g[4];
 
         var count = _records.size();
         syncSelection();

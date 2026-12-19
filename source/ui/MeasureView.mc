@@ -359,18 +359,14 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
-        Theme.enableAA(dc);
-
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var cx = w / 2;
-        var cy = h / 2;
-        var minDim = (w < h) ? w : h;
+        var g = Theme.prepareCanvas(dc, false);
+        var w = g[0];
+        var h = g[1];
+        var cx = g[2];
+        var cy = g[3];
+        var minDim = g[4];
         var penW = (minDim * 0.032f).toNumber();
         if (penW < 6) { penW = 6; }
-
-        dc.setColor(Theme.BG, Theme.BG);
-        dc.clear();
 
         if (_state == STATE_ERROR_NO_RR) {
             drawNoRrError(dc, cx, cy, h, minDim, penW);

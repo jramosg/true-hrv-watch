@@ -203,6 +203,21 @@ module Theme {
         }
     }
 
+    function prepareCanvas(dc as Graphics.Dc, withBorder as Boolean) as Array<Number> {
+        enableAA(dc);
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var cx = w / 2;
+        var cy = h / 2;
+        var minDim = (w < h) ? w : h;
+        dc.setColor(BG, BG);
+        dc.clear();
+        if (withBorder) {
+            drawSubtleBorder(dc, cx, cy, minDim);
+        }
+        return [w, h, cx, cy, minDim] as Array<Number>;
+    }
+
     function adviceColor(code as Number) as Number {
         if (code == HrvModels.ADVICE_GREEN) { return GREEN; }
         if (code == HrvModels.ADVICE_AMBER) { return AMBER; }
