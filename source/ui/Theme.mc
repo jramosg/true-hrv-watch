@@ -398,6 +398,9 @@ module Theme {
         textColor as Number,
         font as Graphics.FontType
     ) as Void {
+        if (text.length() == 0) {
+            return;
+        }
         var tw = dc.getTextWidthInPixels(text, font);
         var th = dc.getFontHeight(font);
         var padX = 14;

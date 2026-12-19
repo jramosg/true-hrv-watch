@@ -15,6 +15,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-19
+
+### Changed
+- The search screen shows the saved sensor, connection progress and troubleshooting tips. Settings shows which sensor the watch remembers.
+- During a recording, the watch shows when it is reconnecting and retries the active receiver.
+
+### Fixed
+- Warmup waits for the first valid RR interval. Connecting to a strap alone no longer starts the countdown.
+- Bluetooth search checks shortened names against the connected strap and retries failed candidates after a 20-second pause.
+- **Gaps in chest strap data.** After a Bluetooth disconnect, rMSSD and pNN50 no longer compare beats from opposite sides of the gap. After a long ANT+ interruption, the watch discards stale beat timing so a timer rollover cannot produce a false RR interval.
+
+## [1.5.2] - 2026-12-17
+
+### Fixed
+- **Crash when switching to the Normalised readiness metric on a long history.** Reported on a Forerunner 955: selecting Normalised, on the watch or in Garmin Connect, closed the app, and it then would not open until the metric was set back to ln(rMSSD). Switching re-scored all 75 days in one call, each walking the whole history before it; the simulator enforces neither the watchdog nor the memory limit, so it did not show there. The re-score now runs in steps of 5 days from a timer once the first screen is up. If a re-score never finishes, the next start accepts the metric and re-scores only the latest day instead of retrying it, so a failed run can no longer lock the app. The cause is not confirmed by a device log.
+
 ## [1.5.1] - 2026-12-17
 
 ### Changed

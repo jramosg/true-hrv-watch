@@ -1,0 +1,5 @@
+What's new in 1.5.3
+
+• Warmup starts with the first valid beat interval. The watch shows when it is waiting for a beat or reconnecting.
+• The search screen offers troubleshooting tips. You can see the saved strap in Settings. Bluetooth search handles shortened strap names and retries failed connections after 20 seconds.
+• After a Bluetooth dropout, rMSSD and pNN50 no longer compare beats across the gap. After a long ANT+ interruption, the watch discards outdated timing data.

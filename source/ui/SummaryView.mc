@@ -13,6 +13,7 @@ class SummaryView extends WatchUi.View {
     private var _page as Number = 0;
     private var _totalPages as Number = 3;
     private var _syncState as Number = 0; // 0=off, 1=pending, 2=ok, 3=fail
+    private var _cloudState as Array<Number> = [0] as Array<Number>;
     private var _syncStarted as Boolean = false;
 
     public function initialize(
@@ -154,16 +155,47 @@ class SummaryView extends WatchUi.View {
         drawRowList(dc, leftX, rightX, (h * 0.25f).toNumber(), (h * 0.092f).toNumber(), rows, -1, null);
 
         var fitTxt = formatFitText();
-        var syncTxt = formatSyncText();
+        var cs = cloudStatus();
+        var syncTxt = syncStatusLabel(cs);
 
-        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         if (minDim >= 400) {
             // Two lines: the 454 px AMOLED watches cannot fit both on one chord.
+            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, fitTxt, null);
+            dc.setColor((cs == 4) ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.84f).toNumber(), Graphics.FONT_XTINY, syncTxt, null);
         } else {
+            dc.setColor((cs == 4) ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, fitTxt + " • " + syncTxt, null);
         }
+    }
+
+    private function cloudStatus() as Number {
+        _cloudState[0] = 0;
+        Cloud.go(Cloud.OP_STATUS, _cloudState, null);
+        return _cloudState[0];
+    }
+
+    private function syncStatusLabel(cs as Number) as String {
+        if (cs >= 2) {
+            if (cs == 4) {
+                return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
+            }
+            if (_syncState == 3) {
+                return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            }
+            if (cs == 5 || cs == 6) {
+                return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            }
+            if (cs == 3 || _syncState == 1) {
+                return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
+            }
+            return WatchUi.loadResource(Rez.Strings.SummarySynced) as String;
+        }
+        if (_syncState == 1) { return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
+        if (_syncState == 2) { return WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
+        if (_syncState == 3) { return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
+        return WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String;
     }
 
     private function drawContextPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
@@ -264,13 +296,6 @@ class SummaryView extends WatchUi.View {
             : (WatchUi.loadResource(Rez.Strings.SummaryFitOff) as String);
     }
 
-    private function formatSyncText() as String {
-        if (_syncState == 1) { return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
-        if (_syncState == 2) { return WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
-        if (_syncState == 3) { return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
-        return WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String;
-    }
-
     private function drawRowList(
         dc as Graphics.Dc,
         leftX as Number,
@@ -316,7 +341,7 @@ class SummaryView extends WatchUi.View {
         if (_result.isOrthostatic) {
             appendOrthoRows(rows, true);
         }
-        rows.add([formatFitText(), formatSyncText()]);
+        rows.add([formatFitText(), syncStatusLabel(cloudStatus())]);
         return rows;
     }
 

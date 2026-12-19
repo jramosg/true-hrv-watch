@@ -97,6 +97,13 @@
         <string id="MeasureSearchingHint">Usa banda de pecho (H10)</string>
         <string id="MeasureSearchingHintShort">Usa banda H10</string>
         <string id="MeasureConnecting">Conectando</string>
+        <string id="MeasureReconnecting">Reconectando...</string>
+        <string id="MeasureReconnectingShort">Reconect.</string>
+
+        <string id="MeasureConnected">Banda Conectada</string>
+        <string id="MeasureConnectedShort">Conectada</string>
+        <string id="MeasureWaitingBeat">Esperando latido</string>
+        <string id="MeasureWaitingBeatShort">Espera latido</string>
         <!-- No strap after 20 s: title and rotating tips -->
         <string id="MeasureNoStrap">Aún sin banda</string>
         <string id="MeasureNoStrapShort">Sin banda</string>
@@ -108,6 +115,18 @@
         <string id="TipModeAutoShort">Modo Auto</string>
         <string id="TipWetPads">Moja los electrodos</string>
         <string id="TipWetPadsShort">Moja banda</string>
+        <string id="MeasureErrRadioTitle">Error radio</string>
+        <string id="MeasureErrRadioPill">Sin radio</string>
+        <string id="MeasureErrRadioHint">Reinicia reloj</string>
+        <string id="ErrBleProfile">BLE: perfil</string>
+        <string id="ErrBleScan">BLE: escaneo</string>
+        <string id="ErrBlePair">BLE: enlace</string>
+        <string id="ErrBleConnect">BLE: espera</string>
+        <string id="ErrBleService">BLE: sin FC</string>
+        <string id="ErrBleWrite">BLE: notif.</string>
+        <string id="ErrBleDrop">BLE: corte</string>
+        <string id="ErrAntOpen">ANT+: abrir</string>
+        <string id="ErrAntReopen">ANT+: cierre</string>
         <string id="MeasureWarmup">Estabilizando</string>
         <string id="MeasureHoldStill">Respira normal, quieto</string>
         <string id="MeasureRecording">Midiendo HRV</string>
@@ -245,7 +264,8 @@
         <string id="CloudNotLinked">Sin vincular - elige</string>
         <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Vincular TrueHRV Cloud</string>
-        <string id="CloudLinkWaiting">Introduce el código ahí</string>
+        <string id="CloudPlanLimit">Cloud: Límite del plan</string>
+        <string id="CloudLinkWaiting">Sube hasta 75 días sin RR</string>
         <string id="CloudLinkDone">¡Vinculado!</string>
         <string id="CloudLinkError">No se pudo vincular. Reintenta.</string>
         <string id="MenuOn">Sí</string>
@@ -257,5 +277,6 @@
         <string id="MenuRestoreNone">0 restaurados</string>
         <string id="MenuRestoreNoneIntervals">0 días TrueHRV</string>
         <string id="MenuSensorCleared">Borrado</string>
+        <string id="MenuSensorNone">Ninguno</string>
     </strings>
 </resources>
