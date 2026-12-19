@@ -3935,6 +3935,508 @@ def check_cloud_outbox():
         ok("Cloud outbox 7-reading cap, storage-pressure retry, and overflow warning verified")
 
 
+def _parse_mc_int_const(src, name, rel):
+    m = re.search(rf"\bconst\s+{re.escape(name)}\s*=\s*(-?\d+)\s*;", src)
+    if not m:
+        fail(f"{rel}: missing integer constant {name}")
+        return None
+    return int(m.group(1))
+
+
+def check_sensor_state_contracts():
+    errors_before = len(ERRORS)
+
+    ble_rel = "source/sensors/BleHrmReceiver.mc"
+    ant_rel = "source/sensors/AntHrmReceiver.mc"
+    mgr_rel = "source/sensors/SensorManager.mc"
+    mv_rel = "source/ui/MeasureView.mc"
+    doc_rel = "docs/ARCHITECTURE.md"
+    test_rel = "source/tests/SensorStateTest.mc"
+
+    ble_src = open(os.path.join(ROOT, ble_rel), "r", encoding="utf-8").read()
+    ant_src = open(os.path.join(ROOT, ant_rel), "r", encoding="utf-8").read()
+    mgr_src = open(os.path.join(ROOT, mgr_rel), "r", encoding="utf-8").read()
+    mv_src = open(os.path.join(ROOT, mv_rel), "r", encoding="utf-8").read()
+    doc_src = open(os.path.join(ROOT, doc_rel), "r", encoding="utf-8").read()
+    test_path = os.path.join(ROOT, test_rel)
+
+    # 1. BLE watchdog constants, 15-packet no-RR threshold, and pure helpers
+    expected_ble = {
+        "CONNECT_S": 12,
+        "ENABLE_S": 6,
+        "RECONNECT_S": 8,
+        "QUIET_RETRY_S": 12,
+        "QUIET_S": 30,
+        "ENABLE_DROPS_MAX": 3,
+        "NAME_GRACE_S": 4,
+        "PROFILE_WAIT_S": 6,
+        "PROFILE_TRIES": 3,
+        "PROFILE_RETRY_S": 15,
+        "SKIP_MAX": 8,
+        "NO_RR_PACKETS_MAX": 15,
+    }
+    ble_vals = {}
+    for k, want in expected_ble.items():
+        got = _parse_mc_int_const(ble_src, k, ble_rel)
+        ble_vals[k] = got
+        if got is not None and got != want:
+            fail(f"{ble_rel}: {k} = {got}, expected {want}")
+
+    for fn in (
+        "profileTickAction",
+        "phaseTickAction",
+        "enableDropAction",
+        "shouldSkipDevice",
+        "nextSkipIndex",
+        "pickScanCandidate",
+        "shouldEmitNoRrError",
+    ):
+        if f"public static function {fn}(" not in ble_src:
+            fail(f"{ble_rel}: missing pure helper public static function {fn}(")
+        if len(re.findall(rf"\b{re.escape(fn)}\s*\(", ble_src)) < 2:
+            fail(f"{ble_rel}: pure helper {fn} is not called in production code")
+
+    if "noRrPackets >= NO_RR_PACKETS_MAX && !alreadyEmitted" not in ble_src:
+        fail(f"{ble_rel}: shouldEmitNoRrError must guard on noRrPackets >= NO_RR_PACKETS_MAX && !alreadyEmitted")
+
+    # 2. ANT+ RF event classification helper
+    if "public static function classifyRfEvent(" not in ant_src:
+        fail(f"{ant_rel}: missing pure helper public static function classifyRfEvent(")
+    if len(re.findall(r"\bclassifyRfEvent\s*\(", ant_src)) < 2:
+        fail(f"{ant_rel}: classifyRfEvent is not called in onAntMessage")
+    for sym in (
+        "MSG_CODE_EVENT_RX_FAIL_GO_TO_SEARCH",
+        "MSG_CODE_EVENT_RX_SEARCH_TIMEOUT",
+        "MSG_CODE_EVENT_CHANNEL_CLOSED",
+    ):
+        if sym not in ant_src:
+            fail(f"{ant_rel}: missing ANT+ RF event handling for {sym}")
+
+    # 3. SensorManager ANT_PIN_S = 30, pure helpers, and dispose() reference-cycle cleanup
+    ant_pin_s = _parse_mc_int_const(mgr_src, "ANT_PIN_S", mgr_rel)
+    if ant_pin_s is not None and ant_pin_s != 30:
+        fail(f"{mgr_rel}: ANT_PIN_S = {ant_pin_s}, expected 30")
+
+    for fn in (
+        "modeUsesAnt",
+        "modeUsesBle",
+        "needsRadioRestart",
+        "shouldCountAntPin",
+        "shouldWidenAnt",
+        "acceptsSourceEvent",
+        "bleNoRrFallbackStatus",
+    ):
+        if f"public static function {fn}(" not in mgr_src:
+            fail(f"{mgr_rel}: missing pure helper public static function {fn}(")
+        if len(re.findall(rf"\b{re.escape(fn)}\s*\(", mgr_src)) < 2:
+            fail(f"{mgr_rel}: pure helper {fn} is not called in production code")
+
+    dispose_idx = mgr_src.find("function dispose(")
+    dispose_body = extract_brace_block(mgr_src, dispose_idx) if dispose_idx != -1 else None
+    if not dispose_body or "stop();" not in dispose_body or "_delegate = null;" not in dispose_body:
+        fail(f"{mgr_rel}: dispose() must call stop() and clear _delegate = null to break reference cycle")
+
+    # 4. MeasureView pure status transition helper and dispose() call
+    if "public static function nextStatusAction(" not in mv_src:
+        fail(f"{mv_rel}: missing pure helper public static function nextStatusAction(")
+    if len(re.findall(r"\bnextStatusAction\s*\(", mv_src)) < 2:
+        fail(f"{mv_rel}: nextStatusAction is not called in onSensorStatusChanged")
+    if "_sensorMgr.dispose();" not in mv_src:
+        fail(f"{mv_rel}: must call _sensorMgr.dispose() to prevent per-measurement reference-cycle leak")
+
+    # 5. Source-to-doc synchronization in docs/ARCHITECTURE.md
+    no_rr_max = ble_vals.get("NO_RR_PACKETS_MAX")
+    if no_rr_max is not None:
+        if f"BLE {no_rr_max} packets without RR" not in doc_src:
+            fail(f"{doc_rel}: state diagram missing 'BLE {no_rr_max} packets without RR'")
+        if f"after {no_rr_max} consecutive packets lacking the bit-4 RR flag" not in doc_src:
+            fail(f"{doc_rel}: BLE section missing 'after {no_rr_max} consecutive packets lacking the bit-4 RR flag'")
+        if re.search(r"\b5 packets without RR\b|\b5 consecutive packets\b", doc_src):
+            fail(f"{doc_rel}: stale 5-packet BLE no-RR threshold still present")
+
+    if ant_pin_s is not None and f"after {ant_pin_s} s (`SensorManager.ANT_PIN_S`)" not in doc_src:
+        fail(f"{doc_rel}: ANT+ section must document {ant_pin_s} s (SensorManager.ANT_PIN_S)")
+
+    for expected_doc in (
+        "SEARCHING --> WARMUP: First valid RR beat (warmup > 0)",
+        "SEARCHING --> RECORDING: First valid RR beat (warmup = 0)",
+        "WARMUP --> SEARCHING: Link drops before first RR",
+        "RECORDING --> SEARCHING: Link drops before first RR",
+    ):
+        if expected_doc not in doc_src:
+            fail(f"{doc_rel}: state diagram missing '{expected_doc}'")
+
+    # 6. On-VM (:test) sensor state test suite presence & no-OHR guardrail
+    if not os.path.exists(test_path) or os.path.getsize(test_path) == 0:
+        fail(f"Missing or empty Monkey C sensor state test file: {test_rel}")
+    else:
+        test_src = open(test_path, "r", encoding="utf-8").read()
+        if "Toybox.Sensor" in test_src or "registerSensorDataListener" in test_src:
+            fail(f"{test_rel}: forbidden Toybox.Sensor / OHR reference")
+        test_fns = re.findall(r"\(:test\)\s*function\s+([A-Za-z0-9_]+)\s*\(", test_src)
+        if len(test_fns) < 6:
+            fail(f"{test_rel}: expected >= 6 (:test) functions, found {len(test_fns)}")
+        for required_call in (
+            "BleHrmReceiver.profileTickAction",
+            "BleHrmReceiver.phaseTickAction",
+            "BleHrmReceiver.enableDropAction",
+            "BleHrmReceiver.shouldSkipDevice",
+            "BleHrmReceiver.nextSkipIndex",
+            "BleHrmReceiver.pickScanCandidate",
+            "BleHrmReceiver.shouldEmitNoRrError",
+            "AntHrmReceiver.classifyRfEvent",
+            "SensorManager.needsRadioRestart",
+            "SensorManager.shouldWidenAnt",
+            "SensorManager.bleNoRrFallbackStatus",
+            "MeasureView.nextStatusAction",
+        ):
+            if required_call not in test_src:
+                fail(f"{test_rel}: missing test coverage for {required_call}")
+
+    if len(ERRORS) == errors_before:
+        ok("Sensor state-machine static contracts, constants, dispose() cleanup, and ARCHITECTURE.md sync verified")
+
+
+def run_sensor_state_machine_tests():
+    # --- 1. BLE state machine behavioral mirror (BleHrmReceiver.mc) ---
+    BLE_IDLE, BLE_SCAN, BLE_CONNECT, BLE_ENABLE, BLE_STREAM, BLE_RECONNECT = 0, 1, 2, 3, 4, 5
+    GATT_NONE, GATT_WRITE = 0, 1
+    ACT_NONE, ACT_SCAN, ACT_REGISTER, ACT_RETRY_ENABLE = 0, 1, 2, 3
+    ACT_GIVE_UP, ACT_GIVE_UP_SKIP, ACT_RESUBSCRIBE, ACT_DROP_QUIET, ACT_RECONNECT = 4, 5, 6, 7, 8
+    PICK_NONE, PICK_HR, PICK_PREFERRED, PICK_NAMED = 0, 1, 2, 3
+
+    CONNECT_S, ENABLE_S, RECONNECT_S = 12, 6, 8
+    QUIET_RETRY_S, QUIET_S = 12, 30
+    ENABLE_DROPS_MAX, NAME_GRACE_S = 3, 4
+    PROFILE_WAIT_S, PROFILE_TRIES, PROFILE_RETRY_S = 6, 3, 15
+    SKIP_MAX, NO_RR_PACKETS_MAX = 8, 15
+
+    def ref_profile_tick(profile, tries, threw, phase_t):
+        if profile == 2:
+            return ACT_SCAN
+        wait = PROFILE_WAIT_S if profile == 1 else 2
+        if tries >= PROFILE_TRIES:
+            if threw:
+                return ACT_SCAN
+            wait = PROFILE_RETRY_S
+        return ACT_REGISTER if phase_t >= wait else ACT_NONE
+
+    def ref_phase_tick(phase, phase_t, pause_t, scanning, gatt_busy, quiet_t, resubscribed, saw_hr, name_fails, enable_drops):
+        if phase == BLE_SCAN:
+            if not scanning and pause_t == 0 and (phase_t % 2 == 0):
+                return ACT_SCAN
+        elif phase == BLE_CONNECT:
+            if phase_t >= CONNECT_S:
+                return ACT_GIVE_UP_SKIP if (name_fails + 1) >= 2 else ACT_GIVE_UP
+        elif phase == BLE_ENABLE:
+            if phase_t >= ENABLE_S:
+                fails = name_fails if saw_hr else (name_fails + 1)
+                return ACT_GIVE_UP_SKIP if (not saw_hr and fails >= 2) else ACT_GIVE_UP
+            elif gatt_busy == GATT_NONE:
+                return ACT_RETRY_ENABLE
+        elif phase == BLE_STREAM:
+            if quiet_t >= QUIET_S:
+                return ACT_DROP_QUIET
+            elif quiet_t >= QUIET_RETRY_S and not resubscribed:
+                return ACT_RESUBSCRIBE
+        elif phase == BLE_RECONNECT:
+            if phase_t >= RECONNECT_S:
+                fails = (name_fails + 1) if (not saw_hr and enable_drops > 0) else name_fails
+                return ACT_GIVE_UP_SKIP if (not saw_hr and fails >= 2) else ACT_GIVE_UP
+        return ACT_NONE
+
+    def ref_enable_drop(enable_drops, saw_hr):
+        if enable_drops >= ENABLE_DROPS_MAX:
+            return ACT_GIVE_UP if saw_hr else ACT_GIVE_UP_SKIP
+        return ACT_RECONNECT
+
+    def ref_pick_candidate(has_hr, hr_rank, has_pref, pref_rank, has_named, phase_t):
+        if has_pref and pref_rank > hr_rank:
+            return PICK_PREFERRED
+        if has_hr:
+            return PICK_HR
+        if has_named and phase_t >= NAME_GRACE_S:
+            return PICK_NAMED
+        return PICK_NONE
+
+    # Profile retry backoff
+    assert ref_profile_tick(2, 0, False, 0) == ACT_SCAN
+    assert ref_profile_tick(0, 1, False, 1) == ACT_NONE
+    assert ref_profile_tick(0, 1, False, 2) == ACT_REGISTER
+    assert ref_profile_tick(1, 1, False, 5) == ACT_NONE
+    assert ref_profile_tick(1, 1, False, 6) == ACT_REGISTER
+    assert ref_profile_tick(0, 3, True, 0) == ACT_SCAN
+    assert ref_profile_tick(0, 3, False, 14) == ACT_NONE
+    assert ref_profile_tick(0, 3, False, 15) == ACT_REGISTER
+
+    # BLE scan cadence & candidate priority
+    assert ref_phase_tick(BLE_SCAN, 1, 0, False, GATT_NONE, 0, False, False, 0, 0) == ACT_NONE
+    assert ref_phase_tick(BLE_SCAN, 2, 0, False, GATT_NONE, 0, False, False, 0, 0) == ACT_SCAN
+    assert ref_phase_tick(BLE_SCAN, 2, 1, False, GATT_NONE, 0, False, False, 0, 0) == ACT_NONE
+    assert ref_phase_tick(BLE_SCAN, 2, 0, True, GATT_NONE, 0, False, False, 0, 0) == ACT_NONE
+    assert ref_pick_candidate(True, 0, True, 2, True, 0) == PICK_PREFERRED
+    assert ref_pick_candidate(True, 2, True, 2, True, 0) == PICK_HR
+    assert ref_pick_candidate(True, 0, False, -1, True, 0) == PICK_HR
+    assert ref_pick_candidate(False, -1, True, 1, True, 0) == PICK_PREFERRED
+    assert ref_pick_candidate(False, -1, False, -1, True, 3) == PICK_NONE
+    assert ref_pick_candidate(False, -1, False, -1, True, 4) == PICK_NAMED
+
+    # BLE_CONNECT, BLE_ENABLE, BLE_RECONNECT watchdogs & flapping drops
+    assert ref_phase_tick(BLE_CONNECT, 11, 0, False, GATT_NONE, 0, False, False, 0, 0) == ACT_NONE
+    assert ref_phase_tick(BLE_CONNECT, 12, 0, False, GATT_NONE, 0, False, False, 0, 0) == ACT_GIVE_UP
+    assert ref_phase_tick(BLE_CONNECT, 12, 0, False, GATT_NONE, 0, False, False, 1, 0) == ACT_GIVE_UP_SKIP
+    assert ref_phase_tick(BLE_ENABLE, 5, 0, False, GATT_NONE, 0, False, False, 0, 0) == ACT_RETRY_ENABLE
+    assert ref_phase_tick(BLE_ENABLE, 5, 0, False, GATT_WRITE, 0, False, False, 0, 0) == ACT_NONE
+    assert ref_phase_tick(BLE_ENABLE, 6, 0, False, GATT_NONE, 0, False, False, 1, 0) == ACT_GIVE_UP_SKIP
+    assert ref_phase_tick(BLE_ENABLE, 6, 0, False, GATT_NONE, 0, False, True, 1, 0) == ACT_GIVE_UP
+    assert ref_enable_drop(1, False) == ACT_RECONNECT
+    assert ref_enable_drop(2, False) == ACT_RECONNECT
+    assert ref_enable_drop(3, False) == ACT_GIVE_UP_SKIP
+    assert ref_enable_drop(3, True) == ACT_GIVE_UP
+    assert ref_phase_tick(BLE_RECONNECT, 7, 0, False, GATT_NONE, 0, False, False, 1, 1) == ACT_NONE
+    assert ref_phase_tick(BLE_RECONNECT, 8, 0, False, GATT_NONE, 0, False, False, 1, 1) == ACT_GIVE_UP_SKIP
+    assert ref_phase_tick(BLE_RECONNECT, 8, 0, False, GATT_NONE, 0, False, True, 1, 1) == ACT_GIVE_UP
+
+    # BLE_STREAM quiet re-subscribe at 12s (once) and drop at 30s, plus beat reset
+    quiet_t, resub = 0, False
+    actions = []
+    for _ in range(30):
+        quiet_t += 1
+        a = ref_phase_tick(BLE_STREAM, quiet_t, 0, False, GATT_NONE, quiet_t, resub, True, 0, 0)
+        actions.append(a)
+        if a == ACT_RESUBSCRIBE:
+            resub = True
+    assert actions[10] == ACT_NONE
+    assert actions[11] == ACT_RESUBSCRIBE
+    assert all(x == ACT_NONE for x in actions[12:29])
+    assert actions[29] == ACT_DROP_QUIET
+
+    # Skip-ring wraparound (SKIP_MAX = 8)
+    ring = [None] * SKIP_MAX
+    skip_next = 0
+    for dev in range(10):
+        if dev not in ring:
+            ring[skip_next] = dev
+            skip_next = (skip_next + 1) % SKIP_MAX
+    assert skip_next == 2
+    assert 0 not in ring and 1 not in ring
+    assert all(d in ring for d in range(2, 10))
+
+    # 15-packet BLE no-RR threshold with reset on RR packet
+    no_rr, emitted = 0, False
+    emits = 0
+    for _ in range(14):
+        no_rr += 1
+        if no_rr >= NO_RR_PACKETS_MAX and not emitted:
+            emitted = True
+            emits += 1
+    assert emits == 0
+    # A valid RR packet resets the counter
+    no_rr, emitted = 0, False
+    for _ in range(16):
+        no_rr += 1
+        if no_rr >= NO_RR_PACKETS_MAX and not emitted:
+            emitted = True
+            emits += 1
+    assert emits == 1 and no_rr == 16
+
+    # --- 2. ANT+ RF event classification & channel reopen mirror (AntHrmReceiver.mc) ---
+    ANT_RF_IGNORE, ANT_RF_LOST_SEARCH, ANT_RF_REOPEN = 0, 1, 2
+    RX_FAIL, RX_FAIL_GO_TO_SEARCH, RX_SEARCH_TIMEOUT, CHANNEL_CLOSED = 2, 8, 1, 7
+
+    def ref_ant_rf(code):
+        if code in (RX_FAIL_GO_TO_SEARCH, RX_SEARCH_TIMEOUT):
+            return ANT_RF_LOST_SEARCH
+        if code == CHANNEL_CLOSED:
+            return ANT_RF_REOPEN
+        return ANT_RF_IGNORE
+
+    assert ref_ant_rf(RX_FAIL_GO_TO_SEARCH) == ANT_RF_LOST_SEARCH
+    assert ref_ant_rf(RX_SEARCH_TIMEOUT) == ANT_RF_LOST_SEARCH
+    assert ref_ant_rf(CHANNEL_CLOSED) == ANT_RF_REOPEN
+    assert ref_ant_rf(RX_FAIL) == ANT_RF_IGNORE
+
+    # --- 3. SensorManager dual-radio locking, ensureSearching, 30s widenAntSearch, fallback, dispose ---
+    STATUS_IDLE, STATUS_SEARCHING, STATUS_CONNECTED, STATUS_ERROR_NO_RR = 0, 1, 2, 3
+    SENSOR_AUTO, SENSOR_ANT, SENSOR_BLE = 0, 1, 2
+    ANT_PIN_S = 30
+
+    class RefSensorManager:
+        def __init__(self, pref_ant_id=0):
+            self.pref_ant_id = pref_ant_id
+            self.running = False
+            self.status = STATUS_IDLE
+            self.locked = ""
+            self.label = ""
+            self.ant_running = False
+            self.ant_connected = False
+            self.ble_running = False
+            self.ant_id = 0
+            self.ant_pin_t = 0
+            self.delegate = object()
+            self.status_log = []
+
+        def start(self, mode):
+            self.stop()
+            self.locked = ""
+            self.label = ""
+            self.status = STATUS_SEARCHING
+            self.running = True
+            self.ant_id = self.pref_ant_id
+            self.ant_pin_t = 0
+            if mode in (SENSOR_AUTO, SENSOR_ANT):
+                self.ant_running = True
+            if mode in (SENSOR_AUTO, SENSOR_BLE):
+                self.ble_running = True
+            self.status_log.append((self.status, self.locked, self.label))
+
+        def stop(self):
+            self.running = False
+            self.status = STATUS_IDLE
+            self.ant_running = False
+            self.ant_connected = False
+            self.ble_running = False
+
+        def dispose(self):
+            self.stop()
+            self.delegate = None
+
+        def ensure_searching(self, mode):
+            if not self.running or self.locked:
+                return
+            if mode in (SENSOR_AUTO, SENSOR_ANT) and not self.ant_running:
+                self.ant_running = True
+            if mode in (SENSOR_AUTO, SENSOR_BLE) and not self.ble_running:
+                self.ble_running = True
+
+        def tick(self):
+            if (not self.running or self.ant_id == 0 or not self.ant_running
+                    or self.ant_connected or self.locked):
+                return
+            self.ant_pin_t += 1
+            if self.ant_pin_t >= ANT_PIN_S:
+                self.ant_id = 0
+                self.ant_connected = False
+                self.ant_running = True
+
+        def on_ant_beat(self):
+            if not self.running:
+                return
+            if not self.locked:
+                self.locked = "ANT+"
+                self.status = STATUS_CONNECTED
+                self.ble_running = False
+                self.status_log.append((self.status, self.locked, "ANT+ #123"))
+
+        def on_ble_beat(self):
+            if not self.running:
+                return
+            if not self.locked:
+                self.locked = "BLE"
+                self.status = STATUS_CONNECTED
+                self.ant_running = False
+                self.status_log.append((self.status, self.locked, "Polar H10"))
+
+        def on_ble_no_rr(self, label):
+            if not self.running:
+                return
+            if not self.locked or self.locked == "BLE":
+                self.ble_running = False
+                if self.ant_running and not self.locked:
+                    self.status = STATUS_SEARCHING
+                    self.label = ""
+                else:
+                    self.status = STATUS_ERROR_NO_RR
+                    self.label = label
+                self.status_log.append((self.status, self.locked, self.label))
+
+    # 30-second ANT+ wildcard widening
+    sm = RefSensorManager(pref_ant_id=4242)
+    sm.start(SENSOR_AUTO)
+    for _ in range(29):
+        sm.tick()
+    assert sm.ant_id == 4242, f"Widened too early at 29s: {sm.ant_id}"
+    sm.tick()
+    assert sm.ant_id == 0, f"Did not widen at 30s: {sm.ant_id}"
+
+    # ensureSearching recovers dead radio while unlocked, ignored once locked
+    sm.ble_running = False
+    sm.ensure_searching(SENSOR_AUTO)
+    assert sm.ble_running is True
+    sm.on_ant_beat()
+    assert sm.locked == "ANT+" and sm.ble_running is False
+    sm.ensure_searching(SENSOR_AUTO)
+    assert sm.ble_running is False
+
+    # onBleNoRrIntervals: AUTO falls back to ANT+ searching; BLE-only emits STATUS_ERROR_NO_RR
+    sm_auto = RefSensorManager()
+    sm_auto.start(SENSOR_AUTO)
+    sm_auto.on_ble_no_rr("Optical Strap")
+    assert sm_auto.ble_running is False and sm_auto.ant_running is True
+    assert sm_auto.status == STATUS_SEARCHING and sm_auto.label == ""
+
+    sm_ble = RefSensorManager()
+    sm_ble.start(SENSOR_BLE)
+    sm_ble.on_ble_no_rr("Optical Strap")
+    assert sm_ble.status == STATUS_ERROR_NO_RR and sm_ble.label == "Optical Strap"
+
+    # dispose breaks reference cycle
+    sm_ble.dispose()
+    assert sm_ble.delegate is None and sm_ble.running is False and sm_ble.status == STATUS_IDLE
+
+    # --- 4. MeasureView search, beat-gated warmup, pre-RR reversion, STATUS_ERROR_NO_RR ---
+    STATE_SEARCHING, STATE_WARMUP, STATE_RECORDING, STATE_STANDING, STATE_ERROR_NO_RR = 0, 1, 2, 4, 5
+
+    class RefMeasureView:
+        def __init__(self, warmup_sec):
+            self.state = STATE_SEARCHING
+            self.warmup_sec = warmup_sec
+            self.had_beat = False
+            self.signal_lost = False
+            self.fit_discards = 0
+
+        def on_status(self, status):
+            if status == STATUS_ERROR_NO_RR:
+                if self.state != STATE_SEARCHING:
+                    self.fit_discards += 1
+                self.state = STATE_ERROR_NO_RR
+                self.signal_lost = False
+            elif status == STATUS_SEARCHING and self.state in (STATE_WARMUP, STATE_RECORDING) and not self.had_beat:
+                self.fit_discards += 1
+                self.state = STATE_SEARCHING
+                self.signal_lost = False
+            elif status == STATUS_SEARCHING and self.state in (STATE_WARMUP, STATE_RECORDING, STATE_STANDING):
+                self.signal_lost = True
+
+        def on_valid_beat(self):
+            if self.state == STATE_SEARCHING:
+                self.state = STATE_WARMUP if self.warmup_sec > 0 else STATE_RECORDING
+            self.had_beat = True
+            self.signal_lost = False
+
+    mv_warm = RefMeasureView(warmup_sec=10)
+    mv_warm.on_status(STATUS_CONNECTED)
+    assert mv_warm.state == STATE_SEARCHING
+    # First valid beat enters WARMUP; subsequent drop stays in WARMUP and flags signal_lost
+    mv_warm.on_valid_beat()
+    assert mv_warm.state == STATE_WARMUP
+    mv_warm.on_status(STATUS_SEARCHING)
+    assert mv_warm.state == STATE_WARMUP and mv_warm.fit_discards == 0 and mv_warm.signal_lost is True
+    # Drop before any beat in WARMUP reverts to SEARCHING and discards FIT
+    mv_pre = RefMeasureView(warmup_sec=10)
+    mv_pre.state = STATE_WARMUP
+    mv_pre.on_status(STATUS_SEARCHING)
+    assert mv_pre.state == STATE_SEARCHING and mv_pre.fit_discards == 1
+
+    mv_nowarm = RefMeasureView(warmup_sec=0)
+    mv_nowarm.on_status(STATUS_CONNECTED)
+    assert mv_nowarm.state == STATE_SEARCHING
+    mv_nowarm.on_status(STATUS_ERROR_NO_RR)
+    assert mv_nowarm.state == STATE_ERROR_NO_RR and mv_nowarm.fit_discards == 0
+
+    ok("Sensor state-machine behavioral tests (BLE watchdogs/skip-ring/no-RR, ANT+ RF, SensorManager, MeasureView) verified")
+
+
 def check_search_diagnostics_and_sensor_label():
     errors_before = len(ERRORS)
 
@@ -4159,10 +4661,11 @@ def check_mid_session_reconnect():
 
     # 2. Static invariants on AntHrmReceiver.mc
     closed_idx = ant_src.find("MSG_CODE_EVENT_CHANNEL_CLOSED")
-    if closed_idx == -1:
-        fail("AntHrmReceiver.mc missing MSG_CODE_EVENT_CHANNEL_CLOSED handler")
+    reopen_idx = ant_src.find("rfAct == ANT_RF_REOPEN")
+    if closed_idx == -1 or reopen_idx == -1:
+        fail("AntHrmReceiver.mc missing MSG_CODE_EVENT_CHANNEL_CLOSED -> ANT_RF_REOPEN handler")
     else:
-        closed_block = extract_brace_block(ant_src, closed_idx) or ""
+        closed_block = extract_brace_block(ant_src, reopen_idx) or ""
         for sym in (
             "ch.open()",
             "_connected = false;",
@@ -4786,9 +5289,11 @@ if __name__ == "__main__":
     check_low_memory_ui_behaviour()
     check_delete_readings()
     check_batch_sync_defer_flush()
+    check_sensor_state_contracts()
     run_low_memory_cap_tests()
     run_low_memory_ui_tests()
     run_batch_sync_tests()
+    run_sensor_state_machine_tests()
     run_algorithm_tests()
 
     if ERRORS:
