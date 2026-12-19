@@ -182,7 +182,7 @@ training load, baseline
 Website & Cloud App: https://truehrv.jonramos.dev
 Contact: jonurnieta@gmail.com
 Privacy policy: https://truehrv.jonramos.dev/en/privacy/ (also `PRIVACY.md`)
-Tips / Support development: https://buymeacoffee.com/<your-handle>
+Tips / Support development: https://buymeacoffee.com/jramosg
 
 ## Store Images
 
