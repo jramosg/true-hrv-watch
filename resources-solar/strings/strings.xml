@@ -33,5 +33,8 @@
         <string id="SummaryRangeAbove">Above</string>
         <string id="SummaryRangeWithin">Normal</string>
         <string id="SummaryRangeBelow">Below</string>
+        <string id="SummaryCloudPending">Cloud: Pend.</string>
+        <string id="SummaryCloudLimit">Cloud: Limit</string>
+        <string id="SummaryCloudLinkCue">Link Cloud</string>
     </strings>
 </resources>

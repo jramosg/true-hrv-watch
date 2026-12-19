@@ -4767,6 +4767,65 @@ def check_sensor_gap_invariants():
         ok("BLE disconnect gap forwarding and ANT+ wall-clock freshness invariants verified")
 
 
+def check_cloud_pairing_backfill_and_plan_limits():
+    errors_before = len(ERRORS)
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+    cloud_src = open(os.path.join(ROOT, "source/cloud/Cloud.mc"), "r", encoding="utf-8").read()
+    stub_src = open(os.path.join(ROOT, "source/cloud/CloudStub.mc"), "r", encoding="utf-8").read()
+    link_src = open(os.path.join(ROOT, "source/cloud/CloudLinkView.mc"), "r", encoding="utf-8").read()
+    summary_src = open(os.path.join(ROOT, "source/ui/SummaryView.mc"), "r", encoding="utf-8").read()
+
+    # 1. SettingsMenu places Cloud.go(Cloud.OP_MENU_ADD, menu, null) before :protocol
+    cloud_add_idx = menu_src.find("Cloud.go(Cloud.OP_MENU_ADD, menu, null);")
+    proto_idx = menu_src.find(":protocol")
+    if cloud_add_idx == -1 or proto_idx == -1 or cloud_add_idx >= proto_idx:
+        fail("SettingsMenu.createMenu() must add TrueHRV Cloud before :protocol")
+
+    # 2. CloudStub.mc remains a single empty function with matching OP_STATUS
+    stub_code = re.sub(r"//[^\n]*", "", stub_src)
+    if len(re.findall(r"\bfunction\s+", stub_code)) != 1:
+        fail("CloudStub.mc must remain a single empty Cloud.go function for 128 KB headroom")
+    if "const OP_STATUS = 11;" not in stub_src or "const OP_STATUS = 11;" not in cloud_src:
+        fail("Cloud.mc and CloudStub.mc must both define const OP_STATUS = 11;")
+
+    # 3. 402/403 plan-limit handling and CloudBackfill in Cloud.mc & CloudLinkView.mc
+    for sym in (
+        'const PLAN_LIMIT_KEY = "cloud_plan_limit_v1";',
+        "responseCode == 402 || responseCode == 403",
+        "Cloud.setPlanLimit(true);",
+        "Cloud.setPlanLimit(false);",
+        "Storage.deleteValue(PLAN_LIMIT_KEY);",
+        "Rez.Strings.CloudPlanLimit",
+        "class CloudBackfill",
+        "/v1/device/history/backfill",
+        "const CHUNK_DAYS = 15;",
+        "const MAX_DAYS = 75;",
+    ):
+        if sym not in cloud_src:
+            fail(f"Cloud.mc missing expected symbol: {sym}")
+    if "Cloud.restoreAndBackfill();" not in link_src:
+        fail("CloudLinkView.mc must call Cloud.restoreAndBackfill() on token receipt")
+
+    # 4. SummaryView displays Cloud status and quiet unlinked cue without modals
+    for sym in (
+        "Cloud.OP_STATUS",
+        "Rez.Strings.SummaryCloudOk",
+        "Rez.Strings.SummaryCloudPending",
+        "Rez.Strings.SummaryCloudFail",
+        "Rez.Strings.SummaryCloudLimit",
+        "Rez.Strings.SummaryCloudLinkCue",
+        "!AppConfig.isWatchCheckinEnabled()",
+        "syncStatusLabel(",
+    ):
+        if sym not in summary_src:
+            fail(f"SummaryView.mc missing expected symbol: {sym}")
+    if "WatchUi.Confirmation" in summary_src:
+        fail("SummaryView.mc must not add blocking confirmation modals")
+
+    if len(ERRORS) == errors_before:
+        ok("Cloud pairing promotion, backfill, 402/403 plan-limit, and SummaryView status invariants verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -4779,6 +4838,7 @@ if __name__ == "__main__":
     check_warmup_options()
     check_warmup_beat_gate()
     check_cloud_outbox()
+    check_cloud_pairing_backfill_and_plan_limits()
     check_search_diagnostics_and_sensor_label()
     check_mid_session_reconnect()
     check_insights_and_consistency()

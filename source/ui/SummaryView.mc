@@ -13,6 +13,7 @@ class SummaryView extends WatchUi.View {
     private var _page as Number = 0;
     private var _totalPages as Number = 3;
     private var _syncState as Number = 0; // 0=off, 1=pending, 2=ok, 3=fail
+    private var _cloudState as Array<Number> = [0] as Array<Number>;
     private var _syncStarted as Boolean = false;
 
     public function initialize(
@@ -190,19 +191,50 @@ class SummaryView extends WatchUi.View {
         var fitTxt = _fitSaved
             ? (WatchUi.loadResource(Rez.Strings.SummaryFitSaved) as String)
             : (WatchUi.loadResource(Rez.Strings.SummaryFitOff) as String);
-        var syncTxt = WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String;
-        if (_syncState == 1) { syncTxt = WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
-        else if (_syncState == 2) { syncTxt = WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
-        else if (_syncState == 3) { syncTxt = WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
+        var cs = cloudStatus();
+        var syncTxt = syncStatusLabel(cs);
 
-        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         if (minDim >= 400) {
             // Two lines: the 454 px AMOLED watches cannot fit both on one chord.
+            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, fitTxt, null);
+            dc.setColor((cs == 4) ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.84f).toNumber(), Graphics.FONT_XTINY, syncTxt, null);
         } else {
+            dc.setColor((cs == 4) ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, fitTxt + " • " + syncTxt, null);
         }
+    }
+
+    private function cloudStatus() as Number {
+        _cloudState[0] = 0;
+        Cloud.go(Cloud.OP_STATUS, _cloudState, null);
+        return _cloudState[0];
+    }
+
+    private function syncStatusLabel(cs as Number) as String {
+        if (cs >= 2) {
+            if (cs == 4) {
+                return WatchUi.loadResource(Rez.Strings.SummaryCloudLimit) as String;
+            }
+            if (_syncState == 3) {
+                return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            }
+            if (cs == 5) {
+                return WatchUi.loadResource(Rez.Strings.SummaryCloudFail) as String;
+            }
+            if (cs == 3 || _syncState == 1) {
+                return WatchUi.loadResource(Rez.Strings.SummaryCloudPending) as String;
+            }
+            return WatchUi.loadResource(Rez.Strings.SummaryCloudOk) as String;
+        }
+        if (cs == 1 && !AppConfig.isWatchCheckinEnabled() && _syncState == 0) {
+            return WatchUi.loadResource(Rez.Strings.SummaryCloudLinkCue) as String;
+        }
+        if (_syncState == 1) { return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
+        if (_syncState == 2) { return WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
+        if (_syncState == 3) { return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
+        return WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String;
     }
 
     private function drawContextPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
@@ -336,9 +368,7 @@ class SummaryView extends WatchUi.View {
             rows.add([WatchUi.loadResource(Rez.Strings.SummaryOrthoRatio) as String, _result.orthoRmssdRatio.format("%.2f") + "x"]);
         }
         rows.add([_fitSaved ? (WatchUi.loadResource(Rez.Strings.SummaryFitSaved) as String) : (WatchUi.loadResource(Rez.Strings.SummaryFitOff) as String),
-            (_syncState == 1) ? (WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String)
-            : ((_syncState == 2) ? (WatchUi.loadResource(Rez.Strings.SummarySynced) as String)
-            : ((_syncState == 3) ? (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String) : (WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String)))]);
+            syncStatusLabel(cloudStatus())]);
         return rows;
     }
 

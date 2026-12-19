@@ -5,6 +5,7 @@ module SettingsMenu {
     function createMenu() as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => WatchUi.loadResource(Rez.Strings.MenuTitle) as String });
 
+        Cloud.go(Cloud.OP_MENU_ADD, menu, null);
         menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.MenuProtocol) as String,
             protocolLabel(AppConfig.getProtocolType()),
@@ -80,7 +81,6 @@ module SettingsMenu {
             :restore_intervals,
             null
         ));
-        Cloud.go(Cloud.OP_MENU_ADD, menu, null);
         menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.MenuForgetSensor) as String,
             savedSensorLabel(),

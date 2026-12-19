@@ -198,6 +198,11 @@
         <string id="SummarySynced">Sync: OK</string>
         <string id="SummaryNotSynced">Sync: Off</string>
         <string id="SummarySyncPending">Sync: Pending</string>
+        <string id="SummaryCloudOk">Cloud: OK</string>
+        <string id="SummaryCloudPending">Cloud: Pending</string>
+        <string id="SummaryCloudFail">Cloud: Error</string>
+        <string id="SummaryCloudLimit">Cloud: Plan limit</string>
+        <string id="SummaryCloudLinkCue">Link Cloud in Settings</string>
         <string id="SummaryOrthoTitle">Orthostatic</string>
         <string id="SummarySupine">Supine</string>
         <string id="SummaryStanding">Standing</string>
@@ -260,6 +265,7 @@
         <string id="MenuRestoreCloud">Restore from Cloud</string>
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
+        <string id="CloudPlanLimit">Plan limit - check web</string>
         <string id="CloudOutboxOverflow">Queue full - reading lost</string>
         <string id="CloudNotLinked">Not linked - select</string>
         <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>

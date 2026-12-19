@@ -437,3 +437,73 @@ function cloudAWeekOfFullReadingsFitsTheOutbox(logger as Test.Logger) as Boolean
     Storage.deleteValue(Cloud.OUTBOX_KEY);
     return ok;
 }
+
+(:test, :cloudtest)
+function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue("cloud_token_v1", "token");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.setOutboxOverflow(false);
+    Cloud.setPlanLimit(false);
+
+    var st = [0] as Array<Number>;
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var idleOk = (st[0] == 2);
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 45.0f;
+    rec.lnRmssd = 3.8f;
+    rec.rhr = 52.0f;
+    var res = new HrvModels.HrvMeasurementResult();
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+
+    var sync = new CloudSync();
+    sync.onUploadResponse(402, null);
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var on402 = Cloud.isLinked() && Cloud.hasPlanLimit() && !Cloud.hasOutboxOverflow()
+        && st[0] == 4
+        && (WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(Cloud.menuLabel());
+
+    // Enqueueing beyond MAX_OUTBOX while plan-limited must not set OUTBOX_OVERFLOW_KEY.
+    for (var i = 0; i < Cloud.MAX_OUTBOX + 2; i++) {
+        Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+    }
+    var noOverflow = !Cloud.hasOutboxOverflow();
+
+    // A subsequent 200 clears the persisted plan-limit flag.
+    sync.onUploadResponse(200, {});
+    var clearedOn200 = !Cloud.hasPlanLimit();
+
+    // 403 also sets plan-limit and unlink clears it.
+    sync.onUploadResponse(403, null);
+    var on403 = Cloud.isLinked() && Cloud.hasPlanLimit();
+    Cloud.clearToken();
+    var clearedOnUnlink = !Cloud.isLinked() && !Cloud.hasPlanLimit();
+
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    return idleOk && on402 && noOverflow && clearedOn200 && on403 && clearedOnUnlink;
+}
+
+(:test, :cloudtest)
+function cloudSummaryBackfillPayloadHasNoRrAndValidFields(logger as Test.Logger) as Boolean {
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 50.0f;
+    rec.lnRmssd = 0.0f; // computed from rmssd
+    rec.rhr = 54.0f;
+    rec.sdnn = 41.0f;
+    rec.pnn50 = 19.0f;
+    rec.artPct = 2.0f;
+    rec.score = 7.0f;
+    rec.dur = 60;
+    rec.src = "BLE";
+    rec.sleep = 4;
+    var p = Cloud.buildSummaryPayload(rec);
+    return !p.hasKey("rr") && !p.hasKey("phases")
+        && p["protocol"] == 0
+        && (p["local_date"] as String).equals("2026-03-05")
+        && ((p["summary"] as Dictionary)["ln_rmssd"] as Float) > 3.9f;
+}
