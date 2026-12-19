@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -25,13 +26,13 @@ class PoorSignalView extends WatchUi.View {
 
         var qColor = Theme.qualityColor(HrvModels.QUALITY_POOR);
         dc.setColor(qColor, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.19f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.PoorSignalTitle) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.19f).toNumber(), Graphics.FONT_SMALL, Application.loadResource(Rez.Strings.PoorSignalTitle) as String, null);
 
         var artTxt = _result.artifactPct.format("%.1f") + "% " +
-            (WatchUi.loadResource(Rez.Strings.PoorSignalArtifacts) as String);
-        var beatsLabel = WatchUi.loadResource(Rez.Strings.PoorSignalValidBeats) as String;
+            (Application.loadResource(Rez.Strings.PoorSignalArtifacts) as String);
+        var beatsLabel = Application.loadResource(Rez.Strings.PoorSignalValidBeats) as String;
         var beatsTxt = (_result.validBeats < 20)
-            ? ((WatchUi.loadResource(Rez.Strings.PoorSignalOnly) as String) + " " +
+            ? ((Application.loadResource(Rez.Strings.PoorSignalOnly) as String) + " " +
                 _result.validBeats.toString() + " " + beatsLabel)
             : (_result.validBeats.toString() + " " + beatsLabel);
 
@@ -48,12 +49,12 @@ class PoorSignalView extends WatchUi.View {
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 4) : (h * 0.48f).toNumber(), Graphics.FONT_XTINY, secondaryReason, null);
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.60f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.PoorSignalHint1) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.60f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.PoorSignalHint1) as String, null);
         if (!Theme.compact(dc)) {
-            Theme.drawFitted(dc, (h * 0.69f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.PoorSignalHint2) as String, null);
+            Theme.drawFitted(dc, (h * 0.69f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.PoorSignalHint2) as String, null);
         }
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.82f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.PoorSignalAction) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.82f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.PoorSignalAction) as String, null);
     }
 }

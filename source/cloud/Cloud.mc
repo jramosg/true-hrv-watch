@@ -1,4 +1,5 @@
 import Toybox.Application.Storage;
+import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Math;
@@ -126,14 +127,14 @@ module Cloud {
 
     function addMenuItem(menu as WatchUi.Menu2) as Void {
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuCloud) as String,
+            Application.loadResource(Rez.Strings.MenuCloud) as String,
             menuLabel(),
             :cloud,
             null
         ));
         if (isLinked()) {
             menu.addItem(new WatchUi.MenuItem(
-                WatchUi.loadResource(Rez.Strings.MenuRestoreCloud) as String,
+                Application.loadResource(Rez.Strings.MenuRestoreCloud) as String,
                 null,
                 :cloud_restore,
                 null
@@ -637,21 +638,21 @@ module Cloud {
 
     function menuLabel() as String {
         if (baseUrl().length() == 0) {
-            return WatchUi.loadResource(Rez.Strings.CloudNoServer) as String;
+            return Application.loadResource(Rez.Strings.CloudNoServer) as String;
         }
         if (!isLinked()) {
-            return WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+            return Application.loadResource(Rez.Strings.CloudNotLinked) as String;
         }
         if (hasPlanLimit()) {
-            return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
+            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
         }
         if (_forbidden) {
-            return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
         }
         if (hasOutboxOverflow()) {
-            return WatchUi.loadResource(Rez.Strings.CloudOutboxOverflow) as String;
+            return Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String;
         }
-        return WatchUi.loadResource(Rez.Strings.CloudLinked) as String;
+        return Application.loadResource(Rez.Strings.CloudLinked) as String;
     }
 
     // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"
@@ -674,7 +675,7 @@ module Cloud {
             _unlinkItem = item;
             WatchUi.pushView(
                 new WatchUi.Confirmation(
-                    WatchUi.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
+                    Application.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
                 ),
                 new ConfirmActionDelegate(new Lang.Method(Cloud, :unlinkConfirmed)),
                 WatchUi.SLIDE_LEFT

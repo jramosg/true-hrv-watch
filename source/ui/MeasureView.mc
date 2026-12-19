@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -388,14 +389,14 @@ class MeasureView extends WatchUi.View {
             drawSensorBadge(dc, cx, h);
 
             dc.setColor(Theme.BLUE, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.25f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureWarmup) as String, null);
+            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.25f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.MeasureWarmup) as String, null);
 
             var rem = _warmupSec - _phaseElapsed;
             Theme.drawHeroMetric(dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 3) - 6) : (h * 0.40f).toNumber(), rem.toString(), "s", Theme.TEXT, Theme.MUTED, minDim);
 
             drawLiveHrRr(dc, cx, h);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * ((minDim >= 400) ? 0.76f : 0.80f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureHoldStill) as String, null);
+            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * ((minDim >= 400) ? 0.76f : 0.80f)).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.MeasureHoldStill) as String, null);
             return;
         }
 
@@ -407,7 +408,7 @@ class MeasureView extends WatchUi.View {
             }
 
             dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.MeasureStandUp) as String, null);
+            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL, Application.loadResource(Rez.Strings.MeasureStandUp) as String, null);
 
             var remStand = STAND_TRANSITION_SEC - _phaseElapsed;
             Theme.drawHeroMetric(dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 3) - 6) : (h * 0.41f).toNumber(), remStand.toString(), "s", Theme.TEXT, Theme.AMBER, minDim);
@@ -416,7 +417,7 @@ class MeasureView extends WatchUi.View {
                 drawLiveHrRr(dc, cx, h);
             } else {
                 dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, Theme.compact(dc) ? (Theme.slot(dc, 4) - 3) : (h * 0.61f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureStandPrompt) as String, null);
+                Theme.drawFitted(dc, Theme.compact(dc) ? (Theme.slot(dc, 4) - 3) : (h * 0.61f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.MeasureStandPrompt) as String, null);
             }
 
             var standHrStr = (!_signalLost && _liveHr > 0) ? _liveHr.toString() : "--";
@@ -441,11 +442,11 @@ class MeasureView extends WatchUi.View {
             drawSensorBadge(dc, cx, h);
         }
 
-        var phaseTitle = WatchUi.loadResource(Rez.Strings.MeasureRecording) as String;
+        var phaseTitle = Application.loadResource(Rez.Strings.MeasureRecording) as String;
         if (_isOrtho) {
             phaseTitle = (_state == STATE_STANDING)
-                ? (WatchUi.loadResource(Rez.Strings.MeasureStanding) as String)
-                : (WatchUi.loadResource(Rez.Strings.MeasureSupine) as String);
+                ? (Application.loadResource(Rez.Strings.MeasureStanding) as String)
+                : (Application.loadResource(Rez.Strings.MeasureSupine) as String);
         }
         dc.setColor(ringClr, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_XTINY, phaseTitle, null);
@@ -471,12 +472,12 @@ class MeasureView extends WatchUi.View {
         var footY = Theme.compact(dc) ? Theme.slot(dc, 6) : (h * ((minDim >= 400) ? 0.80f : 0.83f)).toNumber();
         if (_cancelArmed) {
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureCancelConfirm) as String, null);
+            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.MeasureCancelConfirm) as String, null);
         } else {
             var statsTxt = activeCalc.getValidBeats().toString() + " " +
-                (WatchUi.loadResource(Rez.Strings.MeasureBeats) as String) + " • " +
+                (Application.loadResource(Rez.Strings.MeasureBeats) as String) + " • " +
                 activeCalc.getArtifactCount().toString() + " " +
-                (WatchUi.loadResource(Rez.Strings.MeasureArtifacts) as String);
+                (Application.loadResource(Rez.Strings.MeasureArtifacts) as String);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, statsTxt, null);
         }
@@ -499,17 +500,17 @@ class MeasureView extends WatchUi.View {
             }
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
-                WatchUi.loadResource(Rez.Strings.MeasureErrRadioTitle) as String, null);
+                Application.loadResource(Rez.Strings.MeasureErrRadioTitle) as String, null);
 
             Theme.drawPillBadge(
                 dc, cx, compact ? Theme.slot(dc, 3) : (h * 0.54f).toNumber(),
-                WatchUi.loadResource(Rez.Strings.MeasureErrRadioPill) as String,
+                Application.loadResource(Rez.Strings.MeasureErrRadioPill) as String,
                 Theme.SURFACE, Theme.RED, Theme.TEXT, Graphics.FONT_XTINY
             );
 
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.74f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.MeasureErrRadioHint) as String, null);
+                Application.loadResource(Rez.Strings.MeasureErrRadioHint) as String, null);
 
             if (errTxt != null) {
                 dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
@@ -542,8 +543,8 @@ class MeasureView extends WatchUi.View {
             : (help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort);
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
-            WatchUi.loadResource(titleRes) as String,
-            WatchUi.loadResource(titleShortRes) as String);
+            Application.loadResource(titleRes) as String,
+            Application.loadResource(titleShortRes) as String);
 
         if (!compact) {
             Theme.drawEcgPulse(dc, cx, (h * 0.44f).toNumber(), (w * 0.48f).toNumber(), (h * 0.08f).toNumber(), accent);
@@ -598,19 +599,19 @@ class MeasureView extends WatchUi.View {
 
         // While connected without a beat yet, or while a BLE device is
         // connecting, show that state instead of the generic search hint.
-        var hint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
-        var hintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
+        var hint = Application.loadResource(Rez.Strings.MeasureSearchingHint) as String;
+        var hintShort = Application.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
         if (connected) {
-            hint = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeat) as String;
-            hintShort = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeatShort) as String;
+            hint = Application.loadResource(Rez.Strings.MeasureWaitingBeat) as String;
+            hintShort = Application.loadResource(Rez.Strings.MeasureWaitingBeatShort) as String;
         } else if (help) {
             var tip = searchTip((_searchTicks - HELP_AFTER_S) / HELP_STEP_S);
             if (tip != null) {
-                hint = WatchUi.loadResource(tip[0]) as String;
-                hintShort = WatchUi.loadResource(tip[1]) as String;
+                hint = Application.loadResource(tip[0]) as String;
+                hintShort = Application.loadResource(tip[1]) as String;
             }
         } else if (bleBusy) {
-            hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
+            hintShort = Application.loadResource(Rez.Strings.MeasureConnecting) as String;
             hint = hintShort + " " + _sensorMgr.getBleName();
         }
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
@@ -622,7 +623,7 @@ class MeasureView extends WatchUi.View {
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
                 errTxt, null);
         } else if (help && bleBusy) {
-            var connShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
+            var connShort = Application.loadResource(Rez.Strings.MeasureConnecting) as String;
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
                 connShort + " " + _sensorMgr.getBleName(), connShort);
@@ -647,7 +648,7 @@ class MeasureView extends WatchUi.View {
             else if (antErr == ANT_E_REOPEN) { resId = Rez.Strings.ErrAntReopen; }
         }
         if (resId != null) {
-            return WatchUi.loadResource(resId) as String;
+            return Application.loadResource(resId) as String;
         }
         return null;
     }
@@ -677,7 +678,7 @@ class MeasureView extends WatchUi.View {
     private function drawNoRrError(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number, penW as Number) as Void {
         Theme.drawProgressRing(dc, cx, cy, (minDim / 2) - penW, penW, 1.0f, Theme.RED);
         dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.29f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrTitle) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.29f).toNumber(), Graphics.FONT_SMALL, Application.loadResource(Rez.Strings.MeasureErrNoRrTitle) as String, null);
 
         Theme.drawPillBadge(
             dc, cx, Theme.compact(dc) ? Theme.slot(dc, 3) : (h * 0.47f).toNumber(),
@@ -685,12 +686,12 @@ class MeasureView extends WatchUi.View {
         );
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.64f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrDesc) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.64f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.MeasureErrNoRrDesc) as String, null);
     }
 
     private function drawReconnectingBanner(dc as Graphics.Dc, h as Number) as Void {
-        var text = WatchUi.loadResource(Rez.Strings.MeasureReconnecting) as String;
-        var alt = WatchUi.loadResource(Rez.Strings.MeasureReconnectingShort) as String;
+        var text = Application.loadResource(Rez.Strings.MeasureReconnecting) as String;
+        var alt = Application.loadResource(Rez.Strings.MeasureReconnectingShort) as String;
         dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(
             dc,
@@ -758,8 +759,8 @@ class MeasureView extends WatchUi.View {
         }
 
         var label = isInhale
-            ? (WatchUi.loadResource(Rez.Strings.MeasureInhale) as String)
-            : (WatchUi.loadResource(Rez.Strings.MeasureExhale) as String);
+            ? (Application.loadResource(Rez.Strings.MeasureInhale) as String)
+            : (Application.loadResource(Rez.Strings.MeasureExhale) as String);
         dc.setColor(isInhale ? Theme.CYAN : Theme.BLUE, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.14f).toNumber(), Graphics.FONT_XTINY, label, null);
     }

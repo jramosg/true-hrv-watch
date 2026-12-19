@@ -287,7 +287,7 @@ function cloudUnlinksOnlyAfterTheConfirmation(logger as Test.Logger) as Boolean 
     var keptOnDoublePress = Cloud.isLinked();
 
     Cloud.unlinkConfirmed();   // what a deliberate "Yes" runs
-    var notLinked = WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+    var notLinked = Application.loadResource(Rez.Strings.CloudNotLinked) as String;
     return keptOnNo && keptOnDoublePress && !Cloud.isLinked()
         && notLinked.equals(item.getSubLabel()) && Cloud._unlinkItem == null;
 }
@@ -465,7 +465,7 @@ function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as
     Cloud.go(Cloud.OP_STATUS, st, null);
     var on402 = Cloud.isLinked() && Cloud.hasPlanLimit() && !Cloud.hasOutboxOverflow()
         && st[0] == 4
-        && (WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(Cloud.menuLabel());
+        && (Application.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(Cloud.menuLabel());
 
     // Enqueueing beyond MAX_OUTBOX while plan-limited must not set OUTBOX_OVERFLOW_KEY.
     for (var i = 0; i < Cloud.MAX_OUTBOX + 2; i++) {
