@@ -127,8 +127,8 @@ function bleNameMatchesExactAndPrefix(logger as Test.Logger) as Boolean {
         bleNameMatches("Po", "Polar H10 8C1E2F") == BLE_MATCH_NONE,
         "too-short prefix");
     Test.assertMessage(
-        bleNameMatches("Polar H10 8C1E2F", "Polar H10") == BLE_MATCH_EXACT,
-        "saved shortened matched by full");
+        bleNameMatches("Polar H10 8C1E2F", "Polar H10") == BLE_MATCH_NONE,
+        "saved model alone cannot identify a serial");
     Test.assertMessage(
         bleNameMatches("Polar H10 111111", "Polar H10 8C1E2F") == BLE_MATCH_NONE,
         "different serial");
@@ -144,5 +144,21 @@ function bleNameMatchesExactAndPrefix(logger as Test.Logger) as Boolean {
     Test.assertMessage(
         bleNameMatches("Polar H10 8C1E2F", "") == BLE_MATCH_NONE,
         "empty preferred");
+    return true;
+}
+
+(:test)
+function bleSharedPrefixRetry(logger as Test.Logger) as Boolean {
+    var saved = "Polar H10 123456";
+    var shortName = "Polar H10";
+    Test.assertEqual(BLE_MATCH_PREFIX, bleNameMatches(shortName, saved));
+    Test.assertEqual(BLE_MATCH_NONE, bleNameMatches("Polar H10 123457", saved));
+    var remaining = BLE_COOLDOWN_S;
+    for (var i = 0; i < 19; i++) {
+        remaining = bleTickCooldown(remaining);
+        Test.assert(remaining > 0);
+    }
+    Test.assertEqual(0, bleTickCooldown(remaining));
+    Test.assertEqual(BLE_MATCH_EXACT, bleNameMatches(saved, saved));
     return true;
 }
