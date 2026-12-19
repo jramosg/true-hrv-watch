@@ -45,7 +45,9 @@ policies:
 
 TrueHRV Cloud is optional. To create an account, request a verification email
 and confirm the address before completing registration. Resend delivers that
-email on the developer’s behalf. Only linking a watch enables watch uploads.
+email on the developer’s behalf. Linking a watch at
+https://truehrv.jonramos.dev/link also uploads up to 75 days of local
+summaries, without raw RR intervals.
 Open TrueHRV Cloud at https://truehrv.jonramos.dev. The Cloud API uses POST
 /v1/auth/register/request and POST /v1/auth/register for verified
 registration, GET /v1/export for export, and DELETE /v1/me for account
@@ -237,8 +239,10 @@ independiente con sus propias políticas:
 
 TrueHRV Cloud es opcional. Para crear una cuenta, solicita un correo de
 verificación y confirma la dirección antes de completar el alta. Resend
-entrega ese correo por cuenta del desarrollador. Para enviar datos del reloj
-debes vincularlo. Abre TrueHRV Cloud en https://truehrv.jonramos.dev. La API
+entrega ese correo por cuenta del desarrollador. Al vincular el reloj en
+https://truehrv.jonramos.dev/link se suben también hasta 75 días de resúmenes
+locales, sin intervalos RR en bruto. Abre TrueHRV Cloud en
+https://truehrv.jonramos.dev. La API
 de Cloud usa POST /v1/auth/register/request y POST /v1/auth/register para el
 alta verificada, GET /v1/export para exportar y DELETE /v1/me para eliminar la
 cuenta.
