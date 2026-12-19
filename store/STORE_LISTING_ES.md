@@ -185,7 +185,7 @@ Intervals.icu, carga de entrenamiento, línea base
 Web y Cloud App: https://truehrv.jonramos.dev
 Contacto: jonurnieta@gmail.com
 Política de privacidad: https://truehrv.jonramos.dev/es/privacy/ (también en `PRIVACY.md`)
-Propinas / Apoya el desarrollo: https://buymeacoffee.com/<your-handle>
+Propinas / Apoya el desarrollo: https://buymeacoffee.com/jramosg
 
 ## Imágenes de la ficha
 
