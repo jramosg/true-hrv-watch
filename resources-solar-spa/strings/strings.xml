@@ -1,5 +1,7 @@
 <resources>
     <strings>
+        <string id="MeasureConnected">Conectada</string>
+        <string id="MeasureWaitingBeat">Espera latido</string>
         <string id="MeasureHoldStill">Quieto</string>
         <string id="MeasureRecording">Midiendo</string>
         <string id="MeasureStandUp">DE PIE</string>
@@ -27,6 +29,7 @@
         <string id="MeasureWarmup">Ajustando</string>
         <string id="InsightsTitle">Etiquetas</string>
         <string id="TrendsTitle">Tend. $1$d</string>
+        <string id="TrendsTitleNorm">rMSSD/RR $1$d</string>
         <string id="SummaryRangeAbove">Alto</string>
         <string id="SummaryRangeWithin">Normal</string>
         <string id="SummaryRangeBelow">Bajo</string>

@@ -1,0 +1,3 @@
+What's new in 1.5.2
+
+Fixed: the app could crash on a watch with a long history, when selecting the Normalised readiness metric (on the watch or in Garmin Connect), and then not open at all until the metric was set back. Switching the metric now re-scores your history in small steps after the app is up, and if a re-score ever fails, the next start does not try it again.

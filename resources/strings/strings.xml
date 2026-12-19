@@ -97,6 +97,13 @@
         <string id="MeasureSearchingHint">Use H10/HRM chest strap</string>
         <string id="MeasureSearchingHintShort">Use H10/HRM strap</string>
         <string id="MeasureConnecting">Connecting</string>
+        <string id="MeasureReconnecting">Reconnecting...</string>
+        <string id="MeasureReconnectingShort">Reconnect</string>
+
+        <string id="MeasureConnected">Strap Connected</string>
+        <string id="MeasureConnectedShort">Connected</string>
+        <string id="MeasureWaitingBeat">Waiting for heartbeat</string>
+        <string id="MeasureWaitingBeatShort">Waiting beat</string>
         <!-- No strap after 20 s: title and rotating tips -->
         <string id="MeasureNoStrap">No strap yet</string>
         <string id="MeasureNoStrapShort">No strap</string>
@@ -166,7 +173,7 @@
         <!-- Summary -->
         <string id="SummaryTitle">Morning Summary</string>
         <string id="SummaryDetailsTitle">Details</string>
-        <string id="SummaryLnRmssd">ln(rMSSD)</string>
+        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">7d Baseline</string>
         <string id="SummaryNormal60d">60d Range</string>
         <string id="SummarySdnn">SDNN</string>
@@ -199,9 +206,10 @@
 
         <!-- Trends, Insights & History -->
         <string id="TrendsTitle">$1$d HRV Trend</string>
+        <string id="TrendsTitleNorm">$1$d rMSSD/RR</string>
         <string id="TrendsNoData">Record 2+ days for trends</string>
         <string id="TrendsBase7d">7d</string>
-        <string id="TrendsRange">Norm</string>
+        <string id="TrendsRange">Range</string>
         <string id="InsightsTitle">Tag Insights</string>
         <string id="InsightsSubtitle">Typical change if tagged</string>
         <string id="InsightsLowSample">* low sample (&lt;6d)</string>

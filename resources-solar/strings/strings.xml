@@ -3,6 +3,8 @@
          font leave room for about 14 characters per row. Only the strings that
          overflow are listed; the others come from resources/. -->
     <strings>
+        <string id="MeasureConnected">Connected</string>
+        <string id="MeasureWaitingBeat">Waiting beat</string>
         <string id="MeasureHoldStill">Hold still</string>
         <string id="MeasureRecording">Measuring</string>
         <string id="MeasureStandUp">STAND UP</string>
@@ -27,6 +29,7 @@
         <string id="MeasureWarmup">Settling</string>
         <string id="InsightsTitle">Tags</string>
         <string id="TrendsTitle">$1$d trend</string>
+        <string id="TrendsTitleNorm">$1$d rMSSD/RR</string>
         <string id="SummaryRangeAbove">Above</string>
         <string id="SummaryRangeWithin">Normal</string>
         <string id="SummaryRangeBelow">Below</string>
