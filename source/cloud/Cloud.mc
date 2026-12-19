@@ -19,6 +19,9 @@ module Cloud {
     const TOKEN_KEY = "cloud_token_v1";
     const OUTBOX_KEY = "cloud_outbox_v1";
     const OUTBOX_OVERFLOW_KEY = "cloud_outbox_overflow_v1";
+    const PLAN_LIMIT_KEY = "cloud_plan_limit_v1";
+    const BACKFILL_KEY = "cloud_backfill_v1";
+    const HISTORY_CUTOFF_KEY = "cloud_history_cutoff_v1";
     const MAX_EVENTS = 640;
     const MAX_OUTBOX = 7;
     const CLIENT_REV = "cloud1";
@@ -37,6 +40,7 @@ module Cloud {
     const OP_MENU_ADD = 8;
     const OP_MENU_SELECT = 9;
     const OP_RESTORE = 10;
+    const OP_STATUS = 11;
 
     var _buf as ByteArray? = null;
     var _n as Number = 0;
@@ -46,10 +50,13 @@ module Cloud {
     var _rr as String? = null;
     var _sync as CloudSync? = null;
     var _restore as CloudRestore? = null;
+    var _backfill as CloudBackfill? = null;
+    var _forbidden as Boolean = false;
     var _probed as Boolean = false;
     // The settings item whose label changes when the unlink is confirmed.
     var _unlinkItem as WatchUi.MenuItem? = null;
     var _outboxOverflow as Boolean = false;
+    var _planLimit as Boolean = false;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
         if (op == OP_BEAT) {
@@ -74,7 +81,48 @@ module Cloud {
             onMenuSelect(a as WatchUi.MenuItem);
         } else if (op == OP_RESTORE) {
             restore(a as Method?, false);
+        } else if (op == OP_STATUS) {
+            writeStatus(a);
         }
+    }
+
+    function writeStatus(out as Object?) as Void {
+        if (!(out instanceof Array)) {
+            return;
+        }
+        var arr = out as Array;
+        if (arr.size() < 1) {
+            return;
+        }
+        arr[0] = statusCode();
+    }
+
+    // 0=unavailable, 1=unlinked, 2=linked/ok, 3=linked/pending,
+    // 4=linked/plan-limit, 5=linked/error, 6=linked/access denied
+    function statusCode() as Number {
+        if (baseUrl().length() == 0) {
+            return 0;
+        }
+        if (!isLinked()) {
+            return 1;
+        }
+        if (hasPlanLimit()) {
+            return 4;
+        }
+        if (_forbidden) {
+            return 6;
+        }
+        var s = _sync;
+        if (_backfill != null || (s != null && s.isInFlight())) {
+            return 3;
+        }
+        if (readOutbox().size() > 0) {
+            if (s != null && s.hasFailed()) {
+                return 5;
+            }
+            return 3;
+        }
+        return 2;
     }
 
     function addMenuItem(menu as WatchUi.Menu2) as Void {
@@ -148,6 +196,31 @@ module Cloud {
         r.start();
     }
 
+    function completeLink(token as String) as Boolean {
+        try {
+            // A linked token must never be saved without its pending import.
+            Storage.setValue(BACKFILL_KEY, [token, baseUrl(), Time.now().value(), 0]);
+            Storage.setValue(TOKEN_KEY, token);
+        } catch (ex) {
+            return false;
+        }
+        startBackfill();
+        return true;
+    }
+
+    function startBackfill() as Void {
+        if (_backfill != null || !isLinked()) {
+            return;
+        }
+        var pending = Storage.getValue(BACKFILL_KEY);
+        if (pending instanceof Array && pending.size() == 4
+                && getToken().equals(pending[0]) && baseUrl().equals(pending[1])) {
+            var bf = new CloudBackfill(pending);
+            _backfill = bf;
+            bf.resume();
+        }
+    }
+
     function baseUrl() as String {
         var url = AppConfig.getStringProp("cloudApiBase", "");
         var len = url.length();
@@ -170,23 +243,29 @@ module Cloud {
         return "";
     }
 
-    function saveToken(token as String) as Void {
-        try {
-            Storage.setValue(TOKEN_KEY, token);
-        } catch (ex) {
-        }
-    }
-
     // Unlinking also drops anything not uploaded yet: a watch later paired to
     // another account must never send the previous owner's readings to it.
     // The fields to skip belong to that account too.
     function clearToken() as Void {
         _probed = false;
         _outboxOverflow = false;
+        _planLimit = false;
+        _forbidden = false;
+        var bf = _backfill;
+        if (bf != null) {
+            bf.cancel();
+        }
+        _backfill = null;
+        _sync = null;
+        _restore = null;
+        discardRecording();
         try {
+            Storage.setValue(HISTORY_CUTOFF_KEY, Time.now().value());
+            Storage.deleteValue(BACKFILL_KEY);
             Storage.deleteValue(TOKEN_KEY);
             Storage.deleteValue(OUTBOX_KEY);
             Storage.deleteValue(OUTBOX_OVERFLOW_KEY);
+            Storage.deleteValue(PLAN_LIMIT_KEY);
             Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
         } catch (ex) {
         }
@@ -299,6 +378,33 @@ module Cloud {
         }
     }
 
+    function hasPlanLimit() as Boolean {
+        if (_planLimit) {
+            return true;
+        }
+        try {
+            var v = Storage.getValue(PLAN_LIMIT_KEY);
+            if (v instanceof Boolean && (v as Boolean)) {
+                _planLimit = true;
+                return true;
+            }
+        } catch (ex) {
+        }
+        return false;
+    }
+
+    function setPlanLimit(flag as Boolean) as Void {
+        _planLimit = flag;
+        try {
+            if (flag) {
+                Storage.setValue(PLAN_LIMIT_KEY, true);
+            } else {
+                Storage.deleteValue(PLAN_LIMIT_KEY);
+            }
+        } catch (ex) {
+        }
+    }
+
     function writeOutbox(box as Array) as Boolean {
         var dropped = false;
         while (box.size() > 0) {
@@ -330,10 +436,10 @@ module Cloud {
             trimmed = true;
         }
         if (writeOutbox(box)) {
-            if (trimmed) {
+            if (trimmed && !hasPlanLimit()) {
                 setOutboxOverflow(true);
             }
-        } else {
+        } else if (!hasPlanLimit()) {
             setOutboxOverflow(true);
         }
     }
@@ -429,7 +535,84 @@ module Cloud {
         return payload as Dictionary;
     }
 
+    // Builds a summary-only payload from a local HistoryStore DailyRecord for
+    // POST /v1/device/history/backfill (no raw RR).
+    function buildSummaryPayload(rec as HrvModels.DailyRecord) as Dictionary {
+        var clock = System.getClockTime();
+        var lnVal = (rec.lnRmssd > 0.0f) ? rec.lnRmssd : Math.ln(rec.rmssd).toFloat();
+        if (lnVal < 0.0f) { lnVal = 0.0f; }
+        if (lnVal > 10.0f) { lnVal = 10.0f; }
+        var dur = rec.dur;
+        if (dur < 20 || dur > 900) {
+            dur = AppConfig.getMeasureDurationSec();
+            if (dur < 20) { dur = 60; }
+            if (dur > 900) { dur = 900; }
+        }
+        var sensor = rec.src;
+        if (sensor.length() > 16) {
+            var sub = sensor.substring(0, 16);
+            if (sub != null) { sensor = sub; }
+        }
+        var score = (rec.score >= 0.0f && rec.score <= 10.0f) ? rec.score : 1.0f;
+        var art = (rec.artPct >= 0.0f && rec.artPct <= 100.0f) ? rec.artPct : 0.0f;
+        var quality = (art > 5.0f) ? HrvModels.QUALITY_FAIR : HrvModels.QUALITY_GOOD;
+
+        var summary = {
+            "rmssd" => rec.rmssd,
+            "ln_rmssd" => lnVal,
+            "rhr" => (rec.rhr >= 0.0f && rec.rhr <= 250.0f) ? rec.rhr : 0.0f,
+            "sdnn" => (rec.sdnn >= 0.0f && rec.sdnn <= 2000.0f) ? rec.sdnn : 0.0f,
+            "pnn50" => (rec.pnn50 >= 0.0f && rec.pnn50 <= 100.0f) ? rec.pnn50 : 0.0f,
+            "art_pct" => art,
+            "score" => score,
+            "quality" => quality
+        } as Dictionary<String, Object>;
+        if (rec.ortho) {
+            if (rec.sRmssd >= 0.0f && rec.sRmssd <= 2000.0f) { summary.put("stand_rmssd", rec.sRmssd); }
+            if (rec.sHr >= 0.0f && rec.sHr <= 250.0f) { summary.put("stand_hr", rec.sHr); }
+            if (rec.pHr >= 0 && rec.pHr <= 250) { summary.put("peak_hr", rec.pHr); }
+            if (rec.dHr >= -100.0f && rec.dHr <= 150.0f) { summary.put("delta_hr", rec.dHr); }
+        }
+
+        var checkin = {} as Dictionary<String, Number>;
+        if (rec.sleep >= 1 && rec.sleep <= 5) { checkin.put("sleep", rec.sleep); }
+        if (rec.fatigue >= 1 && rec.fatigue <= 5) { checkin.put("fatigue", rec.fatigue); }
+        if (rec.soreness >= 1 && rec.soreness <= 5) { checkin.put("soreness", rec.soreness); }
+        if (rec.stress >= 1 && rec.stress <= 5) { checkin.put("stress", rec.stress); }
+        if (rec.cond >= 1 && rec.cond <= 5) { checkin.put("cond", rec.cond); }
+
+        var tags = (rec.tags >= 0 && rec.tags <= 511) ? rec.tags : 0;
+        var advice = (rec.advice >= 0 && rec.advice <= 3) ? rec.advice : 0;
+
+        var payload = {
+            "started_at" => rec.ts,
+            "local_date" => rec.date,
+            "tz_offset_min" => (clock.timeZoneOffset + clock.dst) / 60,
+            "protocol" => rec.ortho ? 1 : 0,
+            "app_version" => CLIENT_REV,
+            "config" => {
+                "duration_sec" => dur,
+                "ortho_phase_sec" => AppConfig.getOrthoPhaseSec(),
+                "warmup_sec" => AppConfig.getWarmupSec(),
+                "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
+                "guided_breathing" => AppConfig.isGuidedBreathing(),
+                "readiness_metric" => AppConfig.getReadinessMetric(),
+                "sensor" => sensor
+            },
+            "summary" => summary,
+            "checkin" => checkin,
+            "tags" => tags,
+            "advice" => advice
+        } as Dictionary<String, Object>;
+        return payload as Dictionary;
+    }
+
     function flush() as Void {
+        startBackfill();
+        var bf = _backfill;
+        if (bf != null) {
+            bf.resume();
+        }
         // A probe that fails is tried again at the next flush (CloudRestore
         // resets `_probed`).
         if (!_probed && _restore == null && isLinked()) {
@@ -459,6 +642,12 @@ module Cloud {
         }
         if (!isLinked()) {
             return Application.loadResource(Rez.Strings.CloudNotLinked) as String;
+        }
+        if (hasPlanLimit()) {
+            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
+        }
+        if (_forbidden) {
+            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
         }
         if (hasOutboxOverflow()) {
             return Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String;
@@ -503,18 +692,37 @@ class CloudSync {
     const MAX_RETRIES = 3;
 
     private var _inFlight as Boolean = false;
+    private var _failed as Boolean = false;
     private var _retries as Number = 0;
     private var _timer as Timer.Timer? = null;
+
+    public function isInFlight() as Boolean {
+        return _inFlight;
+    }
+
+    public function hasFailed() as Boolean {
+        return _failed;
+    }
+
+    private function stopRetryTimer() as Void {
+        var t = _timer;
+        if (t != null) {
+            t.stop();
+            _timer = null;
+        }
+    }
 
     // Entry point for the screens. The retry timer calls `send` instead, so
     // its attempts count against MAX_RETRIES and a fresh request starts over.
     public function flush() as Void {
         _retries = 0;
+        _failed = false;
+        stopRetryTimer();
         send();
     }
 
     private function send() as Void {
-        if (_inFlight || !Cloud.isLinked()) {
+        if (Cloud._sync != self || _inFlight || !Cloud.isLinked()) {
             return;
         }
         var box = Cloud.readOutbox();
@@ -547,7 +755,12 @@ class CloudSync {
     // A failed attempt (no phone, no signal, a 5xx) used to wait for the next
     // summary screen. Try again while the app is open, a few times.
     private function scheduleRetry() as Void {
-        if (_timer != null || _retries >= MAX_RETRIES) {
+        if (_timer != null) {
+            return;
+        }
+        if (_retries >= MAX_RETRIES) {
+            _failed = true;
+            WatchUi.requestUpdate();
             return;
         }
         _retries += 1;
@@ -563,17 +776,38 @@ class CloudSync {
 
     public function onUploadResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         _inFlight = false;
+        if (Cloud._sync != self) {
+            return;
+        }
         // A reply that lands after unlinking belongs to the old account.
         if ((responseCode == 200 || responseCode == 201) && Cloud.isLinked()) {
+            Cloud._forbidden = false;
+            Cloud.setPlanLimit(false);
             Cloud.saveSkip(data);
         }
         if (responseCode == 200 || responseCode == 201 || responseCode == 422) {
             // 422 means the server will never accept this payload: drop it
             // rather than retry it forever and block the readings behind it.
+            _failed = false;
             Cloud.dropOldest();
+            WatchUi.requestUpdate();
             flush();
         } else if (responseCode == 401) {
+            _failed = false;
+            stopRetryTimer();
             Cloud.clearToken();
+            WatchUi.requestUpdate();
+        } else if (responseCode == 402) {
+            _failed = false;
+            stopRetryTimer();
+            Cloud._forbidden = false;
+            Cloud.setPlanLimit(true);
+            WatchUi.requestUpdate();
+        } else if (responseCode == 403) {
+            stopRetryTimer();
+            Cloud.setPlanLimit(false);
+            Cloud._forbidden = true;
+            WatchUi.requestUpdate();
         } else {
             scheduleRetry();
         }
@@ -653,8 +887,13 @@ class CloudRestore {
     }
 
     public function onResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
+        if (Cloud._restore != self) {
+            return;
+        }
         if (responseCode == 401) {
+            finish(false);
             Cloud.clearToken();
+            return;
         }
         if (responseCode != 200 || !(data instanceof Dictionary) || !Cloud.isLinked()) {
             finish(false);
@@ -725,5 +964,150 @@ class CloudRestore {
         if (cb != null) {
             cb.invoke(true, ok, _added, _idx, _chunks);
         }
+    }
+}
+
+// The cursor is saved only after acknowledgement. If the reply is lost,
+// the server skips dates already imported when the batch is retried.
+(:cloud)
+class CloudBackfill {
+    const CHUNK_DAYS = 15;
+    const MAX_DAYS = 75;
+    const RETRY_MS = 60000;
+
+    private var _pending as Array;
+    private var _end as Number = 0;
+    private var _inFlight as Boolean = false;
+    private var _timer as Timer.Timer? = null;
+    private var _singleDay as Boolean = false;
+
+    public function initialize(pending as Array) {
+        _pending = pending;
+    }
+
+    private function isCurrent() as Boolean {
+        return Cloud._backfill == self && Cloud.getToken().equals(_pending[0])
+            && Cloud.baseUrl().equals(_pending[1]);
+    }
+
+    public function cancel() as Void {
+        var t = _timer;
+        if (t != null) {
+            t.stop();
+            _timer = null;
+        }
+    }
+
+    private function retry() as Void {
+        var t = new Timer.Timer();
+        _timer = t;
+        t.start(method(:onRetry), RETRY_MS, false);
+    }
+
+    public function onRetry() as Void {
+        _timer = null;
+        resume();
+    }
+
+    public function resume() as Void {
+        if (!isCurrent() || _inFlight || _timer != null) {
+            return;
+        }
+        if (!System.getDeviceSettings().phoneConnected) {
+            retry();
+            return;
+        }
+        var days = nextDays();
+        if (days.size() == 0) {
+            Storage.deleteValue(Cloud.BACKFILL_KEY);
+            Cloud._backfill = null;
+            WatchUi.requestUpdate();
+            Cloud.restore(null, false);
+            return;
+        }
+        var options = {
+            :method => Communications.HTTP_REQUEST_METHOD_POST,
+            :headers => {
+                "Authorization" => "Bearer " + Cloud.getToken(),
+                "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
+            },
+            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+        };
+        _inFlight = true;
+        try {
+            Communications.makeWebRequest(
+                Cloud.baseUrl() + "/v1/device/history/backfill",
+                { "days" => days }, options, method(:onResponse)
+            );
+        } catch (ex) {
+            _inFlight = false;
+            retry();
+        }
+    }
+
+    private function nextDays() as Array<Dictionary> {
+        var upper = _pending[2] as Number;
+        var lower = upper - MAX_DAYS * 86400;
+        var cutoff = Storage.getValue(Cloud.HISTORY_CUTOFF_KEY);
+        if (cutoff instanceof Number && cutoff > lower) {
+            lower = cutoff;
+        }
+        var cursor = _pending[3] as Number;
+        var records = HistoryStore.loadAll();
+        var days = [] as Array<Dictionary>;
+        var limit = _singleDay ? 1 : CHUNK_DAYS;
+        HistoryStore.sortByTimestamp(records);
+        for (var i = 0; i < records.size() && days.size() < limit; i++) {
+            var rec = records[i];
+            if (rec.ts <= lower || rec.ts > upper || rec.ts <= cursor
+                    || rec.src.equals(HrvModels.SRC_RESTORED)
+                    || rec.date.length() != 10
+                    || rec.rmssd <= 0.0f || rec.rmssd > 2000.0f) {
+                continue;
+            }
+            days.add(Cloud.buildSummaryPayload(rec));
+            _end = rec.ts;
+        }
+        return days;
+    }
+
+    private function advance() as Void {
+        _pending[3] = _end;
+        Storage.setValue(Cloud.BACKFILL_KEY, _pending);
+        _singleDay = false;
+        resume();
+    }
+
+    public function onResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
+        _inFlight = false;
+        if (!isCurrent()) {
+            return;
+        }
+        if (responseCode == 401) {
+            Cloud.clearToken();
+        } else if (responseCode == 402) {
+            Cloud._forbidden = false;
+            Cloud.setPlanLimit(true);
+        } else if (responseCode == 403) {
+            Cloud.setPlanLimit(false);
+            Cloud._forbidden = true;
+        } else if (responseCode == 200) {
+            Cloud.setPlanLimit(false);
+            Cloud._forbidden = false;
+            Cloud.saveSkip(data);
+            advance();
+        } else if (responseCode == 422) {
+            if (_singleDay) {
+                advance();
+            } else {
+                _singleDay = true;
+                resume();
+            }
+        } else {
+            // Connect IQ supplies no Retry-After header to this callback.
+            // Wait out the backend's one-minute window, also when offline.
+            retry();
+        }
+        WatchUi.requestUpdate();
     }
 }

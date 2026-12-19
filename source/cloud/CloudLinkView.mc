@@ -142,10 +142,8 @@ class CloudLinkView extends WatchUi.View {
         _polling = false;
         if (responseCode == 200 && data instanceof Dictionary) {
             var token = (data as Dictionary).get("access_token");
-            if (token instanceof String) {
-                Cloud.saveToken(token as String);
-                // A new or reset watch starts with the portal's history.
-                Cloud.restore(null, false);
+            if (token instanceof String && !Cloud.isLinked()
+                    && Cloud.completeLink(token as String)) {
                 stopTimer();
                 _stage = STAGE_DONE;
                 if (Attention has :vibrate) {
@@ -193,9 +191,8 @@ class CloudLinkView extends WatchUi.View {
             dc.drawText(cx, (h * 0.52f).toNumber(), Graphics.FONT_MEDIUM, _userCode,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
-                Application.loadResource(Rez.Strings.CloudLinkWaiting) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
+                Application.loadResource(Rez.Strings.CloudLinkWaiting) as String, null);
         } else if (_stage == STAGE_DONE) {
             dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_MEDIUM,

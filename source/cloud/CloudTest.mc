@@ -437,3 +437,107 @@ function cloudAWeekOfFullReadingsFitsTheOutbox(logger as Test.Logger) as Boolean
     Storage.deleteValue(Cloud.OUTBOX_KEY);
     return ok;
 }
+
+(:test, :cloudtest)
+function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue("cloud_token_v1", "token");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.setOutboxOverflow(false);
+    Cloud.setPlanLimit(false);
+
+    var st = [0] as Array<Number>;
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var idleOk = (st[0] == 2);
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 45.0f;
+    rec.lnRmssd = 3.8f;
+    rec.rhr = 52.0f;
+    var res = new HrvModels.HrvMeasurementResult();
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+
+    var sync = new CloudSync();
+    Cloud._sync = sync;
+    sync.onUploadResponse(402, null);
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var on402 = Cloud.isLinked() && Cloud.hasPlanLimit() && !Cloud.hasOutboxOverflow()
+        && st[0] == 4
+        && (Application.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(Cloud.menuLabel());
+
+    // Enqueueing beyond MAX_OUTBOX while plan-limited must not set OUTBOX_OVERFLOW_KEY.
+    for (var i = 0; i < Cloud.MAX_OUTBOX + 2; i++) {
+        Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+    }
+    var noOverflow = !Cloud.hasOutboxOverflow();
+
+    sync.onUploadResponse(403, null);
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var on403 = Cloud.isLinked() && !Cloud.hasPlanLimit() && st[0] == 6
+        && Cloud.readOutbox().size() > 0;
+
+    sync.onUploadResponse(402, null);
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    sync.onUploadResponse(200, {});
+    var clearedOn200 = !Cloud.hasPlanLimit() && !Cloud._forbidden;
+
+    Cloud.clearToken();
+    // A stale callback cannot invalidate a new link.
+    Storage.setValue(Cloud.TOKEN_KEY, "new-token");
+    sync.onUploadResponse(401, null);
+    var keptNewLink = Cloud.getToken().equals("new-token");
+    Storage.deleteValue(Cloud.TOKEN_KEY);
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    var clearedOnUnlink = !Cloud.isLinked() && !Cloud.hasPlanLimit();
+
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    return idleOk && on402 && noOverflow && clearedOn200 && on403 && clearedOnUnlink && keptNewLink;
+}
+
+(:test, :cloudtest)
+function cloudSummaryBackfillPayloadHasNoRrAndValidFields(logger as Test.Logger) as Boolean {
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 50.0f;
+    rec.lnRmssd = 0.0f; // computed from rmssd
+    rec.rhr = 54.0f;
+    rec.sdnn = 41.0f;
+    rec.pnn50 = 19.0f;
+    rec.artPct = 2.0f;
+    rec.score = 7.0f;
+    rec.dur = 60;
+    rec.src = "BLE";
+    rec.sleep = 4;
+    var p = Cloud.buildSummaryPayload(rec);
+    return !p.hasKey("rr") && !p.hasKey("phases")
+        && p["protocol"] == 0
+        && (p["local_date"] as String).equals("2026-03-05")
+        && ((p["summary"] as Dictionary)["ln_rmssd"] as Float) > 3.9f;
+}
+
+(:test, :cloudtest)
+function cloudBackfillKeepsCursorOn429AndRejectsLateReply(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue(Cloud.TOKEN_KEY, "old-token");
+    var pending = ["old-token", Cloud.baseUrl(), 1772688000, 1772601600];
+    Storage.setValue(Cloud.BACKFILL_KEY, pending);
+    var worker = new CloudBackfill(pending);
+    Cloud._backfill = worker;
+
+    worker.onResponse(429, null);
+    var saved = Storage.getValue(Cloud.BACKFILL_KEY) as Array;
+    var keptCursor = saved[3] == 1772601600 && Cloud._backfill == worker;
+    Cloud.clearToken();
+
+    Storage.setValue(Cloud.TOKEN_KEY, "new-token");
+    worker.onResponse(401, null);
+    var isolated = Cloud.getToken().equals("new-token")
+        && Storage.getValue(Cloud.BACKFILL_KEY) == null
+        && Cloud._backfill == null;
+    Storage.deleteValue(Cloud.TOKEN_KEY);
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    return keptCursor && isolated;
+}

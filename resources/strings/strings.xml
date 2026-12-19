@@ -264,7 +264,8 @@
         <string id="CloudNotLinked">Not linked - select</string>
         <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Link TrueHRV Cloud</string>
-        <string id="CloudLinkWaiting">Enter the code there</string>
+        <string id="CloudPlanLimit">Cloud: Plan limit</string>
+        <string id="CloudLinkWaiting">Uploads up to 75 days without RR</string>
         <string id="CloudLinkDone">Linked!</string>
         <string id="CloudLinkError">Could not link. Try again.</string>
         <string id="MenuOn">On</string>
