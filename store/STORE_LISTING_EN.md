@@ -138,6 +138,11 @@ screen adds a 14-day consistency line, for example 11/14 days.
   SD1/SD2 plots, Lomb-Scargle PSD spectral balance, and Filter Sensitivity
   Replay (`10–35%`). Works 100% offline on the watch too if you prefer not
   to connect.
+- **TRUE LABS suite — pair with TrueAlpha1**: complete your recovery-to-training
+  workflow with **TrueAlpha1**, our companion Garmin Connect IQ data field for
+  live in-workout DFA α1 aerobic thresholds (VT1/VT2) and warm-up readiness,
+  linked with TrueHRV in the unified TRUE LABS web suite
+  (`https://truealpha1.jonramos.dev`).
 - No analytics, no ads.
 - Glance shows your latest status on watches that support glances (not the
   fēnix 5 Plus). History and trend screens on the watch.

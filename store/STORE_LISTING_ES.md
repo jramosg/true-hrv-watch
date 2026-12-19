@@ -140,6 +140,11 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
   diagramas de Poincaré SD1/SD2, espectro Lomb-Scargle LF/HF y laboratorio de
   sensibilidad de filtro (`10–35%`). También funciona 100% offline en el reloj si
   prefieres no conectar ninguna cuenta.
+- **Suite TRUE LABS — combínalo con TrueAlpha1**: completa tu flujo de
+  recuperación y entrenamiento con **TrueAlpha1**, nuestro campo de datos
+  complementario de Garmin Connect IQ para DFA α1 en vivo (umbrales VT1/VT2)
+  y preparación en calentamiento, integrado con TrueHRV en la suite web
+  unificada TRUE LABS (`https://truealpha1.jonramos.dev`).
 - Sin analítica, sin anuncios.
 - Glance con tu último estado en los relojes que la admiten (no en la fēnix 5
   Plus). Historial y tendencias en el reloj.
