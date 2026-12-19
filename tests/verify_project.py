@@ -1064,23 +1064,33 @@ def check_delete_readings():
     ok("History delete invariants (single load, confirmed execute* callbacks, local-only wording) verified")
 
 
-def ref_ant_parse_stream(packets):
-    """Mirrors AntHrmReceiver.handleBroadcast (with signed-byte & 0xFF masking)"""
+def ref_ant_parse_stream(packets, timestamps=None, max_rx_gap_ms=5000):
+    """Mirrors AntHrmReceiver.processBroadcast (with signed-byte & 0xFF masking and wall-clock freshness)"""
     last_count = None
     last_time = None
+    last_rx_ms = 0
     events = []
-    for p in packets:
+    for idx, p in enumerate(packets):
+        now_ms = timestamps[idx] if timestamps is not None else None
         page = (p[0] & 0xFF) & 0x7F
         beat_time = (p[4] & 0xFF) | ((p[5] & 0xFF) << 8)
         beat_count = p[6] & 0xFF
         hr = p[7] & 0xFF
         if last_count is None:
             last_count, last_time = beat_count, beat_time
+            if now_ms is not None:
+                last_rx_ms = now_ms
             continue
         delta = (beat_count - last_count) & 0xFF
         if delta == 0:
             continue
-        elif delta == 1:
+        if now_ms is not None:
+            rx_elapsed = now_ms - last_rx_ms
+            if rx_elapsed < 0 or rx_elapsed >= max_rx_gap_ms:
+                events.append(("gap",))
+                last_count, last_time, last_rx_ms = beat_count, beat_time, now_ms
+                continue
+        if delta == 1:
             ticks = (beat_time - last_time) & 0xFFFF
             events.append(("beat", hr, (ticks * 1000.0) / 1024.0))
         elif delta == 2 and page == 4:
@@ -1092,6 +1102,8 @@ def ref_ant_parse_stream(packets):
         else:
             events.append(("gap",))
         last_count, last_time = beat_count, beat_time
+        if now_ms is not None:
+            last_rx_ms = now_ms
     return events
 
 
@@ -2311,6 +2323,44 @@ def run_algorithm_tests():
     assert len(ev_signed) == 1 and ev_signed[0][0] == "beat"
     assert abs(ev_signed[0][2] - (792 * 1000.0 / 1024.0)) < 0.01
     ok("ANT+ signed-byte (& 0xFF) payload decoding verified")
+
+    # 1c. ANT+ wall-clock freshness check: 64 s timer wrap, Page 4 stale, duplicate frame, 32-bit rollover
+    tw0 = 1000
+    tw1 = (tw0 + 1024) & 0xFFFF
+    tw_mid = (tw1 + 1024) & 0xFFFF
+    tw2 = (tw_mid + 1024) & 0xFFFF
+    tw3 = (tw2 + 1024) & 0xFFFF
+    tw_mid2 = (tw3 + 1024) & 0xFFFF
+    tw4 = (tw_mid2 + 1024) & 0xFFFF
+    tw5 = (tw4 + 1024) & 0xFFFF
+    wrap_pkts = [
+        [0, 0, 0, 0, tw0 & 0xFF, tw0 >> 8, 1, 60],           # seed @ 1000 ms
+        [0, 0, 0, 0, tw0 & 0xFF, tw0 >> 8, 1, 60],           # duplicate @ 4500 ms (must not advance last_rx_ms)
+        [0, 0, 0, 0, tw1 & 0xFF, tw1 >> 8, 2, 60],           # fresh @ 5999 ms (elapsed 4999 < 5000)
+        [4, 0, tw_mid & 0xFF, tw_mid >> 8, tw2 & 0xFF, tw2 >> 8, 4, 60],  # fresh Page 4 @ 8000 ms
+        [0, 0, 0, 0, tw3 & 0xFF, tw3 >> 8, 5, 60],           # 64 s wrap @ 73000 ms -> gap
+        [4, 0, tw_mid2 & 0xFF, tw_mid2 >> 8, tw4 & 0xFF, tw4 >> 8, 7, 60],  # stale Page 4 @ 78000 ms (elapsed == 5000) -> gap
+        [0, 0, 0, 0, tw5 & 0xFF, tw5 >> 8, 8, 60],           # fresh re-anchor @ 79000 ms -> beat
+    ]
+    wrap_ts = [1000, 4500, 5999, 8000, 73000, 78000, 79000]
+    ev_wrap = ref_ant_parse_stream(wrap_pkts, wrap_ts)
+    assert len(ev_wrap) == 6, f"Expected 6 events across wrap test, got {ev_wrap}"
+    assert ev_wrap[0][0] == "beat" and abs(ev_wrap[0][2] - 1000.0) < 0.01
+    assert ev_wrap[1][0] == "beat" and ev_wrap[2][0] == "beat"
+    assert ev_wrap[3][0] == "gap"
+    assert ev_wrap[4][0] == "gap"
+    assert ev_wrap[5][0] == "beat" and abs(ev_wrap[5][2] - 1000.0) < 0.01
+
+    roll_pkts = [
+        [0, 0, 0, 0, tw0 & 0xFF, tw0 >> 8, 1, 60],
+        [0, 0, 0, 0, tw1 & 0xFF, tw1 >> 8, 2, 60],
+        [0, 0, 0, 0, tw2 & 0xFF, tw2 >> 8, 3, 60],
+        [0, 0, 0, 0, tw3 & 0xFF, tw3 >> 8, 4, 60],
+    ]
+    roll_ts = [2147482000, 2147483000, 500, 1500]
+    ev_roll = ref_ant_parse_stream(roll_pkts, roll_ts)
+    assert [e[0] for e in ev_roll] == ["beat", "gap", "beat"], f"Unexpected rollover events: {ev_roll}"
+    ok("ANT+ wall-clock freshness check (64 s wrap, Page 4 stale, 32-bit rollover) verified")
 
     # 2. BLE 0x2A37 parsing (Polar H10 multi-RR + COROS no-RR)
     polar_pkt = bytes([0x10, 58, 0x00, 0x04, 0x20, 0x04])  # 1024 & 1056 ticks -> 1000.0ms, 1031.25ms
@@ -3887,9 +3937,421 @@ def check_cloud_outbox():
         ok("Cloud outbox 7-reading cap, storage-pressure retry, and overflow warning verified")
 
 
+def check_mid_session_reconnect():
+    """Verify locked receiver revival, BLE beat-gap, and MeasureView reconnecting banner."""
+    errors_before = len(ERRORS)
+
+    ant_src = open(os.path.join(ROOT, "source/sensors/AntHrmReceiver.mc"), "r", encoding="utf-8").read()
+    mgr_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    view_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_map = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}
+
+    # 1. Localized strings (EN + ES + compact short variants)
+    for key in ("MeasureReconnecting", "MeasureReconnectingShort"):
+        if not en_map.get(key):
+            fail(f"Missing or empty EN string id: {key}")
+        if not es_map.get(key):
+            fail(f"Missing or empty ES string id: {key}")
+
+    # 2. Static invariants on AntHrmReceiver.mc
+    closed_idx = ant_src.find("MSG_CODE_EVENT_CHANNEL_CLOSED")
+    if closed_idx == -1:
+        fail("AntHrmReceiver.mc missing MSG_CODE_EVENT_CHANNEL_CLOSED handler")
+    else:
+        closed_block = extract_brace_block(ant_src, closed_idx) or ""
+        for sym in (
+            "ch.open()",
+            "_connected = false;",
+            "_lastBeatTime = null;",
+            "_lastBeatCount = null;",
+            "_lastBeatRxMs = 0;",
+            "_running = false;",
+            "_listener.onAntBeatGap();",
+            "_listener.onAntSearchState();",
+        ):
+            if sym not in closed_block:
+                fail(f"AntHrmReceiver MSG_CODE_EVENT_CHANNEL_CLOSED block missing: {sym}")
+
+    # 3. Static invariants on SensorManager.mc
+    for sym in (
+        "const MAINTAIN_EVERY_S = 10;",
+        "private var _mode as Number",
+        "private var _ticks as Number",
+        "private var _bleNoRr as Boolean",
+        "function openReceivers() as Void",
+        "_ticks % MAINTAIN_EVERY_S == 0",
+    ):
+        if sym not in mgr_src:
+            fail(f"SensorManager.mc missing expected revival symbol: {sym}")
+
+    ble_disc_match = re.search(r"\bfunction\s+onBleDisconnected\s*\(", mgr_src)
+    ble_disc_body = extract_brace_block(mgr_src, ble_disc_match.start()) if ble_disc_match else ""
+    if "d.onSensorBeatGap();" not in (ble_disc_body or ""):
+        fail("SensorManager.onBleDisconnected() must call d.onSensorBeatGap() when locked to SRC_BLE")
+
+    # 4. Static invariants on MeasureView.mc
+    for sym in (
+        "const SIGNAL_STALE_S = 5;",
+        "private var _signalLost as Boolean",
+        "private var _noBeatSec as Number",
+        "private var _dropAlerted as Boolean",
+        "private var _hadBeat as Boolean",
+        "function isActivePhase() as Boolean",
+        "function markSignalLost() as Void",
+        "function drawReconnectingBanner(",
+        "Rez.Strings.MeasureReconnecting",
+        "Rez.Strings.MeasureReconnectingShort",
+    ):
+        if sym not in view_src:
+            fail(f"MeasureView.mc missing expected reconnecting symbol: {sym}")
+
+    # 5. Behavioral mirror: AntHrmReceiver channel close -> SensorManager 10s revival
+    class MockAntChannel:
+        def __init__(self, reopen_behavior="false"):
+            self.reopen_behavior = reopen_behavior
+            self.closed = False
+            self.released = False
+
+        def open(self):
+            if self.reopen_behavior == "throw":
+                raise RuntimeError("ANT radio busy")
+            return self.reopen_behavior == "true"
+
+        def close(self):
+            self.closed = True
+
+        def release(self):
+            self.released = True
+
+    class SimAntReceiver:
+        def __init__(self, listener, reopen_behavior="false"):
+            self._listener = listener
+            self._channel = MockAntChannel(reopen_behavior)
+            self._running = True
+            self._connected = True
+            self._last_beat_time = 1234
+            self._last_beat_count = 42
+
+        def is_running(self):
+            return self._running
+
+        def stop(self):
+            self._running = False
+            self._connected = False
+            if self._channel is not None:
+                self._channel.close()
+                self._channel.release()
+                self._channel = None
+
+        def on_channel_closed(self):
+            if not self._running or self._channel is None:
+                return
+            reopened = False
+            try:
+                reopened = self._channel.open()
+            except Exception:
+                reopened = False
+            if not reopened:
+                self._connected = False
+                self._last_beat_time = None
+                self._last_beat_count = None
+                self._running = False
+                self._listener.on_ant_beat_gap()
+                self._listener.on_ant_search_state()
+
+    class SimBleReceiver:
+        def __init__(self, listener):
+            self._listener = listener
+            self._running = True
+
+        def is_running(self):
+            return self._running
+
+        def tick(self):
+            pass
+
+        def stop(self):
+            self._running = False
+
+    class SimDelegate:
+        def __init__(self):
+            self.gaps = 0
+            self.statuses = []
+
+        def on_sensor_beat_gap(self):
+            self.gaps += 1
+
+        def on_sensor_status_changed(self, status, source):
+            self.statuses.append((status, source))
+
+    class SimSensorManager:
+        STATUS_SEARCHING = 1
+        STATUS_CONNECTED = 2
+        MAINTAIN_EVERY_S = 10
+
+        def __init__(self, delegate, ant_reopen="false"):
+            self._delegate = delegate
+            self._ant_reopen = ant_reopen
+            self._ant = None
+            self._ble = None
+            self._locked = ""
+            self._mode = 0  # AUTO
+            self._running = False
+            self._ticks = 0
+            self._ble_no_rr = False
+            self._status = 0
+            self.ant_starts = 0
+            self.ble_starts = 0
+
+        def start(self, mode):
+            self._mode = mode
+            self._running = True
+            self._locked = ""
+            self._ticks = 0
+            self._ble_no_rr = False
+            self._status = self.STATUS_SEARCHING
+            self.open_receivers()
+
+        def open_receivers(self):
+            if not self._running:
+                return
+            use_ant = self._mode in (0, 1)
+            use_ble = self._mode in (0, 2)
+            if use_ant and (self._locked == "" or self._locked == "ANT+"):
+                if self._ant is None or not self._ant.is_running():
+                    if self._ant is not None:
+                        self._ant.stop()
+                        self._ant = None
+                    self._ant = SimAntReceiver(self, self._ant_reopen)
+                    self.ant_starts += 1
+            if use_ble and not self._ble_no_rr and (self._locked == "" or self._locked == "BLE"):
+                if self._ble is None or not self._ble.is_running():
+                    if self._ble is not None:
+                        self._ble.stop()
+                        self._ble = None
+                    self._ble = SimBleReceiver(self)
+                    self.ble_starts += 1
+
+        def lock_source(self, src):
+            self._locked = src
+            self._status = self.STATUS_CONNECTED
+            if src == "ANT+" and self._ble is not None:
+                self._ble.stop()
+                self._ble = None
+            elif src == "BLE" and self._ant is not None:
+                self._ant.stop()
+                self._ant = None
+
+        def tick(self):
+            if not self._running:
+                return
+            self._ticks += 1
+            if self._ble is not None:
+                self._ble.tick()
+            if self._ticks % self.MAINTAIN_EVERY_S == 0:
+                self.open_receivers()
+
+        def on_ant_beat_gap(self):
+            if self._running and self._locked == "ANT+":
+                self._delegate.on_sensor_beat_gap()
+
+        def on_ant_search_state(self):
+            if self._running and self._locked in ("", "ANT+"):
+                self._status = self.STATUS_SEARCHING
+                self._delegate.on_sensor_status_changed(self._status, self._locked)
+
+        def on_ble_disconnected(self):
+            if not self._running:
+                return
+            if self._locked in ("", "BLE"):
+                self._status = self.STATUS_SEARCHING
+                if self._locked == "BLE":
+                    self._delegate.on_sensor_beat_gap()
+                self._delegate.on_sensor_status_changed(self._status, self._locked)
+
+    # 5a. Failing ch.open() and throwing ch.open() both notify and revive on tick 10
+    for mode_beh in ("false", "throw"):
+        dl = SimDelegate()
+        sm = SimSensorManager(dl, ant_reopen=mode_beh)
+        sm.start(0)  # AUTO
+        sm.lock_source("ANT+")
+        assert sm.ant_starts == 1 and sm.ble_starts == 1 and sm._ble is None
+        ant_ref = sm._ant
+        ant_ref.on_channel_closed()
+        assert not ant_ref.is_running()
+        assert not ant_ref._connected and ant_ref._last_beat_time is None and ant_ref._last_beat_count is None
+        assert dl.gaps == 1 and dl.statuses[-1] == (SimSensorManager.STATUS_SEARCHING, "ANT+")
+        for _ in range(9):
+            sm.tick()
+        assert sm.ant_starts == 1, "ANT+ should not restart before 10s maintenance cadence"
+        sm.tick()  # 10th tick
+        assert sm.ant_starts == 2 and sm._ant.is_running(), "Dead locked ANT+ receiver must revive at 10s"
+        assert sm.ble_starts == 1 and sm._ble is None, "Locked ANT+ maintenance must not restart BLE"
+
+    # 5b. Successful ch.open() keeps receiver running without notifying gap/search
+    dl_ok = SimDelegate()
+    sm_ok = SimSensorManager(dl_ok, ant_reopen="true")
+    sm_ok.start(1)
+    sm_ok.lock_source("ANT+")
+    sm_ok._ant.on_channel_closed()
+    assert sm_ok._ant.is_running() and dl_ok.gaps == 0 and dl_ok.statuses == []
+
+    # 5c. Locked BLE disconnect emits beat gap and breaks HrvCalculator RMSSD pair chain
+    dl_ble = SimDelegate()
+    sm_ble = SimSensorManager(dl_ble)
+    sm_ble.start(0)
+    sm_ble.lock_source("BLE")
+    sm_ble.on_ble_disconnected()
+    assert dl_ble.gaps == 1 and dl_ble.statuses[-1] == (SimSensorManager.STATUS_SEARCHING, "BLE")
+    # Also verify BLE revival on tick 10 when dead while locked
+    sm_ble._ble._running = False
+    for _ in range(10):
+        sm_ble.tick()
+    assert sm_ble.ble_starts == 2 and sm_ble._ble.is_running()
+    assert sm_ble.ant_starts == 1 and sm_ble._ant is None
+
+    # 6. Behavioral mirror: MeasureView dropout detection across all 4 active states
+    STATE_SEARCHING, STATE_WARMUP, STATE_RECORDING, STATE_STAND_UP, STATE_STANDING = 0, 1, 2, 3, 4
+
+    class SimMeasureView:
+        SIGNAL_STALE_S = 5
+
+        def __init__(self, state):
+            self.state = state
+            self.live_hr = 62
+            self.live_rr = 968.0
+            self.beat_flash = True
+            self.had_beat = True
+            self.signal_lost = False
+            self.no_beat_sec = 0
+            self.drop_alerted = False
+            self.phase_elapsed = 10
+            self.vibes = 0
+
+        def is_active_phase(self):
+            return self.state in (STATE_WARMUP, STATE_RECORDING, STATE_STAND_UP, STATE_STANDING)
+
+        def mark_signal_lost(self):
+            self.signal_lost = True
+            self.live_hr = 0
+            self.live_rr = 0.0
+            self.beat_flash = False
+            if not self.drop_alerted:
+                self.drop_alerted = True
+                self.vibes += 1
+
+        def on_tick(self):
+            if self.is_active_phase():
+                self.no_beat_sec += 1
+                if self.no_beat_sec >= self.SIGNAL_STALE_S and not self.signal_lost:
+                    self.mark_signal_lost()
+                self.phase_elapsed += 1
+
+        def on_status_searching(self):
+            if self.state in (STATE_WARMUP, STATE_RECORDING) and not self.had_beat:
+                self.state = STATE_SEARCHING
+                self.phase_elapsed = 0
+                self.live_hr = 0
+                self.live_rr = 0.0
+                self.beat_flash = False
+                self.signal_lost = False
+                self.no_beat_sec = 0
+                self.drop_alerted = False
+            elif self.is_active_phase():
+                self.mark_signal_lost()
+
+        def on_beat(self, hr, rr):
+            self.live_hr = hr
+            self.live_rr = rr
+            self.beat_flash = not self.beat_flash
+            self.had_beat = True
+            self.no_beat_sec = 0
+            self.signal_lost = False
+            self.drop_alerted = False
+
+        def live_line(self):
+            hr_s = f"{self.live_hr} bpm" if (not self.signal_lost and self.live_hr > 0) else "-- bpm"
+            rr_s = f"{self.live_rr:.0f} ms" if (not self.signal_lost and self.live_rr > 0.0) else "-- ms"
+            return f"{hr_s}  •  {rr_s}"
+
+    for st in (STATE_WARMUP, STATE_RECORDING, STATE_STAND_UP, STATE_STANDING):
+        mv = SimMeasureView(st)
+        for _ in range(4):
+            mv.on_tick()
+        assert not mv.signal_lost and mv.vibes == 0
+        mv.on_tick()  # 5th second without beat
+        assert mv.signal_lost and mv.vibes == 1 and mv.phase_elapsed == 15
+        assert mv.live_line() == "-- bpm  •  -- ms"
+        # Repeated STATUS_SEARCHING must not discard session or double-vibrate
+        mv.on_status_searching()
+        assert mv.state == st and mv.signal_lost and mv.vibes == 1
+        # Next valid beat recovers immediately
+        mv.on_beat(64, 938.0)
+        assert not mv.signal_lost and mv.no_beat_sec == 0 and not mv.drop_alerted
+        assert mv.live_line() == "64 bpm  •  938 ms"
+
+    # Pre-first-beat STATUS_SEARCHING in warmup still returns to STATE_SEARCHING
+    mv_pre = SimMeasureView(STATE_WARMUP)
+    mv_pre.had_beat = False
+    mv_pre.live_hr = 0
+    mv_pre.live_rr = 0.0
+    mv_pre.on_status_searching()
+    assert mv_pre.state == STATE_SEARCHING and mv_pre.phase_elapsed == 0 and mv_pre.vibes == 0
+
+    # 7. Layout non-overlap sanity check (compact 176px and round 240/260/360/454px)
+    h_compact = 176
+    slot = lambda i: int(h_compact * 0.097) + int(i * h_compact * 0.1335)
+    assert slot(0) < slot(1) < (slot(3) - 6) < (slot(4) - 3) < (slot(5) - 2) < slot(6)
+    for h_round in (240, 260, 360, 454):
+        banner_y = int(h_round * 0.14)
+        title_y = int(h_round * 0.24)
+        hero_y = int(h_round * 0.39)
+        hr_y = int(h_round * 0.56)
+        rmssd_y = int(h_round * 0.69)
+        assert banner_y < title_y < hero_y < hr_y < rmssd_y
+
+    if len(ERRORS) == errors_before:
+        ok("Mid-session locked receiver revival, BLE beat-gap, and reconnecting banner checks verified")
+
+
+def check_sensor_gap_invariants():
+    errors_before = len(ERRORS)
+    sm_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    ant_src = open(os.path.join(ROOT, "source/sensors/AntHrmReceiver.mc"), "r", encoding="utf-8").read()
+
+    on_ble_disc_idx = sm_src.find("function onBleDisconnected()")
+    if on_ble_disc_idx == -1:
+        fail("SensorManager.mc missing onBleDisconnected()")
+    else:
+        block = extract_brace_block(sm_src, on_ble_disc_idx) or ""
+        if "_lockedSource.equals(HrvModels.SRC_BLE)" not in block or "onSensorBeatGap()" not in block:
+            fail("SensorManager.onBleDisconnected() must emit onSensorBeatGap() when locked to SRC_BLE")
+
+    for sym in (
+        "import Toybox.System;",
+        "private const MAX_RX_GAP_MS = 5000;",
+        "private var _lastBeatRxMs as Number = 0;",
+        "processBroadcast(payload, System.getTimer());",
+        "public function processBroadcast(payload as Array<Number>, nowMs as Number) as Void",
+        "rxElapsed < 0 || rxElapsed >= MAX_RX_GAP_MS",
+    ):
+        if sym not in ant_src:
+            fail(f"AntHrmReceiver.mc missing expected freshness symbol: {sym}")
+
+    if ant_src.count("_lastBeatRxMs = 0;") < 2:
+        fail("AntHrmReceiver.mc must reset _lastBeatRxMs = 0 in start() and RF search/timeout events")
+
+    if len(ERRORS) == errors_before:
+        ok("BLE disconnect gap forwarding and ANT+ wall-clock freshness invariants verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
+    check_sensor_gap_invariants()
     check_poor_signal_gate()
     check_interpretation_features()
     check_fit_save_at_measurement_end()
@@ -3897,6 +4359,7 @@ if __name__ == "__main__":
     check_intervals_notes_merge()
     check_warmup_options()
     check_cloud_outbox()
+    check_mid_session_reconnect()
     check_insights_and_consistency()
     check_low_memory_history_cap()
     check_low_memory_ui_behaviour()

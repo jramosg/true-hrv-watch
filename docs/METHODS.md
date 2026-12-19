@@ -88,9 +88,9 @@ $$
 RR_2 = ((T_k - T_{\mathrm{mid}}) \;\mathrm{AND}\; \mathrm{0xFFFF}) \cdot \frac{1000.0}{1024.0}
 $$
 
-4. **Pérdida irrecuperable ($\Delta c \ge 3$, o $\Delta c = 2 \land \mathrm{page} \neq 4$):** se invoca `onAntBeatGap()` para señalizar una discontinuidad (*gap*) y romper la cadena de pares adyacentes de rMSSD `[AntHrmReceiver.mc:173-176]`.
+4. **Pérdida irrecuperable o paquete obsoleto ($\mathrm{rxElapsed} < 0$, $\mathrm{rxElapsed} \ge \mathrm{MAX\_RX\_GAP\_MS} = 5000\,\mathrm{ms}$, $\Delta c \ge 3$, o $\Delta c = 2 \land \mathrm{page} \neq 4$):** `processBroadcast()` comprueba primero la frescura por reloj de pared mediante `System.getTimer()` ($\mathrm{rxElapsed} = \mathrm{nowMs} - \_lastBeatRxMs$) para impedir que un desbordamiento de 64 s del temporizador de 16 bits o un desbordamiento de 32 bits del temporizador del sistema emita un intervalo RR falso; en cualquiera de estos casos se invoca `onAntBeatGap()` para señalizar una discontinuidad (*gap*) y romper la cadena de pares adyacentes de rMSSD `[AntHrmReceiver.mc:11,129-199]`.
 
-En todos los casos con $\Delta c \ge 1$, al finalizar se actualiza $(\_lastBeatCount, \_lastBeatTime) \leftarrow (c_k, T_k)$ `[AntHrmReceiver.mc:178-179]`.
+En todos los casos con $\Delta c \ge 1$, al finalizar se actualiza $(\_lastBeatCount, \_lastBeatTime, \_lastBeatRxMs) \leftarrow (c_k, T_k, \mathrm{nowMs})$ `[AntHrmReceiver.mc:196-198]`.
 
 Respecto a eventos de radiofrecuencia (`Ant.MSG_ID_CHANNEL_RESPONSE_EVENT` con sub-ID `Ant.MSG_ID_RF_EVENT`) `[AntHrmReceiver.mc:95-119]`:
 
@@ -128,7 +128,7 @@ $$
 
 Cada intervalo extraído invoca secuencialmente `_listener.onBleBeat(hrBpm, rrMs)` `[BleHrmReceiver.mc:274]`.
 
-> **Nota sobre discontinuidades en BLE:** a diferencia de ANT+, el perfil BLE HRS no incluye contador secuencial de latidos; además, en `onConnectedStateChanged` con `CONNECTION_STATE_DISCONNECTED`, `BleHrmReceiver` invoca `_listener.onBleDisconnected()` y reanuda el escaneo `[BleHrmReceiver.mc:168-175]`, pero `SensorManager.onBleDisconnected()` **no** invoca `onSensorBeatGap()` `[SensorManager.mc:189-197]`. Esta limitación se recoge en la Sección 8.
+> **Nota sobre discontinuidades en BLE:** a diferencia de ANT+, el perfil BLE HRS no incluye contador secuencial de latidos; sin embargo, ante caídas del enlace (`CONNECTION_STATE_DISCONNECTED`) o silencios prolongados (`QUIET_S = 30` s), `BleHrmReceiver` invoca `_listener.onBleDisconnected()` `[BleHrmReceiver.mc:267-272,526-531]` y `SensorManager.onBleDisconnected()` emite `onSensorBeatGap()` cuando BLE es la fuente bloqueada `[SensorManager.mc:241-253]`, rompiendo la cadena de pares de rMSSD y pNN50 al reconectar. Los paquetes individuales sin campo RR y los bits de contacto del sensor (`flags & 0x06`) siguen sin marcar discontinuidad (ver Sección 8).
 
 ### 1.3 Ausencia deliberada de respaldo óptico de muñeca (OHR)
 
@@ -1055,7 +1055,7 @@ Para mantener el rigor metodológico, se enumeran explícitamente las limitacion
 1. **Ausencia de validación clínica y frente a ECG de referencia:** ni el filtro integrado de 11 latidos (`HrvCalculator.mc`), ni las reglas de preparación de `BaselineEngine`, ni la escala relativa $5.0 + 2.5\,z$, ni los umbrales ortostáticos (`25`/`28 bpm`) cuentan con validación clínica o deportiva frente a ECG anotado (p. ej. MIT-BIH) o eventos de carga/enfermedad.
 2. **Posible divergencia entre FIT provisional y evaluación final post-cuestionario:** al ejecutarse `FitRecorder.finishAndSave()` en `MeasureView.finishMeasurement` antes del cuestionario (adoptado porque `Session.stop()` no detuvo el temporizador en un fēnix 7 Pro con firmware 26.09), los campos FIT `readiness` y `hrv_score` reflejan la evaluación provisional sin etiquetas ni respuestas subjetivas `[MeasureView.mc:265-268]`. Si el usuario añade después `TAG_SICK`, `TAG_INJURY` o fatiga alta con sueño pobre, `HistoryStore`, `SummaryView`, `HomeView`, `GlanceView` e Intervals.icu almacenan el consejo final reevaluado (y, en el día 4 con `priorValid.size() == 3` y `TAG_SICK`/`TAG_INJURY`, también cambia `score` de relativo a absoluto), mientras que el archivo FIT conserva el valor provisional `[QuestionnaireDelegate.mc:118-125]`.
 3. **Pérdida de pares sin interpolación:** el rechazo con ruptura de pares descarta 2 pares por cada artefacto aislado. Hasta el límite del 10% de artefactos, esto puede reducir sensiblemente el número efectivo de pares $M$ y aumentar la varianza del estimador rMSSD (especialmente en sesiones de 60 s), sin corregir posibles sesgos si los rechazos se concentran en una fase respiratoria.
-4. **Manejo asimétrico de desconexiones BLE:** a diferencia de ANT+, una desconexión BLE (`onBleDisconnected`) o paquetes BLE sin campo RR no invocan `addGap()` `[SensorManager.mc:189-197]`, `[BleHrmReceiver.mc:168-175,258-265]`. Si BLE se reconecta durante la misma grabación, podría formarse un par `rMSSD` uniendo el último latido previo al corte con el primero posterior. Además, no se evalúan los bits de contacto del sensor (`flags & 0x06`).
+4. **Cobertura parcial de discontinuidades en BLE:** `SensorManager.onBleDisconnected()` ahora emite `onSensorBeatGap()` cuando BLE es la fuente bloqueada `[SensorManager.mc:241-253]` (propagando `addGap()` y `Cloud.OP_GAP` ante caídas del enlace y silencios de 30 s `[BleHrmReceiver.mc:267-272,526-531]`). No obstante, los paquetes BLE individuales sin campo RR (normales a 1 Hz con FC < 60 bpm) no invocan `addGap()` `[BleHrmReceiver.mc:734-741]`, y tampoco se evalúan los bits de contacto del sensor (`flags & 0x06`).
 5. **Calidad `classifyQuality` independiente de `_pairCount`:** `classifyQuality` comprueba `validBeats < 20 || artPct > 10.0f`, pero no exige un mínimo de pares `_pairCount` `[HrvCalculator.mc:253-261]`. Ante huecos de radio frecuentes (`addGap`) sin artefactos rechazados, sería teóricamente posible obtener `validBeats >= 20` y `artPct <= 10%` con `_pairCount == 0` (`rmssd == 0.0`), eludiendo la puerta `PoorSignalView`.
 6. **Dependencia del protocolo en SDNN y respiración guiada:** SDNN en 60 s no es comparable con referencias de 5 min; y mezclar sesiones con respiración guiada a 6 resp/min y respiración espontánea distorsiona la línea base porque `DailyRecord` no registra si la sesión fue guiada `[HrvModels.mc:163-189]`.
 7. **Casos borde en ventanas de `BaselineEngine`:**
@@ -1082,11 +1082,11 @@ Para mantener el rigor metodológico, se enumeran explícitamente las limitacion
 | `minApiLevel="3.2.0"`, 94 modelos objetivo y permisos (sin `Sensor`/`SensorHistory`) | `manifest.xml:8,10-123` |
 | Prohibición estática de `Toybox.Sensor` y `registerSensorDataListener` | `tests/verify_project.py:285-286` |
 | Configuración ANT+ HRM (`deviceType=120`, `freq=57`, `period=8070`, RX pasivo, timeout `10`) | `source/sensors/AntHrmReceiver.mc:5-7,26-42` |
-| Decodificación ANT+ (máscara `0x7F`/`0xFF`, rollover 16 bits, `1000/1024`, Página 4 para `beatDelta==2`, `onAntBeatGap`) | `source/sensors/AntHrmReceiver.mc:122-180` |
-| Eventos RF ANT+ (`RX_FAIL_GO_TO_SEARCH`, `RX_SEARCH_TIMEOUT`, reapertura en `CHANNEL_CLOSED`) | `source/sensors/AntHrmReceiver.mc:95-119` |
+| Decodificación ANT+ (máscara `0x7F`/`0xFF`, rollover 16 bits, `1000/1024`, Página 4 para `beatDelta==2`, frescura `MAX_RX_GAP_MS`, `onAntBeatGap`) | `source/sensors/AntHrmReceiver.mc:11,129-199` |
+| Eventos RF ANT+ (`RX_FAIL_GO_TO_SEARCH`, `RX_SEARCH_TIMEOUT`, reapertura en `CHANNEL_CLOSED`) | `source/sensors/AntHrmReceiver.mc:101-126` |
 | BLE GATT HRS `0x180D` / `0x2A37` + CCCD `0x2902`, cerrojo `_gattBusy`, preferencia por nombre/RSSI | `source/sensors/BleHrmReceiver.mc:23-24,40-58,118-155,207-228` |
 | Decodificación BLE flags (`0x01`, `0x08`, `0x10`), umbral de 15 paquetes sin RR y bucle multi-RR (`1000/1024`) | `source/sensors/BleHrmReceiver.mc:230-276` |
-| Desconexión BLE sin emisión de `onSensorBeatGap()` | `source/sensors/BleHrmReceiver.mc:168-175`, `source/sensors/SensorManager.mc:189-197` |
+| Desconexión BLE con emisión de `onSensorBeatGap()` cuando BLE está bloqueado | `source/sensors/BleHrmReceiver.mc:267-272,526-531`, `source/sensors/SensorManager.mc:241-253` |
 | Arbitraje `AUTO`/`ANT`/`BLE`, bloqueo en primer latido RR (`lockSource`), respaldo BLE-sin-RR y vigilancia cada 12 s | `source/sensors/SensorManager.mc:22-81,153-164,199-260`, `source/ui/MeasureView.mc:122-132,199-203` |
 | Filtro heredado (rama `main`): cotas `[300, 2000] ms`, mediana de 5 latidos (`>=3`), salto adyacente `>25%`, *re-seed* a 4 rechazos, `.slice(1, null)` y `addGap()` | `main:source/hrv/HrvCalculator.mc:5-9,39-120,243-262` |
 | Filtro integrado: constantes (`WINDOW_SIZE=11`, `MIN/MAX_RR_MS`, `MAX_RSA_DEV=0.55`, `MAX_SLOPE_JUMP=0.32`, `TREND_DAMP=0.65`, `HIGH_RSA_MAD_FRAC=0.08`, `MAD_WIDEN_MIN_FRAC=0.05`) y `_sortScratch[11]` | `source/hrv/HrvCalculator.mc:5-18` |

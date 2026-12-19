@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.5.1 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.5.2 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -168,7 +168,7 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.5.1
+## Novedades de la v1.5.2
 
 Cambiado: con la métrica de disposición Normalizada, la barra de inicio, la tendencia de 14 días y la página Detalles muestran ahora rMSSD/RR, el valor con el que se decide el consejo, así que coinciden con ENTRENA, SUAVE y DESCANSA. Antes mostraban ln(rMSSD) fuera cual fuera el ajuste.
 

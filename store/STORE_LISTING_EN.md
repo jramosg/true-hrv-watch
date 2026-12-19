@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.5.1 · Type: Watch App · Languages: English, Spanish
+Version: 1.5.2 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -165,7 +165,7 @@ describe compatibility.
 
 ---
 
-## What's New in v1.5.1
+## What's New in v1.5.2
 
 Changed: with the Normalised readiness metric, the Home bar, the 14-day trend and the Details page now show rMSSD/RR, the value the advice is decided on, so they agree with PROCEED, REDUCE and REST. They used to show ln(rMSSD) whatever the setting.
 
