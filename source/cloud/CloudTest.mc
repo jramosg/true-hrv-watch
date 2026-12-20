@@ -541,3 +541,271 @@ function cloudBackfillKeepsCursorOn429AndRejectsLateReply(logger as Test.Logger)
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
     return keptCursor && isolated;
 }
+
+(:test, :cloudtest)
+function historySortByTimestampHandlesSortedAndUnsortedInputs(logger as Test.Logger) as Boolean {
+    var empty = [] as Array<HrvModels.DailyRecord>;
+    HistoryStore.sortByTimestamp(empty);
+
+    var one = new HrvModels.DailyRecord();
+    one.ts = 100;
+    var single = [one] as Array<HrvModels.DailyRecord>;
+    HistoryStore.sortByTimestamp(single);
+
+    var sorted = [] as Array<HrvModels.DailyRecord>;
+    for (var i = 0; i < 10; i++) {
+        var r = new HrvModels.DailyRecord();
+        r.ts = 1772000000 + i * 86400;
+        r.date = "2026-03-0" + (i + 1);
+        sorted.add(r);
+    }
+    HistoryStore.sortByTimestamp(sorted);
+    var sortedOk = true;
+    for (var i = 0; i < 10; i++) {
+        if (sorted[i].ts != 1772000000 + i * 86400) {
+            sortedOk = false;
+        }
+    }
+
+    var unsorted = [] as Array<HrvModels.DailyRecord>;
+    var order = [5, 2, 4, 2, 1, 3] as Array<Number>;
+    for (var i = 0; i < order.size(); i++) {
+        var r = new HrvModels.DailyRecord();
+        r.ts = order[i];
+        r.date = "d" + i;
+        unsorted.add(r);
+    }
+    HistoryStore.sortByTimestamp(unsorted);
+    var unsortedOk = unsorted[0].ts == 1
+        && unsorted[1].ts == 2 && unsorted[1].date.equals("d1")
+        && unsorted[2].ts == 2 && unsorted[2].date.equals("d3")
+        && unsorted[3].ts == 3
+        && unsorted[4].ts == 4
+        && unsorted[5].ts == 5;
+
+    return empty.size() == 0 && single.size() == 1 && sortedOk && unsortedOk;
+}
+
+(:test, :cloudtest)
+function cloudSummaryPayloadWithConfigMatchesBuildSummaryPayload(logger as Test.Logger) as Boolean {
+    var cfg = Cloud.readSummaryConfig();
+
+    var morning = new HrvModels.DailyRecord();
+    morning.date = "2026-03-05";
+    morning.ts = 1772688000;
+    morning.rmssd = 50.0f;
+    morning.lnRmssd = 0.0f;
+    morning.rhr = 54.0f;
+    morning.sdnn = 41.0f;
+    morning.pnn50 = 19.0f;
+    morning.artPct = 2.0f;
+    morning.score = 7.0f;
+    morning.dur = 60;
+    morning.src = "BLE";
+    morning.sleep = 4;
+    morning.tags = 5;
+    morning.advice = 1;
+
+    var p1 = Cloud.buildSummaryPayload(morning);
+    var p2 = Cloud.buildSummaryPayloadWithConfig(morning, cfg);
+    var c1 = p1["config"] as Dictionary;
+    var c2 = p2["config"] as Dictionary;
+    var s1 = p1["summary"] as Dictionary;
+    var s2 = p2["summary"] as Dictionary;
+    var morningOk = p1["started_at"] == p2["started_at"]
+        && (p1["local_date"] as String).equals(p2["local_date"] as String)
+        && p1["tz_offset_min"] == p2["tz_offset_min"]
+        && p1["protocol"] == p2["protocol"]
+        && (p1["app_version"] as String).equals(p2["app_version"] as String)
+        && p1["tags"] == p2["tags"]
+        && p1["advice"] == p2["advice"]
+        && c1["duration_sec"] == c2["duration_sec"]
+        && c1["ortho_phase_sec"] == c2["ortho_phase_sec"]
+        && c1["warmup_sec"] == c2["warmup_sec"]
+        && c1["artifact_threshold_pct"] == c2["artifact_threshold_pct"]
+        && c1["guided_breathing"] == c2["guided_breathing"]
+        && c1["readiness_metric"] == c2["readiness_metric"]
+        && (c1["sensor"] as String).equals(c2["sensor"] as String)
+        && s1["rmssd"] == s2["rmssd"]
+        && s1["ln_rmssd"] == s2["ln_rmssd"]
+        && s1["quality"] == s2["quality"];
+
+    var ortho = new HrvModels.DailyRecord();
+    ortho.date = "2026-03-06";
+    ortho.ts = 1772774400;
+    ortho.rmssd = 62.0f;
+    ortho.lnRmssd = 4.127f;
+    ortho.rhr = 50.0f;
+    ortho.dur = 0; // out of range -> falls back to default_duration_sec
+    ortho.ortho = true;
+    ortho.sRmssd = 28.0f;
+    ortho.sHr = 74.0f;
+    ortho.pHr = 89;
+    ortho.dHr = 24.0f;
+    ortho.src = "ANT+";
+
+    var o1 = Cloud.buildSummaryPayload(ortho);
+    var o2 = Cloud.buildSummaryPayloadWithConfig(ortho, cfg);
+    var oc1 = o1["config"] as Dictionary;
+    var oc2 = o2["config"] as Dictionary;
+    var os1 = o1["summary"] as Dictionary;
+    var os2 = o2["summary"] as Dictionary;
+    var orthoOk = o1["protocol"] == 1 && o2["protocol"] == 1
+        && oc1["duration_sec"] == oc2["duration_sec"]
+        && (oc1["duration_sec"] as Number) >= 20
+        && os1["stand_rmssd"] == os2["stand_rmssd"]
+        && os1["peak_hr"] == os2["peak_hr"];
+
+    return morningOk && orthoOk;
+}
+
+(:test, :cloudtest)
+function cloudBackfillCachesEligibleRecordsAcrossBatchesAndSingleDayRetry(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue(Cloud.TOKEN_KEY, "cache-token");
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+
+    var baseTs = 1770000000;
+    var all = [] as Array<HrvModels.DailyRecord>;
+    for (var i = 0; i < 18; i++) {
+        var r = new HrvModels.DailyRecord();
+        var day = i + 1;
+        r.date = "2026-02-" + (day < 10 ? "0" + day : "" + day);
+        r.ts = baseTs + i * 86400;
+        r.rmssd = 50.0f + i;
+        r.lnRmssd = 3.9f;
+        r.rhr = 52.0f;
+        r.dur = 60;
+        r.src = "BLE";
+        all.add(r);
+    }
+    var restored = new HrvModels.DailyRecord();
+    restored.date = "2026-02-20";
+    restored.ts = baseTs + 19 * 86400;
+    restored.rmssd = 55.0f;
+    restored.src = HrvModels.SRC_RESTORED;
+    all.add(restored);
+
+    var badDate = new HrvModels.DailyRecord();
+    badDate.date = "bad";
+    badDate.ts = baseTs + 20 * 86400;
+    badDate.rmssd = 55.0f;
+    badDate.src = "BLE";
+    all.add(badDate);
+
+    var badRmssd = new HrvModels.DailyRecord();
+    badRmssd.date = "2026-02-22";
+    badRmssd.ts = baseTs + 21 * 86400;
+    badRmssd.rmssd = 0.0f;
+    badRmssd.src = "BLE";
+    all.add(badRmssd);
+
+    HistoryStore.saveHistoryOnly(all);
+
+    var upper = baseTs + 25 * 86400;
+    var pending = ["cache-token", Cloud.baseUrl(), upper, 0];
+    Storage.setValue(Cloud.BACKFILL_KEY, pending);
+    var worker = new CloudBackfill(pending);
+    Cloud._backfill = worker;
+
+    var batch1 = worker.nextDays();
+    var cached = worker._records;
+    var batch1Ok = batch1.size() == CloudBackfill.CHUNK_DAYS
+        && cached != null && cached.size() == 18;
+
+    // Clear flash storage to prove subsequent batches & 422 retries use _records.
+    Storage.deleteValue(HistoryStore.STORAGE_KEY);
+
+    worker._singleDay = true;
+    var retryOne = worker.nextDays();
+    var retryOk = retryOne.size() == 1
+        && retryOne[0]["started_at"] == batch1[0]["started_at"]
+        && worker._records != null;
+
+    worker._singleDay = false;
+    pending[3] = batch1[14]["started_at"] as Number;
+    var batch2 = worker.nextDays();
+    var batch2Ok = batch2.size() == 3
+        && batch2[0]["started_at"] == baseTs + 15 * 86400
+        && batch2[2]["started_at"] == baseTs + 17 * 86400;
+
+    pending[3] = batch2[2]["started_at"] as Number;
+    var batch3 = worker.nextDays();
+    var batch3Ok = batch3.size() == 0;
+
+    worker.cancel();
+    Cloud._backfill = null;
+    Storage.deleteValue(Cloud.BACKFILL_KEY);
+    Storage.deleteValue(Cloud.TOKEN_KEY);
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Storage.deleteValue(HistoryStore.STORAGE_KEY);
+    return batch1Ok && retryOk && batch2Ok && batch3Ok;
+}
+
+(:test, :cloudtest)
+function cloudBackfillClearsCacheOnErrorsAndCancel(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue(Cloud.TOKEN_KEY, "err-token");
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 52.0f;
+    rec.lnRmssd = 3.95f;
+    rec.dur = 60;
+    rec.src = "BLE";
+    HistoryStore.saveHistoryOnly([rec] as Array<HrvModels.DailyRecord>);
+
+    var pending = ["err-token", Cloud.baseUrl(), 1772774400, 0];
+    Storage.setValue(Cloud.BACKFILL_KEY, pending);
+    var worker = new CloudBackfill(pending);
+    Cloud._backfill = worker;
+
+    // 1. cancel() clears _records
+    worker.nextDays();
+    var loaded1 = worker._records != null;
+    worker.cancel();
+    var clearedOnCancel = worker._records == null;
+
+    // 2. 429 triggers retry() and clears _records
+    worker.nextDays();
+    worker.onResponse(429, null);
+    var clearedOn429 = worker._records == null;
+    worker.cancel();
+
+    // 3. 402 and 403 clear _records
+    worker.nextDays();
+    worker.onResponse(402, null);
+    var clearedOn402 = worker._records == null && Cloud.hasPlanLimit();
+    Cloud.setPlanLimit(false);
+
+    worker.nextDays();
+    worker.onResponse(403, null);
+    var clearedOn403 = worker._records == null && Cloud._forbidden;
+    Cloud._forbidden = false;
+
+    // 4. 422 on final day advances to empty batch and clears _records
+    worker.nextDays();
+    worker._singleDay = true;
+    worker.onResponse(422, null);
+    var clearedOn422 = worker._records == null;
+    worker.cancel();
+
+    // 5. 401 clears _records and unlinks
+    Cloud._backfill = worker;
+    pending[3] = 0;
+    Storage.setValue(Cloud.BACKFILL_KEY, pending);
+    worker.nextDays();
+    worker.onResponse(401, null);
+    var clearedOn401 = worker._records == null && !Cloud.isLinked();
+
+    Cloud._backfill = null;
+    Storage.deleteValue(Cloud.BACKFILL_KEY);
+    Storage.deleteValue(Cloud.TOKEN_KEY);
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Storage.deleteValue(Cloud.PLAN_LIMIT_KEY);
+    Storage.deleteValue(HistoryStore.STORAGE_KEY);
+    return loaded1 && clearedOnCancel && clearedOn429 && clearedOn402
+        && clearedOn403 && clearedOn422 && clearedOn401;
+}

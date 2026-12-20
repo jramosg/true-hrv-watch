@@ -4826,6 +4826,263 @@ def check_cloud_pairing_backfill_and_plan_limits():
         ok("Cloud pairing, resumable backfill, separate 402/403, and SummaryView status verified")
 
 
+def check_backfill_cache_config_hoist_and_sort_early_exit():
+    """Static invariants for sort early-exit, config hoisting, and CloudBackfill caching."""
+    errors_before = len(ERRORS)
+    hist_src = open(os.path.join(ROOT, "source/storage/HistoryStore.mc"), "r", encoding="utf-8").read()
+    cloud_src = open(os.path.join(ROOT, "source/cloud/Cloud.mc"), "r", encoding="utf-8").read()
+
+    # 1. HistoryStore.sortByTimestamp() has swapped early-exit check
+    sort_body = mc_function_body(hist_src, "sortByTimestamp") or ""
+    for req in ("var swapped = false;", "swapped = true;", "if (!swapped)", "break;"):
+        if req not in sort_body:
+            fail(f"HistoryStore.sortByTimestamp missing early-exit logic: {req}")
+
+    # 2. Cloud.readSummaryConfig() and buildSummaryPayloadWithConfig() hoist clock & AppConfig reads
+    read_cfg = mc_function_body(cloud_src, "readSummaryConfig") or ""
+    for req in (
+        "System.getClockTime()",
+        "AppConfig.getMeasureDurationSec()",
+        "AppConfig.getOrthoPhaseSec()",
+        "AppConfig.getWarmupSec()",
+        "AppConfig.getArtifactThresholdPct()",
+        "AppConfig.isGuidedBreathing()",
+        "AppConfig.getReadinessMetric()",
+    ):
+        if req not in read_cfg:
+            fail(f"Cloud.readSummaryConfig missing expected call: {req}")
+
+    with_cfg = mc_function_body(cloud_src, "buildSummaryPayloadWithConfig") or ""
+    if not with_cfg:
+        fail("Cloud.buildSummaryPayloadWithConfig missing")
+    else:
+        for forbidden in ("System.getClockTime()", "AppConfig."):
+            if forbidden in with_cfg:
+                fail(f"Cloud.buildSummaryPayloadWithConfig must not call {forbidden} per record")
+
+    build_compat = mc_function_body(cloud_src, "buildSummaryPayload") or ""
+    if "buildSummaryPayloadWithConfig(rec, readSummaryConfig())" not in build_compat:
+        fail("Cloud.buildSummaryPayload must delegate to buildSummaryPayloadWithConfig(rec, readSummaryConfig())")
+
+    # 3. CloudBackfill caches eligible records in _records and clears on terminal/retry/cancel paths
+    bf_idx = cloud_src.find("class CloudBackfill")
+    bf_src = cloud_src[bf_idx:] if bf_idx >= 0 else ""
+    if "var _records as Array<HrvModels.DailyRecord>? = null;" not in bf_src:
+        fail("CloudBackfill missing nullable _records cache field")
+
+    next_days = mc_function_body(bf_src, "nextDays") or ""
+    for req in (
+        "var eligible = _records;",
+        "if (eligible == null)",
+        "HistoryStore.loadAll()",
+        "HistoryStore.sortByTimestamp(records)",
+        "_records = eligible;",
+        "Cloud.readSummaryConfig()",
+        "Cloud.buildSummaryPayloadWithConfig(rec, cfg)",
+    ):
+        if req not in next_days:
+            fail(f"CloudBackfill.nextDays missing {req}")
+    if "Cloud.buildSummaryPayload(" in next_days:
+        fail("CloudBackfill.nextDays must use buildSummaryPayloadWithConfig, not buildSummaryPayload")
+
+    for method_name in ("cancel", "retry", "resume", "onResponse"):
+        body = mc_function_body(bf_src, method_name) or ""
+        if "_records = null;" not in body:
+            fail(f"CloudBackfill.{method_name} must clear _records = null")
+
+    if len(ERRORS) == errors_before:
+        ok("Backfill record cache, hoisted config snapshot, and sort early-exit static invariants verified")
+
+
+def run_backfill_perf_and_cache_tests():
+    """Verify before/after 75-day backfill metrics, sort early-exit, payload parity, and cache clearing."""
+    CHUNK_DAYS = 15
+    MAX_DAYS = 75
+    SRC_RESTORED = "Intervals"
+
+    def make_rec(day_idx, base_ts=1_770_000_000, src="BLE", rmssd=50.0, dur=60, ortho=False):
+        return {
+            "date": f"2026-01-{(day_idx % 28) + 1:02d}",
+            "ts": base_ts + day_idx * 86400,
+            "rmssd": rmssd,
+            "lnRmssd": 3.91,
+            "rhr": 52.0,
+            "sdnn": 40.0,
+            "pnn50": 18.0,
+            "artPct": 2.0,
+            "score": 7.0,
+            "dur": dur,
+            "src": src,
+            "ortho": ortho,
+            "sRmssd": 28.0 if ortho else 0.0,
+            "sHr": 74.0 if ortho else 0.0,
+            "pHr": 88 if ortho else 0,
+            "dHr": 22.0 if ortho else 0.0,
+            "sleep": 4,
+            "fatigue": 0,
+            "soreness": 0,
+            "stress": 0,
+            "cond": 0,
+            "tags": 0,
+            "advice": 1,
+        }
+
+    def sort_legacy(records):
+        comps = 0
+        n = len(records)
+        for i in range(n - 1):
+            for j in range(n - i - 1):
+                comps += 1
+                if records[j]["ts"] > records[j + 1]["ts"]:
+                    records[j], records[j + 1] = records[j + 1], records[j]
+        return comps
+
+    def sort_early_exit(records):
+        comps = 0
+        n = len(records)
+        for i in range(n - 1):
+            swapped = False
+            for j in range(n - i - 1):
+                comps += 1
+                if records[j]["ts"] > records[j + 1]["ts"]:
+                    records[j], records[j + 1] = records[j + 1], records[j]
+                    swapped = True
+            if not swapped:
+                break
+        return comps
+
+    # 1. Verify sort correctness and early-exit comparison count
+    sorted_75 = [make_rec(i) for i in range(75)]
+    assert sort_legacy(list(sorted_75)) == 2775
+    assert sort_early_exit(list(sorted_75)) == 74
+
+    unsorted = [make_rec(k) for k in (5, 1, 4, 2, 3, 0)]
+    comps_unsorted = sort_early_exit(unsorted)
+    assert [r["ts"] for r in unsorted] == [make_rec(i)["ts"] for i in range(6)]
+    assert comps_unsorted <= 15
+
+    # 2. Simulate 75-day backfill: legacy vs optimized
+    base_ts = 1_770_000_000
+    upper = base_ts + 74 * 86400
+    history = [make_rec(i, base_ts=base_ts, dur=60) for i in range(75)]
+
+    def run_backfill_sim(optimized):
+        counters = {"loads": 0, "sort_comps": 0, "clock": 0, "props": 0}
+        cursor = 0
+        records_cache = None
+
+        def read_cfg():
+            counters["clock"] += 1
+            counters["props"] += 6
+            return {
+                "tz_offset_min": 60,
+                "default_duration_sec": 60,
+                "ortho_phase_sec": 120,
+                "warmup_sec": 10,
+                "artifact_threshold_pct": 20,
+                "guided_breathing": False,
+                "readiness_metric": 0,
+            }
+
+        def build_payload(rec, cfg=None):
+            if cfg is None:
+                counters["clock"] += 1
+                dur = rec["dur"]
+                if dur < 20 or dur > 900:
+                    counters["props"] += 1
+                    dur = 60
+                counters["props"] += 5
+                return {
+                    "started_at": rec["ts"],
+                    "local_date": rec["date"],
+                    "tz_offset_min": 60,
+                    "config": {
+                        "duration_sec": dur,
+                        "ortho_phase_sec": 120,
+                        "warmup_sec": 10,
+                        "artifact_threshold_pct": 20,
+                        "guided_breathing": False,
+                        "readiness_metric": 0,
+                        "sensor": rec["src"],
+                    },
+                }
+            dur = rec["dur"] if 20 <= rec["dur"] <= 900 else cfg["default_duration_sec"]
+            return {
+                "started_at": rec["ts"],
+                "local_date": rec["date"],
+                "tz_offset_min": cfg["tz_offset_min"],
+                "config": {
+                    "duration_sec": dur,
+                    "ortho_phase_sec": cfg["ortho_phase_sec"],
+                    "warmup_sec": cfg["warmup_sec"],
+                    "artifact_threshold_pct": cfg["artifact_threshold_pct"],
+                    "guided_breathing": cfg["guided_breathing"],
+                    "readiness_metric": cfg["readiness_metric"],
+                    "sensor": rec["src"],
+                },
+            }
+
+        payloads = []
+        while True:
+            lower = upper - MAX_DAYS * 86400
+            if not optimized:
+                counters["loads"] += 1
+                recs = list(history)
+                counters["sort_comps"] += sort_legacy(recs)
+                days = []
+                for rec in recs:
+                    if len(days) >= CHUNK_DAYS:
+                        break
+                    if (rec["ts"] <= lower or rec["ts"] > upper or rec["ts"] <= cursor
+                            or rec["src"] == SRC_RESTORED or len(rec["date"]) != 10
+                            or rec["rmssd"] <= 0.0 or rec["rmssd"] > 2000.0):
+                        continue
+                    days.append(build_payload(rec))
+                    cursor_end = rec["ts"]
+            else:
+                if records_cache is None:
+                    counters["loads"] += 1
+                    recs = list(history)
+                    counters["sort_comps"] += sort_early_exit(recs)
+                    records_cache = [
+                        r for r in recs
+                        if not (r["ts"] <= lower or r["ts"] > upper or r["ts"] <= cursor
+                                or r["src"] == SRC_RESTORED or len(r["date"]) != 10
+                                or r["rmssd"] <= 0.0 or r["rmssd"] > 2000.0)
+                    ]
+                days = []
+                cfg = None
+                for rec in records_cache:
+                    if len(days) >= CHUNK_DAYS:
+                        break
+                    if rec["ts"] <= cursor:
+                        continue
+                    if cfg is None:
+                        cfg = read_cfg()
+                    days.append(build_payload(rec, cfg))
+                    cursor_end = rec["ts"]
+
+            if not days:
+                records_cache = None
+                break
+            payloads.extend(days)
+            cursor = cursor_end
+        return counters, payloads, records_cache
+
+    legacy_counts, legacy_payloads, _ = run_backfill_sim(optimized=False)
+    opt_counts, opt_payloads, final_cache = run_backfill_sim(optimized=True)
+
+    assert legacy_counts == {"loads": 6, "sort_comps": 16650, "clock": 75, "props": 375}, legacy_counts
+    assert opt_counts == {"loads": 1, "sort_comps": 74, "clock": 5, "props": 30}, opt_counts
+    assert opt_payloads == legacy_payloads
+    assert final_cache is None
+
+    ok(
+        "75-day backfill perf & cache tests verified "
+        "(6->1 loads, 16650->74 sort comps, 75->5 clock reads, 375->30 prop reads; payload parity)"
+    )
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -4839,6 +5096,7 @@ if __name__ == "__main__":
     check_warmup_beat_gate()
     check_cloud_outbox()
     check_cloud_pairing_backfill_and_plan_limits()
+    check_backfill_cache_config_hoist_and_sort_early_exit()
     check_search_diagnostics_and_sensor_label()
     check_mid_session_reconnect()
     check_insights_and_consistency()
@@ -4849,6 +5107,7 @@ if __name__ == "__main__":
     run_low_memory_cap_tests()
     run_low_memory_ui_tests()
     run_batch_sync_tests()
+    run_backfill_perf_and_cache_tests()
     run_algorithm_tests()
 
     if ERRORS:

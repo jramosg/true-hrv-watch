@@ -534,18 +534,38 @@ module Cloud {
         return payload as Dictionary;
     }
 
-    // Builds a summary-only payload from a local HistoryStore DailyRecord for
-    // POST /v1/device/history/backfill (no raw RR).
-    function buildSummaryPayload(rec as HrvModels.DailyRecord) as Dictionary {
+    // Snapshots clock timezone offset and batch-invariant AppConfig settings
+    // once per backfill batch so buildSummaryPayloadWithConfig avoids repeated
+    // System.getClockTime() and Application.Properties lookups per record.
+    function readSummaryConfig() as Dictionary<String, Object> {
         var clock = System.getClockTime();
+        var dur = AppConfig.getMeasureDurationSec();
+        if (dur < 20) { dur = 60; }
+        if (dur > 900) { dur = 900; }
+        return {
+            "tz_offset_min" => (clock.timeZoneOffset + clock.dst) / 60,
+            "default_duration_sec" => dur,
+            "ortho_phase_sec" => AppConfig.getOrthoPhaseSec(),
+            "warmup_sec" => AppConfig.getWarmupSec(),
+            "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
+            "guided_breathing" => AppConfig.isGuidedBreathing(),
+            "readiness_metric" => AppConfig.getReadinessMetric()
+        } as Dictionary<String, Object>;
+    }
+
+    // Builds a summary-only payload from a local HistoryStore DailyRecord for
+    // POST /v1/device/history/backfill (no raw RR), reusing a hoisted config
+    // snapshot from readSummaryConfig().
+    function buildSummaryPayloadWithConfig(
+        rec as HrvModels.DailyRecord,
+        cfg as Dictionary<String, Object>
+    ) as Dictionary {
         var lnVal = (rec.lnRmssd > 0.0f) ? rec.lnRmssd : Math.ln(rec.rmssd).toFloat();
         if (lnVal < 0.0f) { lnVal = 0.0f; }
         if (lnVal > 10.0f) { lnVal = 10.0f; }
         var dur = rec.dur;
         if (dur < 20 || dur > 900) {
-            dur = AppConfig.getMeasureDurationSec();
-            if (dur < 20) { dur = 60; }
-            if (dur > 900) { dur = 900; }
+            dur = cfg.get("default_duration_sec") as Number;
         }
         var sensor = rec.src;
         if (sensor.length() > 16) {
@@ -586,16 +606,16 @@ module Cloud {
         var payload = {
             "started_at" => rec.ts,
             "local_date" => rec.date,
-            "tz_offset_min" => (clock.timeZoneOffset + clock.dst) / 60,
+            "tz_offset_min" => cfg.get("tz_offset_min") as Number,
             "protocol" => rec.ortho ? 1 : 0,
             "app_version" => CLIENT_REV,
             "config" => {
                 "duration_sec" => dur,
-                "ortho_phase_sec" => AppConfig.getOrthoPhaseSec(),
-                "warmup_sec" => AppConfig.getWarmupSec(),
-                "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
-                "guided_breathing" => AppConfig.isGuidedBreathing(),
-                "readiness_metric" => AppConfig.getReadinessMetric(),
+                "ortho_phase_sec" => cfg.get("ortho_phase_sec") as Number,
+                "warmup_sec" => cfg.get("warmup_sec") as Number,
+                "artifact_threshold_pct" => cfg.get("artifact_threshold_pct") as Number,
+                "guided_breathing" => cfg.get("guided_breathing") as Boolean,
+                "readiness_metric" => cfg.get("readiness_metric") as Number,
                 "sensor" => sensor
             },
             "summary" => summary,
@@ -604,6 +624,12 @@ module Cloud {
             "advice" => advice
         } as Dictionary<String, Object>;
         return payload as Dictionary;
+    }
+
+    // Builds a summary-only payload from a local HistoryStore DailyRecord for
+    // POST /v1/device/history/backfill (no raw RR).
+    function buildSummaryPayload(rec as HrvModels.DailyRecord) as Dictionary {
+        return buildSummaryPayloadWithConfig(rec, readSummaryConfig());
     }
 
     function flush() as Void {
@@ -978,7 +1004,8 @@ class CloudBackfill {
     private var _end as Number = 0;
     private var _inFlight as Boolean = false;
     private var _timer as Timer.Timer? = null;
-    private var _singleDay as Boolean = false;
+    var _singleDay as Boolean = false;
+    var _records as Array<HrvModels.DailyRecord>? = null;
 
     public function initialize(pending as Array) {
         _pending = pending;
@@ -990,6 +1017,7 @@ class CloudBackfill {
     }
 
     public function cancel() as Void {
+        _records = null;
         var t = _timer;
         if (t != null) {
             t.stop();
@@ -998,6 +1026,7 @@ class CloudBackfill {
     }
 
     private function retry() as Void {
+        _records = null;
         var t = new Timer.Timer();
         _timer = t;
         t.start(method(:onRetry), RETRY_MS, false);
@@ -1009,7 +1038,11 @@ class CloudBackfill {
     }
 
     public function resume() as Void {
-        if (!isCurrent() || _inFlight || _timer != null) {
+        if (!isCurrent()) {
+            _records = null;
+            return;
+        }
+        if (_inFlight || _timer != null) {
             return;
         }
         if (!System.getDeviceSettings().phoneConnected) {
@@ -1018,6 +1051,7 @@ class CloudBackfill {
         }
         var days = nextDays();
         if (days.size() == 0) {
+            _records = null;
             Storage.deleteValue(Cloud.BACKFILL_KEY);
             Cloud._backfill = null;
             WatchUi.requestUpdate();
@@ -1044,27 +1078,43 @@ class CloudBackfill {
         }
     }
 
-    private function nextDays() as Array<Dictionary> {
-        var upper = _pending[2] as Number;
-        var lower = upper - MAX_DAYS * 86400;
-        var cutoff = Storage.getValue(Cloud.HISTORY_CUTOFF_KEY);
-        if (cutoff instanceof Number && cutoff > lower) {
-            lower = cutoff;
-        }
+    function nextDays() as Array<Dictionary> {
         var cursor = _pending[3] as Number;
-        var records = HistoryStore.loadAll();
+        var eligible = _records;
+        if (eligible == null) {
+            var upper = _pending[2] as Number;
+            var lower = upper - MAX_DAYS * 86400;
+            var cutoff = Storage.getValue(Cloud.HISTORY_CUTOFF_KEY);
+            if (cutoff instanceof Number && cutoff > lower) {
+                lower = cutoff;
+            }
+            var records = HistoryStore.loadAll();
+            HistoryStore.sortByTimestamp(records);
+            eligible = [] as Array<HrvModels.DailyRecord>;
+            for (var i = 0; i < records.size(); i++) {
+                var rec = records[i];
+                if (rec.ts <= lower || rec.ts > upper || rec.ts <= cursor
+                        || rec.src.equals(HrvModels.SRC_RESTORED)
+                        || rec.date.length() != 10
+                        || rec.rmssd <= 0.0f || rec.rmssd > 2000.0f) {
+                    continue;
+                }
+                eligible.add(rec);
+            }
+            _records = eligible;
+        }
         var days = [] as Array<Dictionary>;
         var limit = _singleDay ? 1 : CHUNK_DAYS;
-        HistoryStore.sortByTimestamp(records);
-        for (var i = 0; i < records.size() && days.size() < limit; i++) {
-            var rec = records[i];
-            if (rec.ts <= lower || rec.ts > upper || rec.ts <= cursor
-                    || rec.src.equals(HrvModels.SRC_RESTORED)
-                    || rec.date.length() != 10
-                    || rec.rmssd <= 0.0f || rec.rmssd > 2000.0f) {
+        var cfg as Dictionary<String, Object>? = null;
+        for (var i = 0; i < eligible.size() && days.size() < limit; i++) {
+            var rec = eligible[i];
+            if (rec.ts <= cursor) {
                 continue;
             }
-            days.add(Cloud.buildSummaryPayload(rec));
+            if (cfg == null) {
+                cfg = Cloud.readSummaryConfig();
+            }
+            days.add(Cloud.buildSummaryPayloadWithConfig(rec, cfg));
             _end = rec.ts;
         }
         return days;
@@ -1080,14 +1130,18 @@ class CloudBackfill {
     public function onResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         _inFlight = false;
         if (!isCurrent()) {
+            _records = null;
             return;
         }
         if (responseCode == 401) {
+            _records = null;
             Cloud.clearToken();
         } else if (responseCode == 402) {
+            _records = null;
             Cloud._forbidden = false;
             Cloud.setPlanLimit(true);
         } else if (responseCode == 403) {
+            _records = null;
             Cloud.setPlanLimit(false);
             Cloud._forbidden = true;
         } else if (responseCode == 200) {
