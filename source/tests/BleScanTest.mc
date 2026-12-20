@@ -162,3 +162,22 @@ function bleSharedPrefixRetry(logger as Test.Logger) as Boolean {
     Test.assertEqual(BLE_MATCH_EXACT, bleNameMatches(saved, saved));
     return true;
 }
+
+(:test)
+function blePrefixVerificationBounded(logger as Test.Logger) as Boolean {
+    Test.assertMessage(bleShouldVerifyName(BLE_MATCH_PREFIX, 0), "prefix verified at 0s");
+    Test.assertMessage(
+        bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S - 1),
+        "prefix verified just before window end");
+    Test.assertMessage(
+        !bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S),
+        "prefix verification window closed at BLE_VERIFY_S");
+    Test.assertMessage(
+        !bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S + 10),
+        "prefix verification window closed after BLE_VERIFY_S");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_EXACT, 0), "exact never verifies");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_EXACT, BLE_VERIFY_S), "exact after window");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_NONE, 0), "none never verifies");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_NONE, BLE_VERIFY_S), "none after window");
+    return true;
+}

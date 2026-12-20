@@ -4138,6 +4138,102 @@ def check_search_diagnostics_and_sensor_label():
         ok("Search failure diagnostics, ANT+ pin progress, and saved sensor label verified")
 
 
+def check_ble_prefix_verification_bound():
+    """Verify BLE prefix verification is bounded to BLE_VERIFY_S (20 s), rejecting ambiguous straps at expiry."""
+    errors_before = len(ERRORS)
+
+    ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    test_src = open(os.path.join(ROOT, "source/tests/BleScanTest.mc"), "r", encoding="utf-8").read()
+
+    # 1. Static symbols in BleHrmReceiver.mc
+    for sym in (
+        "const BLE_COOLDOWN_S = 20;",
+        "const BLE_VERIFY_S = 20;",
+        "function bleShouldVerifyName(match as Number, searchSec as Number) as Boolean",
+        "return match == BLE_MATCH_PREFIX && searchSec < BLE_VERIFY_S;",
+        "private var _searchT as Number = 0;",
+        "if (_phase != BLE_IDLE && _phase != BLE_STREAM)",
+        "_searchT < BLE_VERIFY_S",
+        "!bleShouldVerifyName(match, _searchT)",
+        "hrVerify = bleShouldVerifyName(match, _searchT);",
+        "prefVerify = bleShouldVerifyName(match, _searchT);",
+        "if (_verifyName && _searchT >= BLE_VERIFY_S)",
+    ):
+        if sym not in ble_src:
+            fail(f"BleHrmReceiver.mc missing expected BLE prefix verification symbol: {sym}")
+
+    # Ensure unconditional match == BLE_MATCH_PREFIX is no longer assigned to hrVerify/prefVerify
+    if "hrVerify = (match == BLE_MATCH_PREFIX)" in ble_src or "prefVerify = (match == BLE_MATCH_PREFIX)" in ble_src:
+        fail("BleHrmReceiver.mc must gate hrVerify/prefVerify through bleShouldVerifyName()")
+
+    # Ensure _searchT is reset in start(), stop(), and onDescriptorWrite()
+    for fn_name in ("start", "stop", "onDescriptorWrite"):
+        m = re.search(rf"\bfunction\s+{fn_name}\s*\(", ble_src)
+        body = extract_brace_block(ble_src, m.start()) if m else ""
+        if "_searchT = 0;" not in (body or ""):
+            fail(f"BleHrmReceiver.{fn_name}() must reset _searchT = 0")
+
+    # 2. Unit test presence in BleScanTest.mc
+    if "bleShouldVerifyName(" not in test_src:
+        fail("BleScanTest.mc missing unit tests for bleShouldVerifyName()")
+
+    # 3. Python reference timeline simulation mirroring BleHrmReceiver.mc
+    BLE_IDLE, BLE_SCAN, BLE_CONNECT, BLE_ENABLE, BLE_STREAM = 0, 1, 2, 3, 4
+    BLE_MATCH_NONE, BLE_MATCH_PREFIX, BLE_MATCH_EXACT = 0, 1, 2
+    BLE_COOLDOWN_S = 20
+    BLE_VERIFY_S = 20
+
+    def ble_name_matches(dev_name, preferred):
+        if not dev_name or not preferred:
+            return BLE_MATCH_NONE
+        a = dev_name.strip()
+        b = preferred.strip()
+        if not a or not b:
+            return BLE_MATCH_NONE
+        if a == b:
+            return BLE_MATCH_EXACT
+        if len(a) >= 3 and len(a) < len(b) and b.startswith(a):
+            return BLE_MATCH_PREFIX
+        return BLE_MATCH_NONE
+
+    def ble_should_verify_name(match, search_sec):
+        return match == BLE_MATCH_PREFIX and search_sec < BLE_VERIFY_S
+
+    # 3a. Helper boundary checks
+    assert ble_should_verify_name(BLE_MATCH_PREFIX, 0) is True
+    assert ble_should_verify_name(BLE_MATCH_PREFIX, BLE_VERIFY_S - 1) is True
+    assert ble_should_verify_name(BLE_MATCH_PREFIX, BLE_VERIFY_S) is False
+    assert ble_should_verify_name(BLE_MATCH_EXACT, 0) is False
+    assert ble_should_verify_name(BLE_MATCH_NONE, 0) is False
+
+    # 3b. Slow profile registration in BLE_IDLE must not consume BLE_VERIFY_S
+    phase = BLE_IDLE
+    search_t = 0
+    for _ in range(10):
+        if phase != BLE_IDLE and phase != BLE_STREAM:
+            search_t += 1
+    if search_t != 0:
+        fail(f"Mirror: _searchT advanced during BLE_IDLE ({search_t})")
+
+    # Same advertised prefix, different GAP serial. Expiry cannot turn
+    # that candidate into an exact match or admit it as a generic HR strap.
+    preferred = "Polar H10 123456"
+    match = ble_name_matches("Polar H10", preferred)
+    assert ble_name_matches("Polar H10 999999", preferred) == BLE_MATCH_NONE
+    assert ble_should_verify_name(match, BLE_VERIFY_S - 1)
+    assert not ble_should_verify_name(match, BLE_VERIFY_S)
+    assert ble_name_matches(preferred, preferred) == BLE_MATCH_EXACT
+
+    for fn_name in ("tick", "onConnectedStateChanged"):
+        body = mc_function_body(ble_src, fn_name) or ""
+        expiry = body.split("if (_verifyName && _searchT >= BLE_VERIFY_S)", 1)[-1]
+        if "giveUpDevice(false);" not in expiry.split("}", 1)[0]:
+            fail(f"BleHrmReceiver.{fn_name}() must drop the unverified candidate at expiry")
+
+    if len(ERRORS) == errors_before:
+        ok("BLE 20 s verification bound and rejection of ambiguous prefixes verified")
+
+
 def check_mid_session_reconnect():
     """Verify locked receiver revival, BLE beat-gap, and MeasureView reconnecting banner."""
     errors_before = len(ERRORS)
@@ -5410,6 +5506,7 @@ if __name__ == "__main__":
     check_cloud_outbox()
     check_cloud_pairing_backfill_and_plan_limits()
     check_search_diagnostics_and_sensor_label()
+    check_ble_prefix_verification_bound()
     check_mid_session_reconnect()
     check_insights_and_consistency()
     check_low_memory_history_cap()
