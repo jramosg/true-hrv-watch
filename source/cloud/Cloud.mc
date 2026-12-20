@@ -16,6 +16,7 @@ import Toybox.WatchUi;
 (:cloud)
 module Cloud {
     const TOKEN_KEY = "cloud_token_v1";
+    const TOKEN_BASE_KEY = "cloud_token_base_v1";
     const OUTBOX_KEY = "cloud_outbox_v1";
     const OUTBOX_OVERFLOW_KEY = "cloud_outbox_overflow_v1";
     const PLAN_LIMIT_KEY = "cloud_plan_limit_v1";
@@ -211,9 +212,21 @@ module Cloud {
     }
 
     function completeLink(token as String) as Boolean {
+        var base = baseUrl();
+        if (base.length() == 0 || token.length() == 0 || isLinked()) {
+            return false;
+        }
         try {
+            // A link to a different server must discard the previous account's queue.
+            if (Storage.getValue(TOKEN_KEY) != null) {
+                clearToken();
+                if (Storage.getValue(TOKEN_KEY) != null) {
+                    return false;
+                }
+            }
             // A linked token must never be saved without its pending import.
-            Storage.setValue(BACKFILL_KEY, [token, baseUrl(), Time.now().value(), 0]);
+            Storage.setValue(BACKFILL_KEY, [token, base, Time.now().value(), 0]);
+            Storage.setValue(TOKEN_BASE_KEY, base);
             Storage.setValue(TOKEN_KEY, token);
         } catch (ex) {
             return false;
@@ -223,7 +236,15 @@ module Cloud {
     }
 
     function startBackfill() as Void {
-        if (_backfill != null || !isLinked()) {
+        var current = _backfill;
+        if (current != null) {
+            if (current.isCurrent()) {
+                return;
+            }
+            current.cancel();
+            _backfill = null;
+        }
+        if (!isLinked()) {
             return;
         }
         var pending = Storage.getValue(BACKFILL_KEY);
@@ -249,8 +270,22 @@ module Cloud {
     function getToken() as String {
         try {
             var v = Storage.getValue(TOKEN_KEY);
-            if (v instanceof String) {
-                return v as String;
+            if (v instanceof String && v.length() > 0) {
+                var base = baseUrl();
+                if (base.length() == 0) {
+                    return "";
+                }
+                var owner = Storage.getValue(TOKEN_BASE_KEY);
+                if (owner == null) {
+                    // Migrate old links, using their saved server when still available.
+                    var pending = Storage.getValue(BACKFILL_KEY);
+                    owner = (pending instanceof Array && pending.size() == 4
+                        && v.equals(pending[0])) ? pending[1] : base;
+                    Storage.setValue(TOKEN_BASE_KEY, owner as String);
+                }
+                if (base.equals(owner)) {
+                    return v as String;
+                }
             }
         } catch (ex) {
         }
@@ -283,6 +318,7 @@ module Cloud {
             Storage.deleteValue(BACKFILL_KEY);
             Storage.deleteValue(OUTBOX_KEY);
             Storage.deleteValue(TOKEN_KEY);
+            Storage.deleteValue(TOKEN_BASE_KEY);
             Storage.deleteValue(OUTBOX_OVERFLOW_KEY);
             Storage.deleteValue(PLAN_LIMIT_KEY);
             Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
@@ -566,18 +602,38 @@ module Cloud {
         return payload as Dictionary;
     }
 
-    // Builds a summary-only payload from a local HistoryStore DailyRecord for
-    // POST /v1/device/history/backfill (no raw RR).
-    function buildSummaryPayload(rec as HrvModels.DailyRecord) as Dictionary {
+    // Snapshots clock timezone offset and batch-invariant AppConfig settings
+    // once per backfill batch so buildSummaryPayloadWithConfig avoids repeated
+    // System.getClockTime() and Application.Properties lookups per record.
+    function readSummaryConfig() as Dictionary<String, Object> {
         var clock = System.getClockTime();
+        var dur = AppConfig.getMeasureDurationSec();
+        if (dur < 20) { dur = 60; }
+        if (dur > 900) { dur = 900; }
+        return {
+            "tz_offset_min" => (clock.timeZoneOffset + clock.dst) / 60,
+            "default_duration_sec" => dur,
+            "ortho_phase_sec" => AppConfig.getOrthoPhaseSec(),
+            "warmup_sec" => AppConfig.getWarmupSec(),
+            "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
+            "guided_breathing" => AppConfig.isGuidedBreathing(),
+            "readiness_metric" => AppConfig.getReadinessMetric()
+        } as Dictionary<String, Object>;
+    }
+
+    // Builds a summary-only payload from a local HistoryStore DailyRecord for
+    // POST /v1/device/history/backfill (no raw RR), reusing a hoisted config
+    // snapshot from readSummaryConfig().
+    function buildSummaryPayloadWithConfig(
+        rec as HrvModels.DailyRecord,
+        cfg as Dictionary<String, Object>
+    ) as Dictionary {
         var lnVal = (rec.lnRmssd > 0.0f) ? rec.lnRmssd : Math.ln(rec.rmssd).toFloat();
         if (lnVal < 0.0f) { lnVal = 0.0f; }
         if (lnVal > 10.0f) { lnVal = 10.0f; }
         var dur = rec.dur;
         if (dur < 20 || dur > 900) {
-            dur = AppConfig.getMeasureDurationSec();
-            if (dur < 20) { dur = 60; }
-            if (dur > 900) { dur = 900; }
+            dur = cfg.get("default_duration_sec") as Number;
         }
         var sensor = rec.src;
         if (sensor.length() > 16) {
@@ -618,16 +674,16 @@ module Cloud {
         var payload = {
             "started_at" => rec.ts,
             "local_date" => rec.date,
-            "tz_offset_min" => (clock.timeZoneOffset + clock.dst) / 60,
+            "tz_offset_min" => cfg.get("tz_offset_min") as Number,
             "protocol" => rec.ortho ? 1 : 0,
             "app_version" => CLIENT_REV,
             "config" => {
                 "duration_sec" => dur,
-                "ortho_phase_sec" => AppConfig.getOrthoPhaseSec(),
-                "warmup_sec" => AppConfig.getWarmupSec(),
-                "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
-                "guided_breathing" => AppConfig.isGuidedBreathing(),
-                "readiness_metric" => AppConfig.getReadinessMetric(),
+                "ortho_phase_sec" => cfg.get("ortho_phase_sec") as Number,
+                "warmup_sec" => cfg.get("warmup_sec") as Number,
+                "artifact_threshold_pct" => cfg.get("artifact_threshold_pct") as Number,
+                "guided_breathing" => cfg.get("guided_breathing") as Boolean,
+                "readiness_metric" => cfg.get("readiness_metric") as Number,
                 "sensor" => sensor
             },
             "summary" => summary,
@@ -638,8 +694,17 @@ module Cloud {
         return payload as Dictionary;
     }
 
+    // Builds a summary-only payload from a local HistoryStore DailyRecord for
+    // POST /v1/device/history/backfill (no raw RR).
+    function buildSummaryPayload(rec as HrvModels.DailyRecord) as Dictionary {
+        return buildSummaryPayloadWithConfig(rec, readSummaryConfig());
+    }
+
     function flush() as Void {
         startBackfill();
+        if (!isLinked()) {
+            return;
+        }
         var bf = _backfill;
         if (bf != null) {
             bf.resume();
@@ -658,7 +723,10 @@ module Cloud {
             }
         }
         var s = _sync;
-        if (s == null) {
+        if (s == null || !s.isCurrent()) {
+            if (s != null) {
+                s.cancelRetry();
+            }
             s = new CloudSync();
             _sync = s;
         }
@@ -677,7 +745,10 @@ module Cloud {
         _forbidden = false;
         setPlanLimit(false);
         var s = _sync;
-        if (s == null) {
+        if (s == null || !s.isCurrent()) {
+            if (s != null) {
+                s.cancelRetry();
+            }
             s = new CloudSync();
             _sync = s;
         }
@@ -805,6 +876,18 @@ class CloudSync {
     private var _failed as Boolean = false;
     private var _retries as Number = 0;
     private var _timer as Timer.Timer? = null;
+    private var _token as String;
+    private var _base as String;
+
+    public function initialize() {
+        _token = Cloud.getToken();
+        _base = Cloud.baseUrl();
+    }
+
+    public function isCurrent() as Boolean {
+        return Cloud._sync == self && _token.length() > 0
+            && _token.equals(Cloud.getToken()) && _base.equals(Cloud.baseUrl());
+    }
 
     public function isInFlight() as Boolean {
         return _inFlight;
@@ -832,7 +915,7 @@ class CloudSync {
     }
 
     protected function send() as Void {
-        if (Cloud._sync != self || _inFlight || !Cloud.isLinked()) {
+        if (!isCurrent() || _inFlight) {
             return;
         }
         var box = Cloud.readOutbox();
@@ -847,7 +930,7 @@ class CloudSync {
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_POST,
             :headers => {
-                "Authorization" => "Bearer " + Cloud.getToken(),
+                "Authorization" => "Bearer " + _token,
                 "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
             },
             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
@@ -855,7 +938,7 @@ class CloudSync {
         _inFlight = true;
         try {
             Communications.makeWebRequest(
-                Cloud.baseUrl() + "/v1/measurements", box[0] as Dictionary, options, method(:onUploadResponse)
+                _base + "/v1/measurements", box[0] as Dictionary, options, method(:onUploadResponse)
             );
         } catch (ex) {
             _inFlight = false;
@@ -889,7 +972,7 @@ class CloudSync {
 
     public function onUploadResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         _inFlight = false;
-        if (Cloud._sync != self) {
+        if (!isCurrent()) {
             return;
         }
         // A reply that lands after unlinking belongs to the old account.
@@ -960,8 +1043,12 @@ class CloudRestore {
     private var _idx as Number = 0;
     private var _added as Number = 0;
     private var _baseTs as Number;
+    private var _token as String;
+    private var _base as String;
 
     public function initialize(cb as Method?, probe as Boolean) {
+        _token = Cloud.getToken();
+        _base = Cloud.baseUrl();
         _cb = cb;
         _probe = probe;
         _chunks = probe ? 1 : CHUNKS;
@@ -994,20 +1081,20 @@ class CloudRestore {
     }
 
     private function fetch() as Boolean {
-        if (!Cloud.isLinked() || !System.getDeviceSettings().phoneConnected) {
+        if (!isCurrent() || !System.getDeviceSettings().phoneConnected) {
             return false;
         }
         var until = HistoryStore.formatDateKey(new Time.Moment(_baseTs - _idx * _days * 86400));
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_GET,
             :headers => {
-                "Authorization" => "Bearer " + Cloud.getToken()
+                "Authorization" => "Bearer " + _token
             },
             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
         };
         try {
             Communications.makeWebRequest(
-                Cloud.baseUrl() + "/v1/device/history?until=" + until + "&days=" + _days.toString(),
+                _base + "/v1/device/history?until=" + until + "&days=" + _days.toString(),
                 null, options, method(:onResponse)
             );
             return true;
@@ -1016,13 +1103,26 @@ class CloudRestore {
         }
     }
 
+    private function isCurrent() as Boolean {
+        return Cloud._restore == self && _token.length() > 0
+            && _token.equals(Cloud.getToken()) && _base.equals(Cloud.baseUrl());
+    }
+
     public function onResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         if (Cloud._restore != self) {
             return;
         }
-        if (responseCode == 401) {
+        if (!isCurrent()) {
             finish(false);
+            return;
+        }
+        if (responseCode == 401) {
+            var cb = _cb;
+            _cb = null;
             Cloud.clearToken();
+            if (cb != null) {
+                cb.invoke(true, false, _added, _idx, _chunks);
+            }
             return;
         }
         if (responseCode != 200 || !(data instanceof Dictionary) || !Cloud.isLinked()) {
@@ -1053,7 +1153,7 @@ class CloudRestore {
         if (cb != null) {
             cb.invoke(false, true, _added, _idx, _chunks);
         }
-        if (!fetch()) {
+        if (Cloud._restore == self && !fetch()) {
             finish(false);
         }
     }
@@ -1109,18 +1209,20 @@ class CloudBackfill {
     private var _end as Number = 0;
     private var _inFlight as Boolean = false;
     private var _timer as Timer.Timer? = null;
-    private var _singleDay as Boolean = false;
+    var _singleDay as Boolean = false;
+    var _records as Array<HrvModels.DailyRecord>? = null;
 
     public function initialize(pending as Array) {
         _pending = pending;
     }
 
-    private function isCurrent() as Boolean {
+    public function isCurrent() as Boolean {
         return Cloud._backfill == self && Cloud.getToken().equals(_pending[0])
             && Cloud.baseUrl().equals(_pending[1]);
     }
 
     public function cancel() as Void {
+        _records = null;
         var t = _timer;
         if (t != null) {
             t.stop();
@@ -1129,6 +1231,7 @@ class CloudBackfill {
     }
 
     private function retry() as Void {
+        _records = null;
         var t = new Timer.Timer();
         _timer = t;
         t.start(method(:onRetry), RETRY_MS, false);
@@ -1140,7 +1243,11 @@ class CloudBackfill {
     }
 
     public function resume() as Void {
-        if (!isCurrent() || _inFlight || _timer != null) {
+        if (!isCurrent()) {
+            _records = null;
+            return;
+        }
+        if (_inFlight || _timer != null || Cloud.hasPlanLimit() || Cloud._forbidden) {
             return;
         }
         if (!System.getDeviceSettings().phoneConnected) {
@@ -1149,7 +1256,13 @@ class CloudBackfill {
         }
         var days = nextDays();
         if (days.size() == 0) {
-            Storage.deleteValue(Cloud.BACKFILL_KEY);
+            _records = null;
+            try {
+                Storage.deleteValue(Cloud.BACKFILL_KEY);
+            } catch (ex) {
+                retry();
+                return;
+            }
             Cloud._backfill = null;
             WatchUi.requestUpdate();
             Cloud.restore(null, false);
@@ -1175,35 +1288,70 @@ class CloudBackfill {
         }
     }
 
-    private function nextDays() as Array<Dictionary> {
-        var upper = _pending[2] as Number;
-        var lower = upper - MAX_DAYS * 86400;
-        var cutoff = Storage.getValue(Cloud.HISTORY_CUTOFF_KEY);
-        if (cutoff instanceof Number && cutoff > lower) {
-            lower = cutoff;
-        }
+    function nextDays() as Array<Dictionary> {
         var cursor = _pending[3] as Number;
-        var records = HistoryStore.loadAll();
+        var eligible = _records;
+        if (eligible == null) {
+            var upper = _pending[2] as Number;
+            var lower = upper - MAX_DAYS * 86400;
+            var cutoff = Storage.getValue(Cloud.HISTORY_CUTOFF_KEY);
+            if (cutoff instanceof Number && cutoff > lower) {
+                lower = cutoff;
+            }
+            var records = HistoryStore.loadAll();
+            HistoryStore.sortByTimestamp(records);
+            eligible = [] as Array<HrvModels.DailyRecord>;
+            var dates = {} as Dictionary<String, Boolean>;
+            // Keep at most one reading per date, favoring the latest timestamp.
+            for (var i = records.size() - 1; i >= 0 && eligible.size() < MAX_DAYS; i--) {
+                var rec = records[i];
+                if (rec.ts <= lower || rec.ts > upper || rec.ts <= cursor
+                        || rec.src.equals(HrvModels.SRC_RESTORED)
+                        || rec.date.length() != 10 || dates.hasKey(rec.date)
+                        || rec.rmssd <= 0.0f || rec.rmssd > 2000.0f) {
+                    continue;
+                }
+                eligible.add(rec);
+                dates.put(rec.date, true);
+            }
+            _records = eligible;
+        }
         var days = [] as Array<Dictionary>;
         var limit = _singleDay ? 1 : CHUNK_DAYS;
-        HistoryStore.sortByTimestamp(records);
-        for (var i = 0; i < records.size() && days.size() < limit; i++) {
-            var rec = records[i];
-            if (rec.ts <= lower || rec.ts > upper || rec.ts <= cursor
-                    || rec.src.equals(HrvModels.SRC_RESTORED)
-                    || rec.date.length() != 10
-                    || rec.rmssd <= 0.0f || rec.rmssd > 2000.0f) {
+        var cfg = null as Dictionary<String, Object>?;
+        _end = cursor;
+        for (var i = eligible.size() - 1; i >= 0 && days.size() < limit; i--) {
+            var rec = eligible[i];
+            if (rec.ts <= cursor) {
                 continue;
             }
-            days.add(Cloud.buildSummaryPayload(rec));
+            if (cfg == null) {
+                cfg = Cloud.readSummaryConfig();
+            }
+            days.add(Cloud.buildSummaryPayloadWithConfig(rec, cfg));
             _end = rec.ts;
         }
         return days;
     }
 
     private function advance() as Void {
+        var cursor = _pending[3];
         _pending[3] = _end;
-        Storage.setValue(Cloud.BACKFILL_KEY, _pending);
+        try {
+            Storage.setValue(Cloud.BACKFILL_KEY, _pending);
+        } catch (ex) {
+            _pending[3] = cursor;
+            retry();
+            return;
+        }
+        var records = _records;
+        if (records != null) {
+            var keep = records.size();
+            while (keep > 0 && records[keep - 1].ts <= _end) {
+                keep -= 1;
+            }
+            _records = records.slice(0, keep);
+        }
         _singleDay = false;
         resume();
     }
@@ -1211,14 +1359,18 @@ class CloudBackfill {
     public function onResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         _inFlight = false;
         if (!isCurrent()) {
+            _records = null;
             return;
         }
         if (responseCode == 401) {
+            _records = null;
             Cloud.clearToken();
         } else if (responseCode == 402) {
+            _records = null;
             Cloud._forbidden = false;
             Cloud.setPlanLimit(true);
         } else if (responseCode == 403) {
+            _records = null;
             Cloud.setPlanLimit(false);
             Cloud._forbidden = true;
         } else if (responseCode == 200) {
