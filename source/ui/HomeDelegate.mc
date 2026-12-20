@@ -29,7 +29,7 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
 
     public function onMenu() as Boolean {
         var menu = SettingsMenu.createMenu();
-        WatchUi.pushView(menu, new SettingsMenuDelegate(), WatchUi.SLIDE_LEFT);
+        WatchUi.pushView(menu, new SettingsMenuDelegate(menu), WatchUi.SLIDE_LEFT);
         return true;
     }
 

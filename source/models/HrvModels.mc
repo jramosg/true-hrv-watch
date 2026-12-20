@@ -1,5 +1,6 @@
 import Toybox.Lang;
 import Toybox.Time;
+import Toybox.WatchUi;
 
 module HrvModels {
     // Test protocols
@@ -48,15 +49,15 @@ module HrvModels {
             return "";
         }
         var parts = [] as Array<String>;
-        if ((tags & TAG_ALCOHOL) != 0) { parts.add("Alc"); }
-        if ((tags & TAG_SICK) != 0) { parts.add("Sick"); }
-        if ((tags & TAG_TRAVEL) != 0) { parts.add("Trv"); }
-        if ((tags & TAG_HARD_TRAIN) != 0) { parts.add("Hard"); }
-        if ((tags & TAG_LATE_MEAL) != 0) { parts.add("Meal"); }
-        if ((tags & TAG_CAFFEINE) != 0) { parts.add("Caff"); }
-        if ((tags & TAG_INJURY) != 0) { parts.add("Inj"); }
-        if ((tags & TAG_CYCLE) != 0) { parts.add("Cyc"); }
-        if ((tags & TAG_LOW_INTAKE) != 0) { parts.add("Fuel"); }
+        if ((tags & TAG_ALCOHOL) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortAlcohol) as String); }
+        if ((tags & TAG_SICK) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortSick) as String); }
+        if ((tags & TAG_TRAVEL) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortTravel) as String); }
+        if ((tags & TAG_HARD_TRAIN) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortHardTrain) as String); }
+        if ((tags & TAG_LATE_MEAL) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortLateMeal) as String); }
+        if ((tags & TAG_CAFFEINE) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortCaffeine) as String); }
+        if ((tags & TAG_INJURY) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortInjury) as String); }
+        if ((tags & TAG_CYCLE) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortCycle) as String); }
+        if ((tags & TAG_LOW_INTAKE) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortLowIntake) as String); }
         var out = "";
         for (var i = 0; i < parts.size(); i++) {
             if (i > 0) { out += ","; }
@@ -65,6 +66,8 @@ module HrvModels {
         return out;
     }
 
+    // Canonical English wire format written to Intervals.icu wellness comments
+    // and parsed back by IntervalsSync.mc and true-hrv-cloud.
     function formatTagsFull(tags as Number) as String {
         if (tags == 0) {
             return "";

@@ -20,7 +20,7 @@ class TrueHrvGlanceView extends WatchUi.GlanceView {
         var titleColor = 0x00E5FF;
         var dotColor = 0x29B6F6;
         var haloColor = 0x0C3A52;
-        var rmssdText = "Ready to measure";
+        var rmssdText = WatchUi.loadResource(Rez.Strings.GlanceReady) as String;
         var scoreText = "";
 
         try {

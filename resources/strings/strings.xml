@@ -60,7 +60,6 @@
         <string id="SetIntervalsEnabled">Sync to Intervals.icu</string>
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
         <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
-        <string id="SetCloudApiBase">TrueHRV Cloud server URL (optional)</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">BUILDING</string>
@@ -141,6 +140,8 @@
         <string id="MeasureCancelConfirm">BACK again: cancel</string>
         <string id="MeasureBeats">beats</string>
         <string id="MeasureArtifacts">art</string>
+        <string id="MeasureHrLabel">HR</string>
+        <string id="MeasurePeakLabel">Peak</string>
 
         <!-- Poor Signal Gate -->
         <string id="PoorSignalTitle">Poor signal</string>
@@ -160,7 +161,7 @@
         <string id="QuestCondition">Physical Readiness</string>
         <string id="QuestTagsTitle">Lifestyle Tags</string>
         <string id="QuestHint">UP/DN set • SELECT next</string>
-        <string id="QuestSkip">BACK skip</string>
+        <string id="QuestSkip">BACK prev / skip</string>
         <string id="ScaleVeryLow">Very Low</string>
         <string id="ScaleLow">Low</string>
         <string id="ScaleModerate">Moderate</string>
@@ -180,6 +181,15 @@
         <string id="TagInjury">Injury / Pain</string>
         <string id="TagCycle">Menstrual Cycle</string>
         <string id="TagLowIntake">Low Intake / Dieting</string>
+        <string id="TagShortAlcohol">Alc</string>
+        <string id="TagShortSick">Sick</string>
+        <string id="TagShortTravel">Trv</string>
+        <string id="TagShortHardTrain">Hard</string>
+        <string id="TagShortLateMeal">Meal</string>
+        <string id="TagShortCaffeine">Caff</string>
+        <string id="TagShortInjury">Inj</string>
+        <string id="TagShortCycle">Cyc</string>
+        <string id="TagShortLowIntake">Fuel</string>
         <string id="TagDone">Save &amp; Finish</string>
 
         <!-- Summary -->
@@ -235,6 +245,7 @@
         <string id="InsightsTagLowIntake">Low Intake</string>
         <string id="HistoryTitle">History</string>
         <string id="HistoryEmpty">No history recorded yet</string>
+        <string id="HistoryLegend">O Ortho • # Tags • * Sync</string>
         <string id="HistoryDeleteHint">START: Delete</string>
         <string id="HistoryDeleteHintTouch">Tap: Delete</string>
         <string id="DeleteConfirmOne">Delete $1$ ($2$ ms) from watch?</string>

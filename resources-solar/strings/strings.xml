@@ -16,7 +16,7 @@
         <string id="PoorSignalHint2">Stay still</string>
         <string id="PoorSignalAction">Repeat</string>
         <string id="QuestHint">UP/DN • SELECT</string>
-        <string id="QuestSkip">BACK: skip</string>
+        <string id="QuestSkip">BACK prev/skip</string>
         <string id="SummaryTitle">Summary</string>
         <string id="AdviceBuildingDesc">Need 4+ days</string>
         <string id="AdviceAmberDesc">Go easy today</string>
@@ -26,6 +26,7 @@
         <string id="PoorSignalTitle">Signal</string>
         <string id="SummaryDetailsTitle">Data</string>
         <string id="HistoryTitle">Log</string>
+        <string id="HistoryLegend">O:Ort #:Tag *S</string>
         <string id="MeasureWarmup">Settling</string>
         <string id="InsightsTitle">Tags</string>
         <string id="TrendsTitle">$1$d trend</string>

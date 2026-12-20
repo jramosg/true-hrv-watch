@@ -60,7 +60,6 @@
         <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
         <string id="SetIntervalsApiKey">API Key de Intervals.icu</string>
-        <string id="SetCloudApiBase">URL del servidor TrueHRV Cloud (opcional)</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">CALIBRANDO</string>
@@ -141,6 +140,8 @@
         <string id="MeasureCancelConfirm">BACK otra vez: salir</string>
         <string id="MeasureBeats">lat</string>
         <string id="MeasureArtifacts">art</string>
+        <string id="MeasureHrLabel">FC</string>
+        <string id="MeasurePeakLabel">Pico</string>
 
         <!-- Poor Signal Gate -->
         <string id="PoorSignalTitle">Señal pobre</string>
@@ -160,7 +161,7 @@
         <string id="QuestCondition">Estado Físico</string>
         <string id="QuestTagsTitle">Factores hoy</string>
         <string id="QuestHint">UP/DN • SELECT sigue</string>
-        <string id="QuestSkip">BACK saltar</string>
+        <string id="QuestSkip">BACK atrás/saltar</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
         <string id="ScaleModerate">Moderado</string>
@@ -180,6 +181,15 @@
         <string id="TagInjury">Lesión / Molestia</string>
         <string id="TagCycle">Ciclo menstrual</string>
         <string id="TagLowIntake">Ingesta baja / Dieta</string>
+        <string id="TagShortAlcohol">Alc</string>
+        <string id="TagShortSick">Enf</string>
+        <string id="TagShortTravel">Viaje</string>
+        <string id="TagShortHardTrain">Duro</string>
+        <string id="TagShortLateMeal">Cena</string>
+        <string id="TagShortCaffeine">Caf</string>
+        <string id="TagShortInjury">Les</string>
+        <string id="TagShortCycle">Ciclo</string>
+        <string id="TagShortLowIntake">Dieta</string>
         <string id="TagDone">Guardar y Ver</string>
 
         <!-- Summary -->
@@ -235,6 +245,7 @@
         <string id="InsightsTagLowIntake">Ingesta baja</string>
         <string id="HistoryTitle">Historial</string>
         <string id="HistoryEmpty">Aún no hay registros</string>
+        <string id="HistoryLegend">O Ort • # Etiq • * Sync</string>
         <string id="HistoryDeleteHint">START: Eliminar</string>
         <string id="HistoryDeleteHintTouch">Tocar: Eliminar</string>
         <string id="DeleteConfirmOne">¿Eliminar $1$ ($2$ ms) del reloj?</string>

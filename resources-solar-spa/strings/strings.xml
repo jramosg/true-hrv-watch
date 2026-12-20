@@ -21,11 +21,12 @@
         <string id="PoorSignalHint2">Quédate quieto</string>
         <string id="PoorSignalAction">Repite</string>
         <string id="QuestHint">UP/DN • SELECT</string>
-        <string id="QuestSkip">BACK: saltar</string>
+        <string id="QuestSkip">BACK ant/salt.</string>
         <string id="SummaryTitle">Resumen</string>
         <string id="PoorSignalTitle">Señal</string>
         <string id="SummaryDetailsTitle">Datos</string>
         <string id="HistoryTitle">Historial</string>
+        <string id="HistoryLegend">O:Ort #:Et *Sy</string>
         <string id="MeasureWarmup">Ajustando</string>
         <string id="InsightsTitle">Etiquetas</string>
         <string id="TrendsTitle">Tend. $1$d</string>

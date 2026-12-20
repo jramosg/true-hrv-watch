@@ -49,7 +49,12 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onBack() as Boolean {
-        // Skip remaining questionnaire and save directly
+        if (_step > 0) {
+            _step -= 1;
+            _view.setStepAndValue(_step, _values);
+            return true;
+        }
+        // On step 1, skip questionnaire and save HRV reading without subjective ratings
         finalizeAndOpenSummary(0, false);
         return true;
     }

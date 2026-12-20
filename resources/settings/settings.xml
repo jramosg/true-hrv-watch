@@ -68,8 +68,5 @@
         <setting propertyKey="@Properties.intervalsApiKey" title="@Strings.SetIntervalsApiKey">
             <settingConfig type="alphaNumeric"/>
         </setting>
-        <setting propertyKey="@Properties.cloudApiBase" title="@Strings.SetCloudApiBase">
-            <settingConfig type="alphaNumeric"/>
-        </setting>
     </settings>
 </resources>

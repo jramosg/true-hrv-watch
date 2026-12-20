@@ -5,24 +5,14 @@ module SettingsMenu {
     function createMenu() as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => WatchUi.loadResource(Rez.Strings.MenuTitle) as String });
 
+        var proto = AppConfig.getProtocolType();
         menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.MenuProtocol) as String,
-            protocolLabel(AppConfig.getProtocolType()),
+            protocolLabel(proto),
             :protocol,
             null
         ));
-        menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuDuration) as String,
-            AppConfig.getMeasureDurationSec().toString() + " s",
-            :duration,
-            null
-        ));
-        menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuOrthoPhase) as String,
-            orthoLabel(AppConfig.getOrthoPhaseSec()),
-            :ortho_phase,
-            null
-        ));
+        menu.addItem(protocolTimerItem(proto));
         menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.MenuWarmup) as String,
             AppConfig.getWarmupSec().toString() + " s",
@@ -68,27 +58,52 @@ module SettingsMenu {
             AppConfig.isWatchCheckinEnabled(),
             null
         ));
-        menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuSyncNow) as String,
-            null,
-            :sync_now,
-            null
-        ));
-        menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuRestoreIntervals) as String,
-            null,
-            :restore_intervals,
-            null
-        ));
+        if (AppConfig.isIntervalsEnabled()) {
+            menu.addItem(new WatchUi.MenuItem(
+                WatchUi.loadResource(Rez.Strings.MenuSyncNow) as String,
+                null,
+                :sync_now,
+                null
+            ));
+            menu.addItem(new WatchUi.MenuItem(
+                WatchUi.loadResource(Rez.Strings.MenuRestoreIntervals) as String,
+                null,
+                :restore_intervals,
+                null
+            ));
+        }
         Cloud.go(Cloud.OP_MENU_ADD, menu, null);
-        menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuForgetSensor) as String,
-            savedSensorLabel(),
-            :forget_sensor,
-            null
-        ));
+        if (hasSavedSensor()) {
+            menu.addItem(new WatchUi.MenuItem(
+                WatchUi.loadResource(Rez.Strings.MenuForgetSensor) as String,
+                savedSensorLabel(),
+                :forget_sensor,
+                null
+            ));
+        }
 
         return menu;
+    }
+
+    function protocolTimerItem(proto as Number) as WatchUi.MenuItem {
+        if (proto == HrvModels.PROTOCOL_ORTHO) {
+            return new WatchUi.MenuItem(
+                WatchUi.loadResource(Rez.Strings.MenuOrthoPhase) as String,
+                orthoLabel(AppConfig.getOrthoPhaseSec()),
+                :ortho_phase,
+                null
+            );
+        }
+        return new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuDuration) as String,
+            AppConfig.getMeasureDurationSec().toString() + " s",
+            :duration,
+            null
+        );
+    }
+
+    function hasSavedSensor() as Boolean {
+        return AppConfig.getPreferredAntId() != 0 || AppConfig.getPreferredBleName().length() > 0;
     }
 
     function protocolLabel(proto as Number) as String {
@@ -136,6 +151,7 @@ module SettingsMenu {
 }
 
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
+    private var _menu as WatchUi.Menu2;
     private var _sync as IntervalsSync;
     private var _syncItem as WatchUi.MenuItem? = null;
     private var _restoreItem as WatchUi.MenuItem? = null;
@@ -144,8 +160,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     // The running restore reads Intervals.icu, not TrueHRV Cloud.
     private var _fromIntervals as Boolean = false;
 
-    public function initialize() {
+    public function initialize(menu as WatchUi.Menu2) {
         Menu2InputDelegate.initialize();
+        _menu = menu;
         _sync = new IntervalsSync();
     }
 
@@ -157,6 +174,14 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 ? HrvModels.PROTOCOL_ORTHO : HrvModels.PROTOCOL_MORNING;
             AppConfig.setProp("protocolType", nextP);
             item.setSubLabel(SettingsMenu.protocolLabel(nextP));
+            var timerIdx = _menu.findItemById(:duration);
+            if (timerIdx < 0) {
+                timerIdx = _menu.findItemById(:ortho_phase);
+            }
+            if (timerIdx >= 0) {
+                _menu.updateItem(SettingsMenu.protocolTimerItem(nextP), timerIdx);
+            }
+            WatchUi.requestUpdate();
         } else if (id == :duration) {
             var d = AppConfig.getMeasureDurationSec();
             var nextD = (d == 60) ? 90 : ((d == 90) ? 120 : ((d == 120) ? 180 : 60));
