@@ -87,7 +87,6 @@
         <string id="HomeNoDataSub">Con la banda, pulsa START</string>
         <string id="HomeNoDataSubShort">Pulsa START</string>
         <string id="HomeBaselineLabel">Base 7d</string>
-        <string id="HomeNormalRange">Normal</string>
         <string id="HomeDaysLabel">días</string>
 
         <!-- Measure -->
@@ -98,6 +97,8 @@
         <string id="MeasureConnecting">Conectando</string>
         <string id="MeasureReconnecting">Reconectando...</string>
         <string id="MeasureReconnectingShort">Reconect.</string>
+        <string id="MeasureCheckContact">Revisa contacto banda</string>
+        <string id="MeasureCheckContactShort">Revisa banda</string>
 
         <string id="MeasureConnected">Banda Conectada</string>
         <string id="MeasureConnectedShort">Conectada</string>
@@ -202,7 +203,6 @@
         <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Calidad</string>
         <string id="SummaryTags">Etiquetas</string>
-        <string id="SummarySensor">Sensor</string>
         <string id="SummaryFitSaved">FIT: Guardado</string>
         <string id="SummaryFitOff">FIT: No</string>
         <string id="SummarySynced">Sync: OK</string>
@@ -279,8 +279,6 @@
         <string id="CloudLinkWaiting">Sube hasta 75 días sin RR</string>
         <string id="CloudLinkDone">¡Vinculado!</string>
         <string id="CloudLinkError">No se pudo vincular. Reintenta.</string>
-        <string id="MenuOn">Sí</string>
-        <string id="MenuOff">No</string>
         <string id="MenuSyncOk">Sincronizado</string>
         <string id="MenuSyncFail">Error sync</string>
         <string id="MenuSyncNone">Todo al día</string>
