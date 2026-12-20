@@ -286,6 +286,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private var _deviceName as String = "BLE HRM";
     private var _noRrPackets as Number = 0;
     private var _emittedNoRrError as Boolean = false;
+    private var _contactLost as Boolean = false;
     private var _err as Number = BLE_E_NONE;
 
     public function initialize(listener as SensorManager) {
@@ -334,6 +335,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _profileThrew = false;
         _noRrPackets = 0;
         _emittedNoRrError = false;
+        _contactLost = false;
         _err = BLE_E_NONE;
         _running = true;
         // Pairings left by an earlier receiver in this run would make
@@ -360,6 +362,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         dropDevice();
         _phase = BLE_IDLE;
         _verifyName = false;
+        _contactLost = false;
         // Release the kept ScanResults (heap on the 128 KB watches).
         _candidate = null;
         _proven = null;
@@ -447,6 +450,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             if (_quietT >= QUIET_S) {
                 _err = BLE_E_DROP;
                 dropDevice();
+                _contactLost = false;
                 _listener.onBleDisconnected();
                 beginScan();
             } else if (_quietT >= QUIET_RETRY_S && !_resubscribed) {
@@ -792,6 +796,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 // and tick() gives up after RECONNECT_S.
                 _gattBusy = GATT_NONE;
                 setPhase(BLE_RECONNECT);
+                _contactLost = false;
                 _listener.onBleDisconnected();
             } else if (_phase == BLE_ENABLE) {
                 // Dropped before notifications were on: the listener was never
@@ -895,6 +900,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // device's fault). All other given-up candidates enter a temporary cooldown
     // so nearby straps can connect before retrying.
     private function giveUpDevice(skip as Boolean) as Void {
+        _contactLost = false;
         var c = _candidate;
         if (c != null) {
             if (skip && _byName && _profile == 2) {
@@ -1039,11 +1045,22 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     }
 
 
-    private function parseHeartRateMeasurement(bytes as Lang.ByteArray) as Void {
+    public function parseHeartRateMeasurement(bytes as Lang.ByteArray) as Void {
+        if (bytes.size() < 2) {
+            return;
+        }
         var idx = 0;
         var flags = bytes[idx];
         idx += 1;
 
+        var contactLost = (flags & 0x06) == 0x04;
+        if (contactLost) {
+            if (!_contactLost) {
+                _contactLost = true;
+                _listener.onBleContactChanged(true);
+            }
+            return;
+        }
         var hr16 = (flags & 0x01) != 0;
         var energyPresent = (flags & 0x08) != 0;
         var rrPresent = (flags & 0x10) != 0;
@@ -1065,6 +1082,14 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
 
         if (energyPresent) {
             idx += 2;
+        }
+
+        if (idx > bytes.size()) {
+            return;
+        }
+        if (_contactLost) {
+            _contactLost = false;
+            _listener.onBleContactChanged(false);
         }
 
         if (!rrPresent || idx + 1 >= bytes.size()) {

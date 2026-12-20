@@ -23,6 +23,7 @@ class SensorManager {
     private var _mode as Number = HrvModels.SENSOR_AUTO;
     private var _ticks as Number = 0;
     private var _bleNoRr as Boolean = false;
+    private var _bleGapOpen as Boolean = false;
     private var _savedBleThisRun as Boolean = false;
     // ANT+ device number searched for: the saved strap, or 0 for any strap.
     private var _antId as Number = 0;
@@ -44,6 +45,7 @@ class SensorManager {
         _mode = mode;
         _ticks = 0;
         _bleNoRr = false;
+        _bleGapOpen = false;
         _savedBleThisRun = false;
         _lastAntErr = ANT_E_NONE;
         _lastBleErr = BLE_E_NONE;
@@ -329,7 +331,8 @@ class SensorManager {
         }
         if (_lockedSource.equals(HrvModels.SRC_BLE) || _lockedSource.length() == 0) {
             var d = _delegate;
-            if (_lockedSource.equals(HrvModels.SRC_BLE) && d != null) {
+            if (_lockedSource.equals(HrvModels.SRC_BLE) && d != null && !_bleGapOpen) {
+                _bleGapOpen = true;
                 d.onSensorBeatGap();
             }
             _status = STATUS_SEARCHING;
@@ -348,7 +351,11 @@ class SensorManager {
             lockSource(HrvModels.SRC_BLE);
         }
         if (_lockedSource.equals(HrvModels.SRC_BLE)) {
-            if (!_savedBleThisRun && HrvCalculator.isValidRr(rrMs)) {
+            var validRr = HrvCalculator.isValidRr(rrMs);
+            if (validRr) {
+                _bleGapOpen = false;
+            }
+            if (!_savedBleThisRun && validRr) {
                 var b = _ble;
                 var label = (b != null) ? b.getDeviceLabel() : _sensorLabel;
                 if (label.length() > 0 && !label.equals("BLE HRM")) {
@@ -362,6 +369,22 @@ class SensorManager {
             var d = _delegate;
             if (d != null) {
                 d.onSensorBeat(hrBpm, rrMs, HrvModels.SRC_BLE, _sensorLabel);
+            }
+        }
+    }
+
+    public function onBleContactChanged(contactLost as Boolean) as Void {
+        if (!_running) {
+            return;
+        }
+        if (_lockedSource.equals(HrvModels.SRC_BLE) || _lockedSource.length() == 0) {
+            var d = _delegate;
+            if (d != null) {
+                if (contactLost && _lockedSource.equals(HrvModels.SRC_BLE) && !_bleGapOpen) {
+                    _bleGapOpen = true;
+                    d.onSensorBeatGap();
+                }
+                d.onSensorContactChanged(contactLost);
             }
         }
     }

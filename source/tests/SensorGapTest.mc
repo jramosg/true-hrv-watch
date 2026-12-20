@@ -10,6 +10,8 @@ class SensorGapSpyDelegate extends MeasureView {
     public var beats as Array<Float> = [] as Array<Float>;
     public var gaps as Number = 0;
     public var lastStatus as Number = -1;
+    public var contactLost as Boolean = false;
+    public var contactEvents as Array<Boolean> = [] as Array<Boolean>;
 
     public function initialize() {
         MeasureView.initialize();
@@ -25,6 +27,11 @@ class SensorGapSpyDelegate extends MeasureView {
 
     public function onSensorBeatGap() as Void {
         gaps += 1;
+    }
+
+    public function onSensorContactChanged(lost as Boolean) as Void {
+        contactLost = lost;
+        contactEvents.add(lost);
     }
 }
 
@@ -355,5 +362,100 @@ function measureViewOnAppStopIsIdempotent(logger as Test.Logger) as Boolean {
     // Once completed by app stop, onShow() must not restart hardware.
     view.onShow();
     view.onAppStop();
+    return true;
+}
+
+(:test)
+function bleContactLossGatesPacketsEmitsSingleGapAndRecovers(logger as Test.Logger) as Boolean {
+    var spy = new SensorGapSpyDelegate();
+    var mgr = new SensorManager(spy);
+    mgr.start(-1);
+    var rx = new BleHrmReceiver(mgr);
+
+    // 1. Pre-lock contact loss forwards contact state without emitting a beat gap.
+    rx.parseHeartRateMeasurement([0x04, 0]b);
+    Test.assertMessage(spy.contactLost, "pre-lock contact lost forwarded");
+    Test.assertMessage(spy.contactEvents.size() == 1, "single pre-lock contact event");
+    Test.assertMessage(spy.gaps == 0, "no beat gap before BLE lock");
+
+    // 2. Contact returns with valid RR (flags=0x16, HR=60, RR=1024 -> 1000 ms) and locks to BLE.
+    rx.parseHeartRateMeasurement([0x16, 60, 0x00, 0x04]b);
+    Test.assertMessage(!spy.contactLost, "contact restored on 0x16");
+    Test.assertMessage(spy.contactEvents.size() == 2 && !spy.contactEvents[1], "contact restored event");
+    Test.assertMessage(mgr.getLockedSource().equals(HrvModels.SRC_BLE), "locked to BLE");
+    Test.assertMessage(spy.beats.size() == 1, "initial valid RR forwarded");
+
+    // 3. 20 consecutive contact-lost packets (flags=0x04) do not trigger STATUS_ERROR_NO_RR
+    //    and emit exactly one beat gap and one contact-lost transition.
+    for (var i = 0; i < 20; i++) {
+        rx.parseHeartRateMeasurement([0x04, 0]b);
+    }
+    Test.assertMessage(mgr.getStatus() != mgr.STATUS_ERROR_NO_RR, "no false NO_RR on contact loss");
+    Test.assertMessage(spy.gaps == 1, "exactly one beat gap for contact-loss episode");
+    Test.assertMessage(spy.contactLost, "contactLost true during episode");
+    Test.assertMessage(spy.contactEvents.size() == 3 && spy.contactEvents[2], "single contact-lost transition");
+
+    // 4. Packet with flags=0x14 (contact lost + RR present) drops RR payload.
+    rx.parseHeartRateMeasurement([0x14, 60, 0x00, 0x04]b);
+    Test.assertMessage(spy.beats.size() == 1, "RR dropped when contact lost");
+    Test.assertMessage(spy.gaps == 1, "no duplicate gap on 0x14");
+    Test.assertMessage(spy.contactLost, "still contact lost on 0x14");
+
+    mgr.onBleDisconnected();
+    Test.assertMessage(spy.gaps == 1, "disconnect during contact loss does not cut twice");
+
+    // 5. Recovery packet (flags=0x16) clears contact loss and resumes valid RR recording.
+    rx.parseHeartRateMeasurement([0x16, 62, 0xE0, 0x03]b);
+    Test.assertMessage(!spy.contactLost, "contact cleared on recovery");
+    Test.assertMessage(spy.contactEvents.size() == 4 && !spy.contactEvents[3], "recovery event emitted");
+    Test.assertMessage(spy.beats.size() == 2, "valid RR resumes after recovery");
+
+    // 6. Second contact-loss episode emits a second single gap; 0x06 (no RR, valid contact) clears contact.
+    rx.parseHeartRateMeasurement([0x04, 0]b);
+    rx.parseHeartRateMeasurement([0x04, 0]b);
+    Test.assertMessage(spy.gaps == 2, "second episode emits second single gap");
+    Test.assertMessage(spy.contactLost, "contact lost in second episode");
+    rx.parseHeartRateMeasurement([0x06, 58]b);
+    Test.assertMessage(!spy.contactLost, "0x06 clears contact lost");
+
+    // 7. When locked to ANT+, BLE contact-loss callbacks are ignored.
+    mgr.start(-1);
+    mgr.onAntBeat(58, 1034.0f);
+    var gapsBeforeAnt = spy.gaps;
+    var eventsBeforeAnt = spy.contactEvents.size();
+    mgr.onBleContactChanged(true);
+    Test.assertMessage(spy.gaps == gapsBeforeAnt, "no gap on BLE contact loss while ANT+ locked");
+    Test.assertMessage(spy.contactEvents.size() == eventsBeforeAnt, "no contact event while ANT+ locked");
+
+    mgr.dispose();
+    return true;
+}
+
+(:test)
+function bleBpmOnlySensorStillTriggersNoRrError(logger as Test.Logger) as Boolean {
+    // 1. 15 consecutive packets with flags=0x06 (contact detected, no RR) -> STATUS_ERROR_NO_RR.
+    var spy1 = new SensorGapSpyDelegate();
+    var mgr1 = new SensorManager(spy1);
+    mgr1.start(-1);
+    var rx1 = new BleHrmReceiver(mgr1);
+    for (var i = 0; i < 15; i++) {
+        rx1.parseHeartRateMeasurement([0x06, 64]b);
+    }
+    Test.assertMessage(mgr1.getStatus() == mgr1.STATUS_ERROR_NO_RR, "0x06 x15 triggers STATUS_ERROR_NO_RR");
+    Test.assertMessage(!spy1.contactLost, "0x06 does not mark contact lost");
+    mgr1.dispose();
+
+    // 2. 15 consecutive packets with flags=0x00 (contact unsupported, no RR) -> STATUS_ERROR_NO_RR.
+    var spy2 = new SensorGapSpyDelegate();
+    var mgr2 = new SensorManager(spy2);
+    mgr2.start(-1);
+    var rx2 = new BleHrmReceiver(mgr2);
+    for (var j = 0; j < 15; j++) {
+        rx2.parseHeartRateMeasurement([0x00, 64]b);
+    }
+    Test.assertMessage(mgr2.getStatus() == mgr2.STATUS_ERROR_NO_RR, "0x00 x15 triggers STATUS_ERROR_NO_RR");
+    Test.assertMessage(!spy2.contactLost, "0x00 does not mark contact lost");
+    mgr2.dispose();
+
     return true;
 }
