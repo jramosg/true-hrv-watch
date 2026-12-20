@@ -738,6 +738,14 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
 
     public function onConnectedStateChanged(device as BluetoothLowEnergy.Device, state as BluetoothLowEnergy.ConnectionState) as Void {
         if (!_running) {
+            // A pairing that completed after stop(): release it so the strap
+            // is not stranded on an orphaned handle.
+            if (state == BluetoothLowEnergy.CONNECTION_STATE_CONNECTED) {
+                try {
+                    BluetoothLowEnergy.unpairDevice(device);
+                } catch (ex) {
+                }
+            }
             return;
         }
         if (state == BluetoothLowEnergy.CONNECTION_STATE_CONNECTED) {

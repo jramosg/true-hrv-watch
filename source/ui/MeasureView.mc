@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -51,6 +52,7 @@ class MeasureView extends WatchUi.View {
     private var _cancelTicks as Number = 0;
     private var _completed as Boolean = false;
     private var _started as Boolean = false;
+    private var _stopCb as Method? = null;
 
     public function initialize() {
         View.initialize();
@@ -79,6 +81,7 @@ class MeasureView extends WatchUi.View {
             var t = new Timer.Timer();
             _timer = t;
             t.start(method(:onTick), 1000, true);
+            setStopFlush(true);
         }
     }
 
@@ -118,7 +121,35 @@ class MeasureView extends WatchUi.View {
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 
+    public function onAppStop() as Void {
+        if (_completed) {
+            _stopCb = null;
+            return;
+        }
+        _completed = true;
+        stopHardware(true);
+        _stopCb = null;
+        _sensorMgr.dispose();
+    }
+
+    private function setStopFlush(on as Boolean) as Void {
+        var app = Application.getApp();
+        if (!(app has :addStopFlush)) {
+            return;
+        }
+        var trueApp = app as TrueHrvApp;
+        if (_stopCb != null) {
+            trueApp.removeStopFlush(_stopCb as Method);
+            _stopCb = null;
+        }
+        if (on) {
+            _stopCb = method(:onAppStop);
+            trueApp.addStopFlush(_stopCb as Method);
+        }
+    }
+
     private function stopHardware(discardFit as Boolean) as Void {
+        setStopFlush(false);
         _started = false;
         var t = _timer;
         if (t != null) {
