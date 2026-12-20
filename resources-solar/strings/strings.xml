@@ -13,7 +13,6 @@
         <string id="MeasureErrNoRrDesc">Only BPM</string>
         <string id="MeasureErrNoRrHint">Try ANT+ strap</string>
         <string id="SummaryCloudOffline">No phone</string>
-        <string id="CloudLinkOffline">No phone</string>
         <string id="MeasureCancelConfirm">BACK: cancel</string>
         <string id="MeasureCheckContact">Check strap</string>
         <string id="MeasureCheckContactShort">Check strap</string>

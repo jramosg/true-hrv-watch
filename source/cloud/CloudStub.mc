@@ -18,7 +18,8 @@ module Cloud {
     const OP_MENU_SELECT = 9;
     const OP_RESTORE = 10;
     const OP_STATUS = 11;
-    const OP_SET_STATUS_CB = 12;
+    const OP_MANUAL_SYNC = 12;
+    const OP_SET_STATUS_CB = 13;
 
     const STATE_OFF = 0;
     const STATE_UNLINKED = 1;

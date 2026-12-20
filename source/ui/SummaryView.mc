@@ -13,7 +13,7 @@ class SummaryView extends WatchUi.View {
     private var _page as Number = 0;
     private var _totalPages as Number = 3;
     private var _syncState as Number = 0; // 0=off, 1=pending, 2=ok, 3=fail
-    private var _cloudState as Array<Number> = [0] as Array<Number>;
+    private var _cloudState as Array<Number> = [0, 0] as Array<Number>;
     private var _syncStarted as Boolean = false;
 
     public function initialize(
@@ -222,6 +222,7 @@ class SummaryView extends WatchUi.View {
 
     private function cloudStatus() as Number {
         _cloudState[0] = 0;
+        _cloudState[1] = 0;
         Cloud.go(Cloud.OP_STATUS, _cloudState, null);
         return _cloudState[0];
     }
@@ -234,6 +235,7 @@ class SummaryView extends WatchUi.View {
             if (cs == Cloud.STATE_PLAN_LIMIT) {
                 return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
             }
+            var pending = _cloudState[1];
             if (_syncState == 3) {
                 return IntervalsSync.errorLabel(_sync.lastError);
             }
@@ -241,13 +243,16 @@ class SummaryView extends WatchUi.View {
                 return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
             }
             if (cs == Cloud.STATE_OFFLINE) {
-                return WatchUi.loadResource(Rez.Strings.SummaryCloudOffline) as String;
+                var off = WatchUi.loadResource(Rez.Strings.SummaryCloudOffline) as String;
+                return (pending > 0) ? (off + " (" + pending.toString() + ")") : off;
             }
             if (cs == Cloud.STATE_RETRY_FAILED) {
-                return WatchUi.loadResource(Rez.Strings.SummaryCloudQueued) as String;
+                var queued = WatchUi.loadResource(Rez.Strings.SummaryCloudQueued) as String;
+                return (pending > 0) ? (queued + " (" + pending.toString() + ")") : queued;
             }
             if (cs == Cloud.STATE_PENDING || _syncState == 1) {
-                return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
+                var pend = WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
+                return (cs == Cloud.STATE_PENDING && pending > 0) ? (pend + " (" + pending.toString() + ")") : pend;
             }
             return WatchUi.loadResource(Rez.Strings.SummarySynced) as String;
         }
