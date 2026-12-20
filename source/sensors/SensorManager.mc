@@ -355,6 +355,21 @@ class SensorManager {
         }
     }
 
+    public function onBleContactChanged(contactLost as Boolean) as Void {
+        if (!_running) {
+            return;
+        }
+        if (_lockedSource.equals(HrvModels.SRC_BLE) || _lockedSource.length() == 0) {
+            var d = _delegate;
+            if (d != null) {
+                if (contactLost && _lockedSource.equals(HrvModels.SRC_BLE)) {
+                    d.onSensorBeatGap();
+                }
+                d.onSensorContactChanged(contactLost);
+            }
+        }
+    }
+
     public function onBleNoRrIntervals(label as String) as Void {
         if (!_running) {
             return;

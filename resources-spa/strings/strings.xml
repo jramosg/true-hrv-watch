@@ -99,6 +99,8 @@
         <string id="MeasureConnecting">Conectando</string>
         <string id="MeasureReconnecting">Reconectando...</string>
         <string id="MeasureReconnectingShort">Reconect.</string>
+        <string id="MeasureCheckContact">Revisa contacto banda</string>
+        <string id="MeasureCheckContactShort">Revisa banda</string>
 
         <string id="MeasureConnected">Banda Conectada</string>
         <string id="MeasureConnectedShort">Conectada</string>

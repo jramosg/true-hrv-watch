@@ -4767,6 +4767,240 @@ def check_sensor_gap_invariants():
         ok("BLE disconnect gap forwarding and ANT+ wall-clock freshness invariants verified")
 
 
+def check_ble_contact_loss():
+    """Verify GATT sensor contact-bit gating, live strap-contact feedback, strings, and behavioral mirror."""
+    errors_before = len(ERRORS)
+
+    ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    mgr_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    view_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    test_src = open(os.path.join(ROOT, "source/tests/SensorGapTest.mc"), "r", encoding="utf-8").read()
+    methods_src = open(os.path.join(ROOT, "docs/METHODS.md"), "r", encoding="utf-8").read()
+
+    # 1. All four string catalogs define MeasureCheckContact and MeasureCheckContactShort; solar <= 14 chars
+    catalogs = [
+        ("resources/strings/strings.xml", None),
+        ("resources-spa/strings/strings.xml", None),
+        ("resources-solar/strings/strings.xml", 14),
+        ("resources-solar-spa/strings/strings.xml", 14),
+    ]
+    for rel_path, max_len in catalogs:
+        root = ET.parse(os.path.join(ROOT, rel_path)).getroot()
+        smap = {el.attrib["id"]: (el.text or "") for el in root.findall(".//string")}
+        for key in ("MeasureCheckContact", "MeasureCheckContactShort"):
+            val = smap.get(key, "")
+            if not val:
+                fail(f"{rel_path} missing or empty string id: {key}")
+            elif max_len is not None and len(val) > max_len:
+                fail(f"{rel_path} string {key} exceeds {max_len} chars: '{val}' ({len(val)})")
+
+    # 2. Static invariants on BleHrmReceiver.mc
+    for sym in (
+        "private var _contactLost as Boolean = false;",
+        "var contactLost = (flags & 0x06) == 0x04;",
+        "_listener.onBleContactChanged(true);",
+        "_listener.onBleContactChanged(false);",
+    ):
+        if sym not in ble_src:
+            fail(f"BleHrmReceiver.mc missing expected contact-loss symbol: {sym}")
+    for fn_name in ("start", "stop", "onDescriptorWrite"):
+        body = mc_function_body(ble_src, fn_name) or ""
+        if "_contactLost = false;" not in body:
+            fail(f"BleHrmReceiver.{fn_name}() must reset _contactLost = false")
+
+    # 3. Static invariants on SensorManager.mc
+    sm_body = mc_function_body(mgr_src, "onBleContactChanged") or ""
+    if not sm_body:
+        fail("SensorManager.mc missing onBleContactChanged()")
+    else:
+        for sym in ("!_running", "HrvModels.SRC_BLE", "d.onSensorBeatGap();", "d.onSensorContactChanged(contactLost);"):
+            if sym not in sm_body:
+                fail(f"SensorManager.onBleContactChanged() missing: {sym}")
+        if "_ble = null" in sm_body or "STATUS_ERROR_NO_RR" in sm_body:
+            fail("SensorManager.onBleContactChanged() must not tear down _ble or set STATUS_ERROR_NO_RR")
+
+    # 4. Static invariants on MeasureView.mc
+    for sym in (
+        "private var _contactLost as Boolean = false;",
+        "public function onSensorContactChanged(contactLost as Boolean) as Void",
+        "Rez.Strings.MeasureCheckContact",
+        "Rez.Strings.MeasureCheckContactShort",
+        "!_signalLost && !_contactLost && _liveRr > 0.0f",
+        "if (_signalLost || _contactLost)",
+        "if (_noBeatSec >= SIGNAL_STALE_S && !_signalLost && !_contactLost)",
+    ):
+        if sym not in view_src:
+            fail(f"MeasureView.mc missing expected contact-loss symbol: {sym}")
+
+    # 5. Unit test & docs coverage
+    for sym in (
+        "onSensorContactChanged(",
+        "bleContactLossGatesPacketsEmitsSingleGapAndRecovers",
+        "bleBpmOnlySensorStillTriggersNoRrError",
+    ):
+        if sym not in test_src:
+            fail(f"SensorGapTest.mc missing expected BLE contact-loss test symbol: {sym}")
+    if "onBleContactChanged" not in methods_src or "MeasureCheckContact" not in methods_src:
+        fail("docs/METHODS.md Section 8 item 4 must document BLE contact-bit handling and MeasureCheckContact")
+
+    # 6. Behavioral mirror of BleHrmReceiver -> SensorManager -> MeasureView
+    class SimBleContactReceiver:
+        def __init__(self, listener):
+            self.listener = listener
+            self.no_rr = 0
+            self.emitted_no_rr = False
+            self.contact_lost = False
+
+        def parse(self, raw):
+            if len(raw) < 2:
+                return
+            flags = raw[0]
+            idx = 1
+            contact_lost = (flags & 0x06) == 0x04
+            if contact_lost:
+                if not self.contact_lost:
+                    self.contact_lost = True
+                    self.listener.on_ble_contact_changed(True)
+                return
+            if self.contact_lost:
+                self.contact_lost = False
+                self.listener.on_ble_contact_changed(False)
+            hr16 = (flags & 0x01) != 0
+            energy = (flags & 0x08) != 0
+            rr_present = (flags & 0x10) != 0
+            if hr16:
+                if idx + 1 >= len(raw):
+                    return
+                hr = raw[idx] | (raw[idx + 1] << 8)
+                idx += 2
+            else:
+                if idx >= len(raw):
+                    return
+                hr = raw[idx]
+                idx += 1
+            if energy:
+                idx += 2
+            if not rr_present or idx + 1 >= len(raw):
+                self.no_rr += 1
+                if self.no_rr >= 15 and not self.emitted_no_rr:
+                    self.emitted_no_rr = True
+                    self.listener.on_ble_no_rr()
+                return
+            self.no_rr = 0
+            self.emitted_no_rr = False
+            while idx + 1 < len(raw):
+                raw_rr = raw[idx] | (raw[idx + 1] << 8)
+                idx += 2
+                self.listener.on_ble_beat(hr, (raw_rr * 1000.0) / 1024.0)
+
+    class SimContactStack:
+        def __init__(self, state="RECORDING"):
+            self.running = True
+            self.locked = ""
+            self.ble_connected = True
+            self.status = "CONNECTED"
+            self.state = state
+            self.beats = []
+            self.gaps = 0
+            self.contact_lost = False
+            self.signal_lost = False
+            self.cancel_armed = False
+            self.live_hr = 0
+            self.live_rr = 0.0
+            self.beat_flash = False
+            self.no_beat_sec = 0
+            self.vibes = 0
+
+        def on_ble_beat(self, hr, rr):
+            if not self.running:
+                return
+            if not self.locked:
+                self.locked = "BLE"
+            if self.locked == "BLE":
+                self.beats.append(rr)
+                self.live_hr = hr
+                self.live_rr = rr
+                self.beat_flash = not self.beat_flash
+                self.no_beat_sec = 0
+                self.signal_lost = False
+                self.contact_lost = False
+
+        def on_ble_contact_changed(self, lost):
+            if not self.running:
+                return
+            if self.locked == "BLE" or self.locked == "":
+                if lost and self.locked == "BLE":
+                    self.gaps += 1
+                was = self.contact_lost
+                self.contact_lost = lost
+                if lost:
+                    self.signal_lost = False
+                    self.live_rr = 0.0
+                    self.beat_flash = False
+                    if not was and self.state in ("WARMUP", "RECORDING", "STAND_UP", "STANDING"):
+                        self.vibes += 1
+
+        def on_ble_no_rr(self):
+            self.ble_connected = False
+            self.status = "ERROR_NO_RR"
+
+        def on_tick(self):
+            self.no_beat_sec += 1
+            if self.no_beat_sec >= 5 and not self.signal_lost and not self.contact_lost:
+                self.signal_lost = True
+                self.contact_lost = False
+
+        def footer(self):
+            if self.cancel_armed:
+                return "MeasureCancelConfirm"
+            if self.contact_lost:
+                return "MeasureCheckContact"
+            return "NORMAL"
+
+        def rr_text(self):
+            return f"{self.live_rr:.0f} ms" if (not self.signal_lost and not self.contact_lost and self.live_rr > 0.0) else "-- ms"
+
+    # Scenario A: 20x 0x04 after BLE lock, then 0x14 (contact lost + RR), then 0x16 recovery
+    for st in ("WARMUP", "RECORDING", "STAND_UP", "STANDING"):
+        stack = SimContactStack(state=st)
+        rx = SimBleContactReceiver(stack)
+        rx.parse([0x16, 60, 0x00, 0x04])
+        assert stack.locked == "BLE" and len(stack.beats) == 1 and stack.rr_text() == "1000 ms"
+
+        for _ in range(20):
+            rx.parse([0x04, 0])
+            stack.on_tick()
+        assert stack.status != "ERROR_NO_RR" and stack.ble_connected
+        assert stack.gaps == 1 and stack.contact_lost and not stack.signal_lost and stack.vibes == 1
+        assert stack.footer() == "MeasureCheckContact" and stack.rr_text() == "-- ms"
+
+        # _cancelArmed takes priority over _contactLost
+        stack.cancel_armed = True
+        assert stack.footer() == "MeasureCancelConfirm"
+        stack.cancel_armed = False
+        assert stack.footer() == "MeasureCheckContact"
+
+        # 0x14 (contact lost + RR present) drops RR payload
+        rx.parse([0x14, 60, 0x00, 0x04])
+        assert len(stack.beats) == 1 and stack.gaps == 1 and stack.contact_lost
+
+        # 0x16 restores contact and resumes RR
+        rx.parse([0x16, 62, 0xE0, 0x03])
+        assert not stack.contact_lost and len(stack.beats) == 2 and stack.footer() == "NORMAL"
+        assert stack.rr_text() == "969 ms"
+
+    # Scenario B: 15x 0x06 and 15x 0x00 still trigger ERROR_NO_RR
+    for flag in (0x06, 0x00):
+        stack = SimContactStack()
+        rx = SimBleContactReceiver(stack)
+        for _ in range(15):
+            rx.parse([flag, 60])
+        assert stack.status == "ERROR_NO_RR" and not stack.ble_connected and not stack.contact_lost
+
+    if len(ERRORS) == errors_before:
+        ok("BLE contact-loss gating, single beat-gap, live UI feedback, and BPM-only fallback verified")
+
+
 def check_cloud_pairing_backfill_and_plan_limits():
     errors_before = len(ERRORS)
     menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
@@ -4830,6 +5064,7 @@ if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
     check_sensor_gap_invariants()
+    check_ble_contact_loss()
     check_poor_signal_gate()
     check_interpretation_features()
     check_fit_save_at_measurement_end()
