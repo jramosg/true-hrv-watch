@@ -24,6 +24,8 @@
         <string id="CloudLinkExpired">Cód. caducado</string>
         <string id="CloudLinkRetry">SELECT: Reint.</string>
         <string id="MeasureCancelConfirm">BACK: salir</string>
+        <string id="MeasureCheckContact">Revisa banda</string>
+        <string id="MeasureCheckContactShort">Revisa banda</string>
         <string id="PoorSignalHint1">Ajusta la banda</string>
         <string id="PoorSignalHint2">Quédate quieto</string>
         <string id="PoorSignalAction">Repite</string>
