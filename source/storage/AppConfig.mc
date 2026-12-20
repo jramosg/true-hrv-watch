@@ -142,10 +142,13 @@ module AppConfig {
         return 0;
     }
 
+    // The two setters write only when the value is valid and changed (Storage is flash).
     function setPreferredAntId(deviceId as Number) as Void {
-        try {
-            Storage.setValue(KEY_PREF_ANT_ID, deviceId);
-        } catch (ex) {
+        if (deviceId > 0 && deviceId != getPreferredAntId()) {
+            try {
+                Storage.setValue(KEY_PREF_ANT_ID, deviceId);
+            } catch (ex) {
+            }
         }
     }
 
@@ -161,8 +164,17 @@ module AppConfig {
     }
 
     function setPreferredBleName(name as String) as Void {
+        if (name.length() > 0 && !name.equals("BLE HRM") && !name.equals(getPreferredBleName())) {
+            try {
+                Storage.setValue(KEY_PREF_BLE_NAME, name);
+            } catch (ex) {
+            }
+        }
+    }
+
+    function clearPreferredBleName() as Void {
         try {
-            Storage.setValue(KEY_PREF_BLE_NAME, name);
+            Storage.deleteValue(KEY_PREF_BLE_NAME);
         } catch (ex) {
         }
     }
