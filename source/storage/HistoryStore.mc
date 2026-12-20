@@ -505,12 +505,17 @@ module HistoryStore {
     function sortByTimestamp(records as Array<HrvModels.DailyRecord>) as Void {
         var n = records.size();
         for (var i = 0; i < n - 1; i++) {
+            var swapped = false;
             for (var j = 0; j < n - i - 1; j++) {
                 if (records[j].ts > records[j + 1].ts) {
                     var tmp = records[j];
                     records[j] = records[j + 1];
                     records[j + 1] = tmp;
+                    swapped = true;
                 }
+            }
+            if (!swapped) {
+                break;
             }
         }
     }
