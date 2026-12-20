@@ -541,3 +541,132 @@ function cloudBackfillKeepsCursorOn429AndRejectsLateReply(logger as Test.Logger)
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
     return keptCursor && isolated;
 }
+
+(:test, :cloudtest)
+function cloudMenuLabelsAndStatusReportPendingAndOverflowCounts(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue(Cloud.TOKEN_KEY, "token");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.setOutboxOverflow(false);
+    Cloud.setPlanLimit(false);
+    Cloud._forbidden = false;
+    Cloud._sync = null;
+
+    var st1 = [0] as Array<Number>;
+    var st2 = [0, 99] as Array<Number>;
+    Cloud.go(Cloud.OP_STATUS, st1, null);
+    Cloud.go(Cloud.OP_STATUS, st2, null);
+    var emptyOk = st1[0] == 2 && st2[0] == 2 && st2[1] == 0
+        && (WatchUi.loadResource(Rez.Strings.CloudLinked) as String).equals(Cloud.menuLabel())
+        && (WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String).equals(Cloud.syncMenuLabel());
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 45.0f;
+    rec.lnRmssd = 3.8f;
+    rec.rhr = 52.0f;
+    var res = new HrvModels.HrvMeasurementResult();
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+    rec.date = "2026-03-06";
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+
+    Cloud.go(Cloud.OP_STATUS, st2, null);
+    var wantPending = "2 " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
+    var pendingOk = st2[0] == 3 && st2[1] == 2
+        && wantPending.equals(Cloud.menuLabel())
+        && wantPending.equals(Cloud.syncMenuLabel());
+
+    for (var i = 0; i < Cloud.MAX_OUTBOX; i++) {
+        rec.date = "2026-03-1" + i.toString();
+        Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+    }
+    Cloud.go(Cloud.OP_STATUS, st2, null);
+    var wantMenuOver = (WatchUi.loadResource(Rez.Strings.CloudOutboxOverflow) as String) + " (7/7)";
+    var wantSyncOver = (WatchUi.loadResource(Rez.Strings.CloudOutboxFull) as String) + " (7/7)";
+    var overflowOk = Cloud.hasOutboxOverflow() && st2[1] == Cloud.MAX_OUTBOX
+        && wantMenuOver.equals(Cloud.menuLabel())
+        && wantSyncOver.equals(Cloud.syncMenuLabel());
+
+    Cloud.clearToken();
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    return emptyOk && pendingOk && overflowOk;
+}
+
+(:test, :cloudtest)
+function cloudManualSyncResetsFailedStateAndUpdatesMenuItem(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue(Cloud.TOKEN_KEY, "token");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.setOutboxOverflow(false);
+    Cloud.setPlanLimit(false);
+    Cloud._forbidden = false;
+    Cloud._sync = null;
+
+    var item = new WatchUi.MenuItem("Sync Cloud", "...", :cloud_sync, null);
+    Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
+    var emptySub = (WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String).equals(item.getSubLabel())
+        && Cloud._syncItem == null;
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 45.0f;
+    rec.lnRmssd = 3.8f;
+    rec.rhr = 52.0f;
+    var res = new HrvModels.HrvMeasurementResult();
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+    rec.date = "2026-03-06";
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+
+    var sync = new CloudSync();
+    Cloud._sync = sync;
+    // Exhaust MAX_RETRIES = 3 to enter _failed state.
+    for (var i = 0; i < 4; i++) {
+        sync.onUploadResponse(500, null);
+        if (!sync.hasFailed()) {
+            sync.onRetry();
+        }
+    }
+    var st = [0, 0] as Array<Number>;
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var failedBefore = sync.hasFailed() && st[0] == 5 && st[1] == 2;
+
+    Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
+    var resetFailed = !sync.hasFailed();
+
+    // 402 plan limit and 403 forbidden are cleared by manual sync.
+    Cloud._syncItem = item;
+    sync.onUploadResponse(402, null);
+    var on402 = Cloud.hasPlanLimit() && Cloud._syncItem == null
+        && (WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(item.getSubLabel());
+    Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
+    var cleared402 = !Cloud.hasPlanLimit();
+
+    Cloud._syncItem = item;
+    sync.onUploadResponse(403, null);
+    var on403 = Cloud._forbidden && Cloud._syncItem == null
+        && (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String).equals(item.getSubLabel());
+    Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
+    var cleared403 = !Cloud._forbidden;
+
+    // Draining updates sublabel with remaining count and clears _syncItem on completion.
+    Cloud._syncItem = item;
+    sync.onUploadResponse(200, {});
+    var midDrain = ("1 " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String)).equals(item.getSubLabel())
+        && Cloud._syncItem == item;
+    sync.onUploadResponse(200, {});
+    var doneDrain = (WatchUi.loadResource(Rez.Strings.MenuSyncOk) as String).equals(item.getSubLabel())
+        && Cloud._syncItem == null;
+
+    // Unlink clears any stored menu item reference.
+    Cloud._syncItem = item;
+    Cloud.clearToken();
+    var clearedUnlink = Cloud._syncItem == null;
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+
+    return emptySub && failedBefore && resetFailed
+        && on402 && cleared402 && on403 && cleared403
+        && midDrain && doneDrain && clearedUnlink;
+}
+
