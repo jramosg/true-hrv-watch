@@ -4592,12 +4592,21 @@ def check_warmup_beat_gate():
     if "enterWarmupOrRecording()" not in beat_body:
         fail("MeasureView.onSensorBeat() must call enterWarmupOrRecording() on first valid RR beat")
 
+    m_init = re.search(r"\bfunction\s+initialize\s*\(", measure_src)
+    init_body = extract_brace_block(measure_src, m_init.start()) if m_init else ""
+    for sym in (
+        "Rez.Strings.MeasureConnected",
+        "Rez.Strings.MeasureWaitingBeat",
+    ):
+        if sym not in init_body:
+            fail(f"MeasureView.initialize() missing cached connected waiting state symbol: {sym}")
+
     m_draw = re.search(r"\bfunction\s+drawSearching\s*\(", measure_src)
     draw_body = extract_brace_block(measure_src, m_draw.start()) if m_draw else ""
     for sym in (
         "_sensorMgr.getStatus() == _sensorMgr.STATUS_CONNECTED",
-        "Rez.Strings.MeasureConnected",
-        "Rez.Strings.MeasureWaitingBeat",
+        "_strConnected",
+        "_strWaitingBeat",
         "_sensorLabel",
     ):
         if sym not in draw_body:
@@ -4826,6 +4835,231 @@ def check_cloud_pairing_backfill_and_plan_limits():
         ok("Cloud pairing, resumable backfill, separate 402/403, and SummaryView status verified")
 
 
+def check_measure_view_string_caching():
+    """Verify MeasureView caches invariant strings in initialize() and lazily caches rare states."""
+    errors_before = len(ERRORS)
+
+    view_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_map = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}
+
+    def get_fn_body(fn_name):
+        m = re.search(rf"\bfunction\s+{fn_name}\s*\(", view_src)
+        if not m:
+            fail(f"MeasureView.mc missing {fn_name}()")
+            return ""
+        body = extract_brace_block(view_src, m.start())
+        if body is None:
+            fail(f"Could not parse {fn_name}() body in MeasureView.mc")
+            return ""
+        return body
+
+    # 1. Zero WatchUi.loadResource calls in active hot-path draw methods
+    for fn_name in ("onUpdate", "drawReconnectingBanner", "drawBreathingCue"):
+        body = get_fn_body(fn_name)
+        if "WatchUi.loadResource" in body:
+            fail(f"MeasureView.{fn_name}() must not call WatchUi.loadResource per frame")
+
+    # 2. initialize() caches invariant strings and gates optional protocol labels
+    init_body = get_fn_body("initialize")
+    for sym in (
+        "Rez.Strings.MeasureSearching",
+        "Rez.Strings.MeasureSearchingShort",
+        "Rez.Strings.MeasureSearchingHint",
+        "Rez.Strings.MeasureSearchingHintShort",
+        "Rez.Strings.MeasureConnected",
+        "Rez.Strings.MeasureConnectedShort",
+        "Rez.Strings.MeasureWaitingBeat",
+        "Rez.Strings.MeasureWaitingBeatShort",
+        "Rez.Strings.MeasureConnecting",
+        "Rez.Strings.MeasureReconnecting",
+        "Rez.Strings.MeasureReconnectingShort",
+        "Rez.Strings.MeasureBeats",
+        "Rez.Strings.MeasureArtifacts",
+        "Rez.Strings.MeasureCancelConfirm",
+        "if (_warmupSec > 0)",
+        "Rez.Strings.MeasureWarmup",
+        "Rez.Strings.MeasureHoldStill",
+        "if (_isOrtho)",
+        "Rez.Strings.MeasureSupine",
+        "Rez.Strings.MeasureStandUp",
+        "Rez.Strings.MeasureStandPrompt",
+        "Rez.Strings.MeasureStanding",
+        "Rez.Strings.MeasureRecording",
+        "if (_guidedBreathing)",
+        "Rez.Strings.MeasureInhale",
+        "Rez.Strings.MeasureExhale",
+    ):
+        if sym not in init_body:
+            fail(f"MeasureView.initialize() missing expected cached string/guard: {sym}")
+
+    # Rare error and help strings must NOT be eagerly loaded in initialize()
+    for rare_sym in (
+        "Rez.Strings.MeasureNoStrap",
+        "Rez.Strings.MeasureErrRadioTitle",
+        "Rez.Strings.MeasureErrNoRrTitle",
+        "Rez.Strings.TipPhoneBt",
+        "Rez.Strings.ErrBleProfile",
+    ):
+        if rare_sym in init_body:
+            fail(f"MeasureView.initialize() must not eagerly load rare string: {rare_sym}")
+
+    # 3. drawSearching() uses mutually exclusive cached branches and lazy rare loads
+    draw_search_body = get_fn_body("drawSearching")
+    for forbidden in (
+        "WatchUi.loadResource(Rez.Strings.MeasureSearchingHint)",
+        "WatchUi.loadResource(Rez.Strings.MeasureSearching)",
+        "WatchUi.loadResource(Rez.Strings.MeasureConnected)",
+        "WatchUi.loadResource(Rez.Strings.MeasureWaitingBeat)",
+        "WatchUi.loadResource(Rez.Strings.MeasureConnecting)",
+    ):
+        if forbidden in draw_search_body:
+            fail(f"MeasureView.drawSearching() must use cached field instead of {forbidden}")
+
+    for sym in (
+        "if (_strErrRadioTitle == null)",
+        "if (_strNoStrap == null)",
+        "if (_cachedTipRes != tip[0])",
+        "if (!bleBusy)",
+    ):
+        if sym not in draw_search_body:
+            fail(f"MeasureView.drawSearching() missing lazy caching or bleBusy guard: {sym}")
+
+    # Ensure lastSearchError() is NOT called unconditionally before noRadio/bleBusy checks
+    no_radio_idx = draw_search_body.find("if (noRadio)")
+    first_err_call = draw_search_body.find("lastSearchError()")
+    if no_radio_idx != -1 and first_err_call != -1 and first_err_call < no_radio_idx:
+        fail("MeasureView.drawSearching() must not call lastSearchError() unconditionally before noRadio/bleBusy checks")
+
+    # 4. lastSearchError() memoizes (resId, str) and drawNoRrError() lazily caches labels
+    err_body = get_fn_body("lastSearchError")
+    for sym in ("if (_cachedErrRes != resId)", "_cachedErrRes = resId;", "_cachedErrStr = WatchUi.loadResource(resId)"):
+        if sym not in err_body:
+            fail(f"MeasureView.lastSearchError() missing memoization symbol: {sym}")
+
+    no_rr_body = get_fn_body("drawNoRrError")
+    for sym in (
+        "if (_strErrNoRrTitle == null)",
+        "Rez.Strings.MeasureErrNoRrTitle",
+        "Rez.Strings.MeasureErrNoRrDesc",
+    ):
+        if sym not in no_rr_body:
+            fail(f"MeasureView.drawNoRrError() missing lazy cache symbol: {sym}")
+
+    # 5. All MeasureView Rez.Strings.* references exist in both EN and ES
+    refs = sorted(set(re.findall(r"Rez\.Strings\.([A-Za-z0-9_]+)", view_src)))
+    if len(refs) < 35:
+        fail(f"Expected >= 35 Rez.Strings.* references in MeasureView.mc, found {len(refs)}")
+    for key in refs:
+        if not en_map.get(key):
+            fail(f"Missing or empty EN string for MeasureView key: {key}")
+        if not es_map.get(key):
+            fail(f"Missing or empty ES string for MeasureView key: {key}")
+
+    # 6. Behavioral mirror: verify reload counts and heap restraint across modes
+    class SimMeasureCache:
+        def __init__(self, warmup_sec, is_ortho, guided_breathing, lang_map):
+            self.lang = lang_map
+            self.loads = 0
+            self.loaded_keys = []
+            self.warmup_sec = warmup_sec
+            self.is_ortho = is_ortho
+            self.guided_breathing = guided_breathing
+            self._err_res = None
+            self._err_str = None
+            self._tip_res = None
+            self._tip_text = None
+            self._tip_short = None
+            self._no_strap = None
+            self._no_radio = None
+            self._no_rr = None
+
+            for k in (
+                "MeasureSearching", "MeasureSearchingShort",
+                "MeasureSearchingHint", "MeasureSearchingHintShort",
+                "MeasureConnected", "MeasureConnectedShort",
+                "MeasureWaitingBeat", "MeasureWaitingBeatShort",
+                "MeasureConnecting", "MeasureReconnecting", "MeasureReconnectingShort",
+                "MeasureBeats", "MeasureArtifacts", "MeasureCancelConfirm",
+            ):
+                self._load(k)
+            if warmup_sec > 0:
+                self._load("MeasureWarmup")
+                self._load("MeasureHoldStill")
+            if is_ortho:
+                self._phase_title = self._load("MeasureSupine")
+                self._load("MeasureStandUp")
+                self._load("MeasureStandPrompt")
+                self._standing = self._load("MeasureStanding")
+            else:
+                self._phase_title = self._load("MeasureRecording")
+                self._standing = ""
+            if guided_breathing:
+                self._load("MeasureInhale")
+                self._load("MeasureExhale")
+
+        def _load(self, key):
+            self.loads += 1
+            self.loaded_keys.append(key)
+            return self.lang[key]
+
+        def last_search_error(self, res_id):
+            if res_id is None:
+                return None
+            if self._err_res != res_id:
+                self._err_res = res_id
+                self._err_str = self._load(res_id)
+            return self._err_str
+
+        def tip_for_step(self, step):
+            tips = [("TipPhoneBt", "TipPhoneBtShort"), ("TipModeAnt", "TipModeAntShort"), ("TipWetPads", "TipWetPadsShort")]
+            t0, t1 = tips[step % 3]
+            if self._tip_res != t0:
+                self._tip_res = t0
+                self._tip_text = self._load(t0)
+                self._tip_short = self._load(t1)
+            return self._tip_text, self._tip_short
+
+    for lang_name, lang_map in (("eng", en_map), ("spa", es_map)):
+        # Minimal morning session: 0 warmup, no ortho, no breathing
+        m_min = SimMeasureCache(0, False, False, lang_map)
+        if m_min._phase_title != lang_map["MeasureRecording"]:
+            fail(f"Mirror ({lang_name}): morning phase title mismatch")
+        for skipped in ("MeasureWarmup", "MeasureHoldStill", "MeasureSupine", "MeasureStanding", "MeasureStandUp", "MeasureInhale", "MeasureExhale"):
+            if skipped in m_min.loaded_keys:
+                fail(f"Mirror ({lang_name}): minimal morning session must not load {skipped}")
+
+        # Orthostatic + warmup + breathing: MeasureRecording must NOT be loaded
+        m_ortho = SimMeasureCache(10, True, True, lang_map)
+        if "MeasureRecording" in m_ortho.loaded_keys:
+            fail(f"Mirror ({lang_name}): orthostatic session must not load MeasureRecording")
+        if m_ortho._phase_title != lang_map["MeasureSupine"] or m_ortho._standing != lang_map["MeasureStanding"]:
+            fail(f"Mirror ({lang_name}): orthostatic phase titles mismatch")
+
+        # Error memoization: repeated identical error loads once, new error loads once more
+        before = m_min.loads
+        e1 = m_min.last_search_error("ErrBleScan")
+        e2 = m_min.last_search_error("ErrBleScan")
+        e3 = m_min.last_search_error("ErrBleDrop")
+        if e1 != lang_map["ErrBleScan"] or e2 != e1 or e3 != lang_map["ErrBleDrop"]:
+            fail(f"Mirror ({lang_name}): lastSearchError returned wrong text")
+        if m_min.loads - before != 2:
+            fail(f"Mirror ({lang_name}): expected 2 memoized error loads, got {m_min.loads - before}")
+
+        # Search tip pair caching across 3-second window (3 ticks per step)
+        before_tip = m_min.loads
+        for tick in range(20, 29):
+            step = (tick - 20) // 3
+            m_min.tip_for_step(step)
+        if m_min.loads - before_tip != 6:  # 3 unique tips * 2 strings each across 9 ticks
+            fail(f"Mirror ({lang_name}): expected 6 tip string loads across 9 ticks, got {m_min.loads - before_tip}")
+
+    if len(ERRORS) == errors_before:
+        ok("MeasureView string caching (init, conditional gates, lazy rare states, EN/ES) verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -4841,6 +5075,7 @@ if __name__ == "__main__":
     check_cloud_pairing_backfill_and_plan_limits()
     check_search_diagnostics_and_sensor_label()
     check_mid_session_reconnect()
+    check_measure_view_string_caching()
     check_insights_and_consistency()
     check_low_memory_history_cap()
     check_low_memory_ui_behaviour()
