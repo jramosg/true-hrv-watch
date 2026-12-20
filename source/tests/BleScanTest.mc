@@ -162,3 +162,49 @@ function bleSharedPrefixRetry(logger as Test.Logger) as Boolean {
     Test.assertEqual(BLE_MATCH_EXACT, bleNameMatches(saved, saved));
     return true;
 }
+
+(:test)
+function bleGiveUpExemptsProvenStrap(logger as Test.Logger) as Boolean {
+    // Proven strap is never skipped or cooled down, even when skip/byName/profileReady are true.
+    Test.assertEqual(BLE_GIVEUP_NONE, bleGiveUpAction(true, false, false, true));
+    Test.assertEqual(BLE_GIVEUP_NONE, bleGiveUpAction(true, true, true, true));
+    Test.assertEqual(BLE_GIVEUP_NONE, bleGiveUpAction(true, true, true, false));
+    // Non-proven name-matched candidate with registered profile is permanently skipped.
+    Test.assertEqual(BLE_GIVEUP_SKIP, bleGiveUpAction(false, true, true, true));
+    // Non-proven candidate without skip, without byName, or without profile enters cooldown.
+    Test.assertEqual(BLE_GIVEUP_COOLDOWN, bleGiveUpAction(false, false, false, true));
+    Test.assertEqual(BLE_GIVEUP_COOLDOWN, bleGiveUpAction(false, true, false, true));
+    Test.assertEqual(BLE_GIVEUP_COOLDOWN, bleGiveUpAction(false, true, true, false));
+    return true;
+}
+
+(:test)
+function blePairFailureDefersFirstCooldown(logger as Test.Logger) as Boolean {
+    // First stale-pairing pairDevice() == null skips cooldown for immediate retry.
+    Test.assertMessage(!bleShouldCooldownOnPairFailure(false), "first failure defers cooldown");
+    // Second consecutive pairDevice() == null on the same candidate applies cooldown.
+    Test.assertMessage(bleShouldCooldownOnPairFailure(true), "second failure applies cooldown");
+    return true;
+}
+
+(:test)
+function bleCooldownFallbackRespectsGraceAndEligibility(logger as Test.Logger) as Boolean {
+    // Eligibility: HR-advertising or proven straps are eligible; skipped or non-HR non-proven are not.
+    Test.assertMessage(bleEligibleForCooldownFallback(true, false, false), "proven eligible");
+    Test.assertMessage(bleEligibleForCooldownFallback(false, true, false), "hr eligible");
+    Test.assertMessage(bleEligibleForCooldownFallback(true, true, false), "proven+hr eligible");
+    Test.assertMessage(!bleEligibleForCooldownFallback(false, false, false), "non-hr non-proven excluded");
+    Test.assertMessage(!bleEligibleForCooldownFallback(false, true, true), "skipped hr excluded");
+    Test.assertMessage(!bleEligibleForCooldownFallback(true, false, true), "skipped proven excluded");
+
+    // Grace-gated fallback: only when preferred, hrBest, and named are all absent and grace elapsed.
+    Test.assertMessage(!bleCanUseCooldownFallback(false, false, false, 0, 2), "before grace (0s)");
+    Test.assertMessage(!bleCanUseCooldownFallback(false, false, false, 1, 2), "before grace (1s)");
+    Test.assertMessage(bleCanUseCooldownFallback(false, false, false, 2, 2), "at grace (2s)");
+    Test.assertMessage(bleCanUseCooldownFallback(false, false, false, 5, 2), "after grace (5s)");
+    Test.assertMessage(!bleCanUseCooldownFallback(true, false, false, 5, 2), "blocked by preferred");
+    Test.assertMessage(!bleCanUseCooldownFallback(false, true, false, 5, 2), "blocked by hrBest");
+    Test.assertMessage(!bleCanUseCooldownFallback(false, false, true, 5, 2), "blocked by named");
+    return true;
+}
+

@@ -4826,10 +4826,150 @@ def check_cloud_pairing_backfill_and_plan_limits():
         ok("Cloud pairing, resumable backfill, separate 402/403, and SummaryView status verified")
 
 
+def check_ble_cooldown_policy():
+    """Verify BLE proven-strap cooldown exemption, stale-pairing retry deferral, and single-strap fallback."""
+    errors_before = len(ERRORS)
+
+    ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    test_src = open(os.path.join(ROOT, "source/tests/BleScanTest.mc"), "r", encoding="utf-8").read()
+
+    # 1. Fixed cooldown bounds for 128 KB watches & core constants/helpers
+    for sym in (
+        "const BLE_COOLDOWN_S = 20;",
+        "const BLE_GIVEUP_NONE = 0;",
+        "const BLE_GIVEUP_SKIP = 1;",
+        "const BLE_GIVEUP_COOLDOWN = 2;",
+        "function bleGiveUpAction(",
+        "function bleShouldCooldownOnPairFailure(",
+        "function bleEligibleForCooldownFallback(",
+        "function bleCanUseCooldownFallback(",
+        "private const COOLDOWN_MAX = 8;",
+        "private const COOLDOWN_FALLBACK_S = 2;",
+        "private var _pairRetried as Boolean = false;",
+        "new Array<BluetoothLowEnergy.ScanResult?>[COOLDOWN_MAX]",
+        "[0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>",
+    ):
+        if sym not in ble_src:
+            fail(f"BleHrmReceiver.mc missing expected cooldown symbol: {sym}")
+
+    # 2. giveUpDevice() must check _proven exemption via bleGiveUpAction()
+    giveup_m = re.search(r"\bprivate\s+function\s+giveUpDevice\s*\(", ble_src)
+    giveup_body = extract_brace_block(ble_src, giveup_m.start()) if giveup_m else ""
+    for sym in (
+        "var proven = _proven;",
+        "proven != null && proven.isSameDevice(c)",
+        "bleGiveUpAction(isProven, skip, _byName, _profile == 2)",
+        "if (action == BLE_GIVEUP_SKIP)",
+        "else if (action == BLE_GIVEUP_COOLDOWN)",
+    ):
+        if sym not in (giveup_body or ""):
+            fail(f"BleHrmReceiver.giveUpDevice() missing proven-exemption invariant: {sym}")
+
+    # 3. _pairRetried resets in start(), stop(), and pairWith() + deferred cooldown on first dev == null
+    for fn_name in ("start", "stop"):
+        fn_m = re.search(rf"\bfunction\s+{fn_name}\s*\(", ble_src)
+        fn_body = extract_brace_block(ble_src, fn_m.start()) if fn_m else ""
+        if "_pairRetried = false;" not in (fn_body or ""):
+            fail(f"BleHrmReceiver.{fn_name}() must reset _pairRetried = false;")
+
+    pair_m = re.search(r"\bprivate\s+function\s+pairWith\s*\(", ble_src)
+    pair_body = extract_brace_block(ble_src, pair_m.start()) if pair_m else ""
+    for sym in (
+        "bleShouldCooldownOnPairFailure(_pairRetried)",
+        "addCooldown(res);",
+        "_pairRetried = true;",
+        "unpairAll();",
+        "_pauseT = 2;",
+    ):
+        if sym not in (pair_body or ""):
+            fail(f"BleHrmReceiver.pairWith() missing stale-pairing retry invariant: {sym}")
+    if (pair_body or "").count("_pairRetried = false;") < 3:
+        fail("BleHrmReceiver.pairWith() must reset _pairRetried on candidate change, after cooldown, and on non-null pairDevice()")
+
+    # 4. onScanResults() grace-gated single-strap fallback using stack locals
+    scan_m = re.search(r"\bpublic\s+function\s+onScanResults\s*\(", ble_src)
+    scan_body = extract_brace_block(ble_src, scan_m.start()) if scan_m else ""
+    for sym in (
+        "var coolFallback = null as BluetoothLowEnergy.ScanResult?;",
+        "bleEligibleForCooldownFallback(sameProven, hasHr, isSkipped(res))",
+        "bleCanUseCooldownFallback(",
+        "COOLDOWN_FALLBACK_S",
+        "pairWith(coolFallback, false, coolVerify);",
+    ):
+        if sym not in (scan_body or ""):
+            fail(f"BleHrmReceiver.onScanResults() missing cooldown fallback invariant: {sym}")
+
+    # 5. Monkey C unit tests present in BleScanTest.mc
+    for fn_name in (
+        "function bleGiveUpExemptsProvenStrap(",
+        "function blePairFailureDefersFirstCooldown(",
+        "function bleCooldownFallbackRespectsGraceAndEligibility(",
+    ):
+        if fn_name not in test_src:
+            fail(f"BleScanTest.mc missing expected unit test: {fn_name}")
+
+    # 6. Behavioral mirror of the cooldown policy
+    def give_up_action(is_proven, skip, by_name, profile_ready):
+        if is_proven:
+            return 0
+        if skip and by_name and profile_ready:
+            return 1
+        return 2
+
+    def should_cooldown_pair(already_retried):
+        return already_retried
+
+    def eligible_fallback(same_proven, has_hr, skipped):
+        return (not skipped) and (same_proven or has_hr)
+
+    def can_use_fallback(has_pref, has_hr, has_named, phase_s, grace_s=2):
+        return (not has_pref) and (not has_hr) and (not has_named) and (phase_s >= grace_s)
+
+    # Proven strap reconnect timeout -> exempt from both skip and cooldown
+    assert give_up_action(True, False, False, True) == 0
+    assert give_up_action(True, True, True, True) == 0
+    # Unproven name candidate -> skip when profile ready, cooldown otherwise
+    assert give_up_action(False, True, True, True) == 1
+    assert give_up_action(False, False, False, True) == 2
+
+    # First stale-pairing failure -> no cooldown; second consecutive -> cooldown
+    pair_retried = False
+    cooled = set()
+    # Attempt 1 on strap A
+    if should_cooldown_pair(pair_retried):
+        cooled.add("A")
+        pair_retried = False
+    else:
+        pair_retried = True
+    assert "A" not in cooled and pair_retried is True
+    # Attempt 2 on strap A
+    if should_cooldown_pair(pair_retried):
+        cooled.add("A")
+        pair_retried = False
+    else:
+        pair_retried = True
+    assert "A" in cooled and pair_retried is False
+
+    # Grace-gated single-strap fallback
+    assert eligible_fallback(True, False, False) is True
+    assert eligible_fallback(False, True, False) is True
+    assert eligible_fallback(False, False, False) is False  # non-HR / wrong-serial prefix mismatch
+    assert eligible_fallback(False, True, True) is False    # permanently skipped
+    assert can_use_fallback(False, False, False, 1, 2) is False
+    assert can_use_fallback(False, False, False, 2, 2) is True
+    assert can_use_fallback(True, False, False, 5, 2) is False
+    assert can_use_fallback(False, True, False, 5, 2) is False
+    assert can_use_fallback(False, False, True, 5, 2) is False
+
+    if len(ERRORS) == errors_before:
+        ok("BLE proven-strap cooldown exemption, stale-pairing deferral, and single-strap fallback verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
     check_sensor_gap_invariants()
+    check_ble_cooldown_policy()
     check_poor_signal_gate()
     check_interpretation_features()
     check_fit_save_at_measurement_end()
