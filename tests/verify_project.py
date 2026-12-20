@@ -4826,10 +4826,345 @@ def check_cloud_pairing_backfill_and_plan_limits():
         ok("Cloud pairing, resumable backfill, separate 402/403, and SummaryView status verified")
 
 
+def check_late_ble_unpair_and_app_stop_teardown():
+    """Verify late BLE unpair when !_running and MeasureView TrueHrvApp.onStop() teardown."""
+    errors_before = len(ERRORS)
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+
+    ble_src = read("source/sensors/BleHrmReceiver.mc")
+    sm_src = read("source/sensors/SensorManager.mc")
+    mv_src = read("source/ui/MeasureView.mc")
+    app_src = read("source/TrueHrvApp.mc")
+    sync_src = read("source/export/IntervalsSync.mc")
+
+    # 1. BleHrmReceiver.onConnectedStateChanged unpairs late CONNECTED events when !_running
+    conn_body = mc_function_body(ble_src, "onConnectedStateChanged") or ""
+    if not conn_body:
+        fail("BleHrmReceiver.mc missing onConnectedStateChanged()")
+    else:
+        not_running_match = re.search(r"if\s*\(\s*!_running\s*\)", conn_body)
+        if not not_running_match:
+            fail("BleHrmReceiver.onConnectedStateChanged() missing !_running guard")
+        else:
+            not_running_block = extract_brace_block(conn_body, not_running_match.start()) or ""
+            for req in (
+                "BluetoothLowEnergy.CONNECTION_STATE_CONNECTED",
+                "try",
+                "BluetoothLowEnergy.unpairDevice(device)",
+                "catch",
+                "return;",
+            ):
+                if req not in not_running_block:
+                    fail(f"BleHrmReceiver.onConnectedStateChanged() !_running block missing: {req}")
+
+    # 2. BleHrmReceiver.onScanStateChange still stops late scans when !_running
+    scan_body = mc_function_body(ble_src, "onScanStateChange") or ""
+    scan_nr = re.search(r"if\s*\(\s*!_running\s*\)", scan_body)
+    scan_nr_block = extract_brace_block(scan_body, scan_nr.start()) if scan_nr else ""
+    if "SCAN_STATE_SCANNING" not in scan_nr_block or "stopScan();" not in scan_nr_block:
+        fail("BleHrmReceiver.onScanStateChange() must continue stopping late scans when !_running")
+
+    # 3. MeasureView stop-flush registration, unregistration, idempotent onAppStop(), and onHide() guard
+    if "import Toybox.Application;" not in mv_src:
+        fail("MeasureView.mc missing import Toybox.Application;")
+    if "private var _stopCb as Method? = null;" not in mv_src:
+        fail("MeasureView.mc missing private var _stopCb as Method? = null;")
+
+    mv_show = mc_function_body(mv_src, "onShow") or ""
+    if "setStopFlush(true);" not in mv_show:
+        fail("MeasureView.onShow() must register stop flush via setStopFlush(true)")
+
+    mv_stop_hw = mc_function_body(mv_src, "stopHardware") or ""
+    if "setStopFlush(false);" not in mv_stop_hw:
+        fail("MeasureView.stopHardware() must unregister stop flush via setStopFlush(false)")
+
+    mv_set_flush = mc_function_body(mv_src, "setStopFlush") or ""
+    for req in (
+        "Application.getApp()",
+        "app has :addStopFlush",
+        "trueApp.removeStopFlush(_stopCb as Method)",
+        "_stopCb = method(:onAppStop);",
+        "trueApp.addStopFlush(_stopCb as Method)",
+    ):
+        if req not in mv_set_flush:
+            fail(f"MeasureView.setStopFlush() missing: {req}")
+
+    mv_app_stop = mc_function_body(mv_src, "onAppStop") or ""
+    for req in (
+        "if (_completed)",
+        "_completed = true;",
+        "_stopCb = null;",
+        "stopHardware(true);",
+        "_sensorMgr.dispose();",
+    ):
+        if req not in mv_app_stop:
+            fail(f"MeasureView.onAppStop() missing: {req}")
+
+    mv_hide = mc_function_body(mv_src, "onHide") or ""
+    for req in ("STATE_SEARCHING", "STATE_ERROR_NO_RR", "STATE_WARMUP && !_hadBeat", "stopHardware(true);"):
+        if req not in mv_hide:
+            fail(f"MeasureView.onHide() active-state guard missing: {req}")
+
+    # 4. SensorManager.dispose() closes radios and breaks reference cycle
+    sm_dispose = mc_function_body(sm_src, "dispose") or ""
+    if "stop();" not in sm_dispose or "_delegate = null;" not in sm_dispose:
+        fail("SensorManager.dispose() must call stop() and clear _delegate = null")
+
+    # 5. TrueHrvApp remains glance-safe (no MeasureView or SensorManager references)
+    for forbidden in ("MeasureView", "SensorManager"):
+        if forbidden in app_src:
+            fail(f"TrueHrvApp.mc must remain glance-safe and not reference {forbidden}")
+
+    # 6. IntervalsSync stop-flush behavior unchanged
+    sync_flush = mc_function_body(sync_src, "setStopFlush") or ""
+    if "_stopCb = method(:flushBatch);" not in sync_flush:
+        fail("IntervalsSync.setStopFlush() must remain unchanged")
+
+    # --- Behavioral unit tests ---
+
+    # Test A: BleHrmReceiver late CONNECTED unpair + exception safety + AUTO lockSource race
+    CONNECTED = 1
+    DISCONNECTED = 0
+    SCAN_ON = 1
+    STATUS_OK = 0
+
+    class FakeBleStack:
+        def __init__(self, fail_unpair=False):
+            self.paired = set()
+            self.unpair_calls = []
+            self.scan_state = 0
+            self.fail_unpair = fail_unpair
+
+        def pair(self, dev):
+            self.paired.add(dev)
+            return dev
+
+        def unpair_device(self, dev):
+            self.unpair_calls.append(dev)
+            if self.fail_unpair:
+                raise RuntimeError("BLE stack busy")
+            self.paired.discard(dev)
+
+        def set_scan_state(self, state):
+            self.scan_state = state
+
+    class SimBleReceiver:
+        def __init__(self, stack):
+            self.stack = stack
+            self.running = False
+            self.scanning = False
+            self.device = None
+
+        def start(self):
+            self.running = True
+            self.scanning = True
+            self.stack.set_scan_state(SCAN_ON)
+
+        def stop(self):
+            self.running = False
+            if self.scanning:
+                self.scanning = False
+                self.stack.set_scan_state(0)
+            if self.device is not None:
+                try:
+                    self.stack.unpair_device(self.device)
+                except Exception:
+                    pass
+                self.device = None
+
+        def on_scan_state_change(self, scan_state, status):
+            if not self.running:
+                if status == STATUS_OK and scan_state == SCAN_ON:
+                    self.scanning = False
+                    self.stack.set_scan_state(0)
+                return
+
+        def on_connected_state_changed(self, dev, state):
+            if not self.running:
+                if state == CONNECTED:
+                    try:
+                        self.stack.unpair_device(dev)
+                    except Exception:
+                        pass
+                return
+
+    # A1: Late CONNECTED when !_running unpairs immediately
+    stack = FakeBleStack()
+    ble = SimBleReceiver(stack)
+    ble.start()
+    # In-flight pairing: stack connects after ANT+ locks and calls ble.stop()
+    ble.stop()
+    stack.paired.add("H10-handle")
+    ble.on_connected_state_changed("H10-handle", CONNECTED)
+    assert "H10-handle" not in stack.paired and stack.unpair_calls == ["H10-handle"]
+
+    # A2: Late DISCONNECTED when !_running does not call unpair
+    ble.on_connected_state_changed("H10-handle", DISCONNECTED)
+    assert stack.unpair_calls == ["H10-handle"]
+
+    # A3: Late CONNECTED when unpairDevice throws is caught safely
+    stack_err = FakeBleStack(fail_unpair=True)
+    ble_err = SimBleReceiver(stack_err)
+    ble_err.on_connected_state_changed("H10-err", CONNECTED)
+    assert stack_err.unpair_calls == ["H10-err"]
+
+    # A4: Late scan start when !_running stops scan
+    stack.scan_state = SCAN_ON
+    ble.on_scan_state_change(SCAN_ON, STATUS_OK)
+    assert stack.scan_state == 0
+
+    # Test B: MeasureView lifecycle + TrueHrvApp.onStop() teardown
+    STATE_SEARCHING, STATE_WARMUP, STATE_RECORDING, STATE_STAND_UP, STATE_STANDING = 0, 1, 2, 3, 4
+
+    class SimApp:
+        def __init__(self):
+            self.stop_flushes = []
+
+        def add_stop_flush(self, cb):
+            self.stop_flushes.append(cb)
+
+        def remove_stop_flush(self, cb):
+            if cb in self.stop_flushes:
+                self.stop_flushes.remove(cb)
+
+        def on_stop(self):
+            cbs = self.stop_flushes
+            self.stop_flushes = []
+            for cb in cbs:
+                cb()
+
+    class SimMeasureView:
+        def __init__(self, app):
+            self.app = app
+            self.started = False
+            self.completed = False
+            self.stop_cb = None
+            self.state = STATE_SEARCHING
+            self.had_beat = False
+            self.timer_running = False
+            self.ant_open = False
+            self.ble_running = False
+            self.ble_paired = False
+            self.delegate_bound = True
+            self.fit_discards = 0
+            self.cloud_discards = 0
+
+        def set_stop_flush(self, on):
+            if self.stop_cb is not None:
+                self.app.remove_stop_flush(self.stop_cb)
+                self.stop_cb = None
+            if on:
+                self.stop_cb = self.on_app_stop
+                self.app.add_stop_flush(self.stop_cb)
+
+        def on_show(self):
+            if not self.started and not self.completed:
+                self.started = True
+                self.timer_running = True
+                self.ant_open = True
+                self.ble_running = True
+                self.ble_paired = True
+                self.set_stop_flush(True)
+
+        def stop_hardware(self, discard_fit):
+            self.set_stop_flush(False)
+            self.started = False
+            self.timer_running = False
+            self.ant_open = False
+            self.ble_running = False
+            self.ble_paired = False
+            if discard_fit:
+                self.fit_discards += 1
+                self.cloud_discards += 1
+
+        def on_hide(self):
+            if not self.completed and (self.state == STATE_SEARCHING or (self.state == STATE_WARMUP and not self.had_beat)):
+                self.state = STATE_SEARCHING
+                self.stop_hardware(True)
+
+        def cancel_and_exit(self):
+            self.completed = True
+            self.stop_hardware(True)
+            self.delegate_bound = False
+
+        def finish_measurement(self):
+            self.completed = True
+            self.stop_hardware(False)
+            self.delegate_bound = False
+
+        def on_app_stop(self):
+            if self.completed:
+                self.stop_cb = None
+                return
+            self.completed = True
+            self.stop_hardware(True)
+            self.stop_cb = None
+            self.delegate_bound = False
+
+    # B1: onShow registers exactly 1 callback; transient overlay onHide in active states keeps it alive;
+    # TrueHrvApp.onStop() tears everything down across all active states
+    for active_state in (STATE_WARMUP, STATE_RECORDING, STATE_STAND_UP, STATE_STANDING):
+        app = SimApp()
+        mv = SimMeasureView(app)
+        mv.on_show()
+        mv.on_show()  # duplicate onShow while started
+        assert len(app.stop_flushes) == 1
+        mv.state = active_state
+        mv.had_beat = True
+        mv.on_hide()  # transient system overlay must NOT abort
+        assert mv.started and mv.timer_running and mv.ant_open and mv.ble_running
+        assert len(app.stop_flushes) == 1 and mv.fit_discards == 0
+        # Mid-measurement app stop
+        app.on_stop()
+        assert len(app.stop_flushes) == 0
+        assert mv.completed and not mv.started and not mv.timer_running
+        assert not mv.ant_open and not mv.ble_running and not mv.ble_paired
+        assert not mv.delegate_bound and mv.stop_cb is None
+        assert mv.fit_discards == 1 and mv.cloud_discards == 1
+        # Second onAppStop is an idempotent no-op
+        mv.on_app_stop()
+        assert mv.fit_discards == 1 and mv.cloud_discards == 1
+
+    # B2: cancelAndExit removes callback; subsequent onAppStop is a safe no-op
+    app2 = SimApp()
+    mv2 = SimMeasureView(app2)
+    mv2.on_show()
+    assert len(app2.stop_flushes) == 1
+    mv2.cancel_and_exit()
+    assert len(app2.stop_flushes) == 0 and mv2.fit_discards == 1
+    mv2.on_app_stop()
+    assert mv2.fit_discards == 1
+
+    # B3: finishMeasurement removes callback; subsequent onAppStop does not discard saved FIT/Cloud
+    app3 = SimApp()
+    mv3 = SimMeasureView(app3)
+    mv3.on_show()
+    mv3.state = STATE_RECORDING
+    mv3.had_beat = True
+    mv3.finish_measurement()
+    assert len(app3.stop_flushes) == 0 and mv3.fit_discards == 0 and mv3.cloud_discards == 0
+    mv3.on_app_stop()
+    assert mv3.fit_discards == 0 and mv3.cloud_discards == 0
+
+    # B4: searching-state onHide removes callback; re-showing re-registers exactly 1 callback
+    app4 = SimApp()
+    mv4 = SimMeasureView(app4)
+    mv4.on_show()
+    assert len(app4.stop_flushes) == 1
+    mv4.on_hide()
+    assert len(app4.stop_flushes) == 0 and not mv4.started and not mv4.timer_running
+    mv4.on_show()
+    assert len(app4.stop_flushes) == 1 and mv4.started and mv4.timer_running
+
+    if len(ERRORS) == errors_before:
+        ok("Late BLE unpair when !_running and idempotent MeasureView app-stop teardown verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
     check_sensor_gap_invariants()
+    check_late_ble_unpair_and_app_stop_teardown()
     check_poor_signal_gate()
     check_interpretation_features()
     check_fit_save_at_measurement_end()

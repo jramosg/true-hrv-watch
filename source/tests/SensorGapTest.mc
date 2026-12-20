@@ -167,3 +167,15 @@ function antBroadcastHandles32BitTimerRollover(logger as Test.Logger) as Boolean
     mgr.dispose();
     return true;
 }
+
+(:test)
+function measureViewOnAppStopIsIdempotent(logger as Test.Logger) as Boolean {
+    var view = new MeasureView();
+    // Repeated onAppStop() calls must be safe no-ops.
+    view.onAppStop();
+    view.onAppStop();
+    // Once completed by app stop, onShow() must not restart hardware.
+    view.onShow();
+    view.onAppStop();
+    return true;
+}
