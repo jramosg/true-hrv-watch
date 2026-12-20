@@ -13,7 +13,7 @@ class SummaryView extends WatchUi.View {
     private var _page as Number = 0;
     private var _totalPages as Number = 3;
     private var _syncState as Number = 0; // 0=off, 1=pending, 2=ok, 3=fail
-    private var _cloudState as Array<Number> = [0] as Array<Number>;
+    private var _cloudState as Array<Number> = [0, 0] as Array<Number>;
     private var _syncStarted as Boolean = false;
 
     public function initialize(
@@ -208,6 +208,7 @@ class SummaryView extends WatchUi.View {
 
     private function cloudStatus() as Number {
         _cloudState[0] = 0;
+        _cloudState[1] = 0;
         Cloud.go(Cloud.OP_STATUS, _cloudState, null);
         return _cloudState[0];
     }
@@ -217,14 +218,14 @@ class SummaryView extends WatchUi.View {
             if (cs == 4) {
                 return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
             }
-            if (_syncState == 3) {
-                return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
-            }
-            if (cs == 5 || cs == 6) {
-                return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            var pending = _cloudState[1];
+            if (_syncState == 3 || cs == 5 || cs == 6) {
+                var fail = WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+                return (cs == 5 && pending > 0) ? (fail + " (" + pending.toString() + ")") : fail;
             }
             if (cs == 3 || _syncState == 1) {
-                return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
+                var pend = WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
+                return (cs == 3 && pending > 0) ? (pend + " (" + pending.toString() + ")") : pend;
             }
             return WatchUi.loadResource(Rez.Strings.SummarySynced) as String;
         }

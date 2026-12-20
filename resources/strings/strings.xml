@@ -256,9 +256,12 @@
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
         <string id="MenuCloud">TrueHRV Cloud</string>
+        <string id="MenuSyncCloud">Sync Cloud now</string>
         <string id="MenuRestoreCloud">Restore from Cloud</string>
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
+        <string id="CloudPending">pending</string>
+        <string id="CloudOutboxFull">Outbox full</string>
         <string id="CloudOutboxOverflow">Queue full - reading lost</string>
         <string id="CloudNotLinked">Not linked - select</string>
         <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>

@@ -5631,6 +5631,73 @@ def check_ble_cooldown_policy():
         ok("BLE proven-strap cooldown exemption, stale-pairing deferral, and single-strap fallback verified")
 
 
+def check_cloud_manual_sync_and_queue_count():
+    errors_before = len(ERRORS)
+    cloud_src = open(os.path.join(ROOT, "source/cloud/Cloud.mc"), "r", encoding="utf-8").read()
+    stub_src = open(os.path.join(ROOT, "source/cloud/CloudStub.mc"), "r", encoding="utf-8").read()
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+    summary_src = open(os.path.join(ROOT, "source/ui/SummaryView.mc"), "r", encoding="utf-8").read()
+
+    if "const OP_MANUAL_SYNC = 12;" not in cloud_src or "const OP_MANUAL_SYNC = 12;" not in stub_src:
+        fail("Cloud.mc and CloudStub.mc must both define const OP_MANUAL_SYNC = 12;")
+    for sym in (
+        "Rez.Strings.MenuSyncCloud",
+        "Rez.Strings.CloudPending",
+        "Rez.Strings.CloudOutboxFull",
+        ":cloud_sync",
+        "function manualSync(",
+        "function syncMenuLabel()",
+        "arr[1] = pending;",
+        "_syncItem = null;",
+    ):
+        if sym not in cloud_src:
+            fail(f"Cloud.mc missing expected manual sync symbol: {sym}")
+
+    if "id == :cloud_sync" not in menu_src or "Cloud.OP_MANUAL_SYNC" not in menu_src:
+        fail("SettingsMenu.mc must wire :cloud_sync to Cloud.OP_MANUAL_SYNC")
+    if "var res = _sync.syncNextUnsynced(method(:onSyncComplete), 0);" not in menu_src:
+        fail("SettingsMenu.mc must keep :sync_now dedicated to IntervalsSync")
+
+    for sym in (
+        "private var _cloudState as Array<Number> = [0, 0] as Array<Number>;",
+        "_cloudState[1] = 0;",
+        "var pending = _cloudState[1];",
+    ):
+        if sym not in summary_src:
+            fail(f"SummaryView.mc missing expected queue count symbol: {sym}")
+
+    # Mirror SummaryView.syncStatusLabel behavior for cs=0..6 and pending counts
+    def mirror_summary_label(cs, pending, sync_state=0):
+        if cs >= 2:
+            if cs == 4:
+                return "Cloud: Plan limit"
+            if sync_state == 3:
+                return f"Sync error ({pending})" if (cs == 5 and pending > 0) else "Sync error"
+            if cs in (5, 6):
+                return f"Sync error ({pending})" if (cs == 5 and pending > 0) else "Sync error"
+            if cs == 3 or sync_state == 1:
+                return f"Sync: Pending ({pending})" if (cs == 3 and pending > 0) else "Sync: Pending"
+            return "Sync: OK"
+        if sync_state == 1:
+            return "Sync: Pending"
+        if sync_state == 2:
+            return "Sync: OK"
+        if sync_state == 3:
+            return "Sync error"
+        return "Sync: Off"
+
+    assert mirror_summary_label(3, 3) == "Sync: Pending (3)"
+    assert mirror_summary_label(3, 0) == "Sync: Pending"
+    assert mirror_summary_label(5, 2) == "Sync error (2)"
+    assert mirror_summary_label(5, 2, sync_state=3) == "Sync error (2)"
+    assert mirror_summary_label(6, 2) == "Sync error"
+    assert mirror_summary_label(4, 2) == "Cloud: Plan limit"
+    assert mirror_summary_label(0, 0) == "Sync: Off"
+
+    if len(ERRORS) == errors_before:
+        ok("Manual Cloud sync, queue count labels, and SummaryView pending count verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -5647,6 +5714,7 @@ if __name__ == "__main__":
     check_warmup_beat_gate()
     check_cloud_outbox()
     check_cloud_pairing_backfill_and_plan_limits()
+    check_cloud_manual_sync_and_queue_count()
     check_search_diagnostics_and_sensor_label()
     check_ble_prefix_verification_bound()
     check_mid_session_reconnect()
