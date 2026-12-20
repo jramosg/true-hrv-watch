@@ -96,6 +96,37 @@ class MeasureView extends WatchUi.View {
         }
     }
 
+    public function onSelectPressed() as Boolean {
+        if (_state == STATE_ERROR_NO_RR) {
+            _state = STATE_SEARCHING;
+            _searchTicks = 0;
+            _phaseElapsed = 0;
+            _liveHr = 0;
+            _liveRr = 0.0f;
+            _sensorSource = "";
+            _sensorLabel = "";
+            _beatFlash = false;
+            _signalLost = false;
+            _noBeatSec = 0;
+            _dropAlerted = false;
+            _hadBeat = false;
+            _cancelArmed = false;
+            _cancelTicks = 0;
+            _sensorMode = AppConfig.getSensorMode();
+            _sensorMgr.stop();
+            _sensorMgr.start(_sensorMode);
+            _started = true;
+            if (_timer == null) {
+                var t = new Timer.Timer();
+                _timer = t;
+                t.start(method(:onTick), 1000, true);
+            }
+            WatchUi.requestUpdate();
+            return true;
+        }
+        return false;
+    }
+
     public function onBackPressed() as Boolean {
         if (_state == STATE_SEARCHING || _state == STATE_ERROR_NO_RR) {
             cancelAndExit();
@@ -675,17 +706,22 @@ class MeasureView extends WatchUi.View {
     }
 
     private function drawNoRrError(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number, penW as Number) as Void {
+        var compact = Theme.compact(dc);
         Theme.drawProgressRing(dc, cx, cy, (minDim / 2) - penW, penW, 1.0f, Theme.RED);
         dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.29f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrTitle) as String, null);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrTitle) as String, null);
 
         Theme.drawPillBadge(
-            dc, cx, Theme.compact(dc) ? Theme.slot(dc, 3) : (h * 0.47f).toNumber(),
+            dc, cx, compact ? Theme.slot(dc, 3) : (h * 0.41f).toNumber(),
             _sensorLabel, Theme.SURFACE, Theme.RED, Theme.TEXT, Graphics.FONT_XTINY
         );
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.64f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrDesc) as String, null);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.56f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrDesc) as String, null);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.68f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrHint) as String, null);
+
+        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.81f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrRetry) as String, null);
     }
 
     private function drawReconnectingBanner(dc as Graphics.Dc, h as Number) as Void {

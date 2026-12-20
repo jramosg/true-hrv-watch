@@ -11,6 +11,9 @@
         <string id="MeasureStandPrompt">Stand calmly</string>
         <string id="MeasureErrNoRrTitle">No RR!</string>
         <string id="MeasureErrNoRrDesc">Only BPM</string>
+        <string id="MeasureErrNoRrHint">Try ANT+ strap</string>
+        <string id="SummaryCloudOffline">No phone</string>
+        <string id="CloudLinkOffline">No phone</string>
         <string id="MeasureCancelConfirm">BACK: cancel</string>
         <string id="PoorSignalHint1">Check strap fit</string>
         <string id="PoorSignalHint2">Stay still</string>

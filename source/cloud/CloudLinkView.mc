@@ -26,6 +26,7 @@ class CloudLinkView extends WatchUi.View {
     private var _failures as Number = 0;
     private var _polling as Boolean = false;
     private var _timer as Timer.Timer? = null;
+    private var _errorRes as ResourceId = Rez.Strings.CloudLinkError;
 
     public function initialize() {
         View.initialize();
@@ -54,7 +55,30 @@ class CloudLinkView extends WatchUi.View {
         };
     }
 
+    public function isError() as Boolean {
+        return _stage == STAGE_ERROR;
+    }
+
+    public function retry() as Void {
+        stopTimer();
+        _stage = 0;
+        _userCode = "";
+        _deviceCode = "";
+        _url = "";
+        _interval = 5;
+        _deadline = 0;
+        _failures = 0;
+        _polling = false;
+        _errorRes = Rez.Strings.CloudLinkError;
+        WatchUi.requestUpdate();
+        requestCode();
+    }
+
     private function requestCode() as Void {
+        if (!System.getDeviceSettings().phoneConnected) {
+            failWith(Rez.Strings.CloudLinkOffline);
+            return;
+        }
         var body = { "name" => "Garmin", "model" => System.getDeviceSettings().partNumber };
         try {
             Communications.makeWebRequest(
@@ -123,8 +147,12 @@ class CloudLinkView extends WatchUi.View {
         if (_polling) {
             return;
         }
+        if (!System.getDeviceSettings().phoneConnected) {
+            failWith(Rez.Strings.CloudLinkOffline);
+            return;
+        }
         if (Time.now().value() > _deadline) {
-            fail();
+            failWith(Rez.Strings.CloudLinkExpired);
             return;
         }
         _polling = true;
@@ -152,72 +180,86 @@ class CloudLinkView extends WatchUi.View {
                 return;
             }
         }
-        // 400 means "not approved yet" (or slow down); anything else counts
-        // as a transient failure, so a dead connection does not poll forever.
-        if (responseCode != 400) {
-            _failures += 1;
-            if (_failures >= MAX_POLL_FAILURES) {
-                fail();
-            }
+        var errCode = (data instanceof Dictionary) ? (data as Dictionary).get("error") : null;
+        if (responseCode == 410 || (errCode instanceof String && (errCode as String).equals("expired_token"))) {
+            failWith(Rez.Strings.CloudLinkExpired);
+            return;
+        }
+        if (responseCode == 429 || (errCode instanceof String && (errCode as String).equals("slow_down"))) {
+            _interval += 5;
+            stopTimer();
+            startTimer();
+            return;
+        }
+        if (responseCode == 400
+                && (errCode == null || (errCode instanceof String && (errCode as String).equals("authorization_pending")))) {
+            return;
+        }
+        _failures += 1;
+        if (_failures >= MAX_POLL_FAILURES) {
+            fail();
         }
     }
 
     private function fail() as Void {
+        failWith(Rez.Strings.CloudLinkError);
+    }
+
+    private function failWith(res as ResourceId) as Void {
         stopTimer();
+        _errorRes = res;
         _stage = STAGE_ERROR;
         WatchUi.requestUpdate();
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
         Theme.enableAA(dc);
-        var w = dc.getWidth();
         var h = dc.getHeight();
-        var cx = w / 2;
+        var compact = Theme.compact(dc);
 
         dc.setColor(Theme.BG, Theme.BG);
         dc.clear();
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.16f).toNumber(), Graphics.FONT_XTINY,
-            WatchUi.loadResource(Rez.Strings.CloudLinkTitle) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.16f).toNumber(), Graphics.FONT_XTINY,
+            WatchUi.loadResource(Rez.Strings.CloudLinkTitle) as String, null);
 
         if (_stage == STAGE_WAIT) {
             dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.34f).toNumber(), Graphics.FONT_XTINY, _url,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 2) : (h * 0.34f).toNumber(), Graphics.FONT_XTINY, _url, null);
             dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.52f).toNumber(), Graphics.FONT_MEDIUM, _userCode,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.52f).toNumber(), Graphics.FONT_MEDIUM, _userCode, null);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
                 WatchUi.loadResource(Rez.Strings.CloudLinkWaiting) as String, null);
         } else if (_stage == STAGE_DONE) {
             dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_MEDIUM,
-                WatchUi.loadResource(Rez.Strings.CloudLinkDone) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.50f).toNumber(), Graphics.FONT_MEDIUM,
+                WatchUi.loadResource(Rez.Strings.CloudLinkDone) as String, null);
         } else if (_stage == STAGE_ERROR) {
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_SMALL,
-                WatchUi.loadResource(Rez.Strings.CloudLinkError) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.46f).toNumber(), Graphics.FONT_SMALL,
+                WatchUi.loadResource(_errorRes) as String, null);
+            dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.68f).toNumber(), Graphics.FONT_XTINY,
+                WatchUi.loadResource(Rez.Strings.CloudLinkRetry) as String, null);
         } else {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_SMALL, "...",
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.50f).toNumber(), Graphics.FONT_SMALL, "...", null);
         }
     }
 }
 
 (:cloud)
 class CloudLinkDelegate extends WatchUi.BehaviorDelegate {
+    private var _view as CloudLinkView;
     private var _item as WatchUi.MenuItem?;
 
     // `item` is the settings row to refresh once the screen closes, so it
     // shows "Linked" instead of the stale "Not linked".
-    public function initialize(item as WatchUi.MenuItem?) {
+    public function initialize(view as CloudLinkView, item as WatchUi.MenuItem?) {
         BehaviorDelegate.initialize();
+        _view = view;
         _item = item;
     }
 
@@ -231,6 +273,10 @@ class CloudLinkDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onSelect() as Boolean {
+        if (_view.isError()) {
+            _view.retry();
+            return true;
+        }
         return close();
     }
 

@@ -7,7 +7,8 @@ class PoorSignalDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onSelect() as Boolean {
-        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        var view = new MeasureView();
+        WatchUi.switchToView(view, new MeasureDelegate(view), WatchUi.SLIDE_LEFT);
         return true;
     }
 

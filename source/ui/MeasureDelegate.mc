@@ -9,6 +9,10 @@ class MeasureDelegate extends WatchUi.BehaviorDelegate {
         _view = view;
     }
 
+    public function onSelect() as Boolean {
+        return _view.onSelectPressed();
+    }
+
     public function onBack() as Boolean {
         return _view.onBackPressed();
     }
