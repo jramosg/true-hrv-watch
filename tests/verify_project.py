@@ -4138,6 +4138,102 @@ def check_search_diagnostics_and_sensor_label():
         ok("Search failure diagnostics, ANT+ pin progress, and saved sensor label verified")
 
 
+def check_ble_prefix_verification_bound():
+    """Verify BLE prefix verification is bounded to BLE_VERIFY_S (20 s), rejecting ambiguous straps at expiry."""
+    errors_before = len(ERRORS)
+
+    ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    test_src = open(os.path.join(ROOT, "source/tests/BleScanTest.mc"), "r", encoding="utf-8").read()
+
+    # 1. Static symbols in BleHrmReceiver.mc
+    for sym in (
+        "const BLE_COOLDOWN_S = 20;",
+        "const BLE_VERIFY_S = 20;",
+        "function bleShouldVerifyName(match as Number, searchSec as Number) as Boolean",
+        "return match == BLE_MATCH_PREFIX && searchSec < BLE_VERIFY_S;",
+        "private var _searchT as Number = 0;",
+        "if (_phase != BLE_IDLE && _phase != BLE_STREAM)",
+        "_searchT < BLE_VERIFY_S",
+        "!bleShouldVerifyName(match, _searchT)",
+        "hrVerify = bleShouldVerifyName(match, _searchT);",
+        "prefVerify = bleShouldVerifyName(match, _searchT);",
+        "if (_verifyName && _searchT >= BLE_VERIFY_S)",
+    ):
+        if sym not in ble_src:
+            fail(f"BleHrmReceiver.mc missing expected BLE prefix verification symbol: {sym}")
+
+    # Ensure unconditional match == BLE_MATCH_PREFIX is no longer assigned to hrVerify/prefVerify
+    if "hrVerify = (match == BLE_MATCH_PREFIX)" in ble_src or "prefVerify = (match == BLE_MATCH_PREFIX)" in ble_src:
+        fail("BleHrmReceiver.mc must gate hrVerify/prefVerify through bleShouldVerifyName()")
+
+    # Ensure _searchT is reset in start(), stop(), and onDescriptorWrite()
+    for fn_name in ("start", "stop", "onDescriptorWrite"):
+        m = re.search(rf"\bfunction\s+{fn_name}\s*\(", ble_src)
+        body = extract_brace_block(ble_src, m.start()) if m else ""
+        if "_searchT = 0;" not in (body or ""):
+            fail(f"BleHrmReceiver.{fn_name}() must reset _searchT = 0")
+
+    # 2. Unit test presence in BleScanTest.mc
+    if "bleShouldVerifyName(" not in test_src:
+        fail("BleScanTest.mc missing unit tests for bleShouldVerifyName()")
+
+    # 3. Python reference timeline simulation mirroring BleHrmReceiver.mc
+    BLE_IDLE, BLE_SCAN, BLE_CONNECT, BLE_ENABLE, BLE_STREAM = 0, 1, 2, 3, 4
+    BLE_MATCH_NONE, BLE_MATCH_PREFIX, BLE_MATCH_EXACT = 0, 1, 2
+    BLE_COOLDOWN_S = 20
+    BLE_VERIFY_S = 20
+
+    def ble_name_matches(dev_name, preferred):
+        if not dev_name or not preferred:
+            return BLE_MATCH_NONE
+        a = dev_name.strip()
+        b = preferred.strip()
+        if not a or not b:
+            return BLE_MATCH_NONE
+        if a == b:
+            return BLE_MATCH_EXACT
+        if len(a) >= 3 and len(a) < len(b) and b.startswith(a):
+            return BLE_MATCH_PREFIX
+        return BLE_MATCH_NONE
+
+    def ble_should_verify_name(match, search_sec):
+        return match == BLE_MATCH_PREFIX and search_sec < BLE_VERIFY_S
+
+    # 3a. Helper boundary checks
+    assert ble_should_verify_name(BLE_MATCH_PREFIX, 0) is True
+    assert ble_should_verify_name(BLE_MATCH_PREFIX, BLE_VERIFY_S - 1) is True
+    assert ble_should_verify_name(BLE_MATCH_PREFIX, BLE_VERIFY_S) is False
+    assert ble_should_verify_name(BLE_MATCH_EXACT, 0) is False
+    assert ble_should_verify_name(BLE_MATCH_NONE, 0) is False
+
+    # 3b. Slow profile registration in BLE_IDLE must not consume BLE_VERIFY_S
+    phase = BLE_IDLE
+    search_t = 0
+    for _ in range(10):
+        if phase != BLE_IDLE and phase != BLE_STREAM:
+            search_t += 1
+    if search_t != 0:
+        fail(f"Mirror: _searchT advanced during BLE_IDLE ({search_t})")
+
+    # Same advertised prefix, different GAP serial. Expiry cannot turn
+    # that candidate into an exact match or admit it as a generic HR strap.
+    preferred = "Polar H10 123456"
+    match = ble_name_matches("Polar H10", preferred)
+    assert ble_name_matches("Polar H10 999999", preferred) == BLE_MATCH_NONE
+    assert ble_should_verify_name(match, BLE_VERIFY_S - 1)
+    assert not ble_should_verify_name(match, BLE_VERIFY_S)
+    assert ble_name_matches(preferred, preferred) == BLE_MATCH_EXACT
+
+    for fn_name in ("tick", "onConnectedStateChanged"):
+        body = mc_function_body(ble_src, fn_name) or ""
+        expiry = body.split("if (_verifyName && _searchT >= BLE_VERIFY_S)", 1)[-1]
+        if "giveUpDevice(false);" not in expiry.split("}", 1)[0]:
+            fail(f"BleHrmReceiver.{fn_name}() must drop the unverified candidate at expiry")
+
+    if len(ERRORS) == errors_before:
+        ok("BLE 20 s verification bound and rejection of ambiguous prefixes verified")
+
+
 def check_mid_session_reconnect():
     """Verify locked receiver revival, BLE beat-gap, and MeasureView reconnecting banner."""
     errors_before = len(ERRORS)
@@ -4776,6 +4872,240 @@ def check_sensor_gap_invariants():
         ok("BLE disconnect gap forwarding and ANT+ wall-clock freshness invariants verified")
 
 
+def check_ble_contact_loss():
+    """Verify GATT sensor contact-bit gating, live strap-contact feedback, strings, and behavioral mirror."""
+    errors_before = len(ERRORS)
+
+    ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    mgr_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    view_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    test_src = open(os.path.join(ROOT, "source/tests/SensorGapTest.mc"), "r", encoding="utf-8").read()
+    methods_src = open(os.path.join(ROOT, "docs/METHODS.md"), "r", encoding="utf-8").read()
+
+    # 1. All four string catalogs define MeasureCheckContact and MeasureCheckContactShort; solar <= 14 chars
+    catalogs = [
+        ("resources/strings/strings.xml", None),
+        ("resources-spa/strings/strings.xml", None),
+        ("resources-solar/strings/strings.xml", 14),
+        ("resources-solar-spa/strings/strings.xml", 14),
+    ]
+    for rel_path, max_len in catalogs:
+        root = ET.parse(os.path.join(ROOT, rel_path)).getroot()
+        smap = {el.attrib["id"]: (el.text or "") for el in root.findall(".//string")}
+        for key in ("MeasureCheckContact", "MeasureCheckContactShort"):
+            val = smap.get(key, "")
+            if not val:
+                fail(f"{rel_path} missing or empty string id: {key}")
+            elif max_len is not None and len(val) > max_len:
+                fail(f"{rel_path} string {key} exceeds {max_len} chars: '{val}' ({len(val)})")
+
+    # 2. Static invariants on BleHrmReceiver.mc
+    for sym in (
+        "private var _contactLost as Boolean = false;",
+        "var contactLost = (flags & 0x06) == 0x04;",
+        "_listener.onBleContactChanged(true);",
+        "_listener.onBleContactChanged(false);",
+    ):
+        if sym not in ble_src:
+            fail(f"BleHrmReceiver.mc missing expected contact-loss symbol: {sym}")
+    for fn_name in ("start", "stop", "onConnectedStateChanged", "giveUpDevice"):
+        body = mc_function_body(ble_src, fn_name) or ""
+        if "_contactLost = false;" not in body:
+            fail(f"BleHrmReceiver.{fn_name}() must reset _contactLost = false")
+
+    # 3. Static invariants on SensorManager.mc
+    sm_body = mc_function_body(mgr_src, "onBleContactChanged") or ""
+    if not sm_body:
+        fail("SensorManager.mc missing onBleContactChanged()")
+    else:
+        for sym in ("!_running", "HrvModels.SRC_BLE", "d.onSensorBeatGap();", "d.onSensorContactChanged(contactLost);"):
+            if sym not in sm_body:
+                fail(f"SensorManager.onBleContactChanged() missing: {sym}")
+        if "_ble = null" in sm_body or "STATUS_ERROR_NO_RR" in sm_body:
+            fail("SensorManager.onBleContactChanged() must not tear down _ble or set STATUS_ERROR_NO_RR")
+
+    # 4. Static invariants on MeasureView.mc
+    for sym in (
+        "private var _contactLost as Boolean = false;",
+        "public function onSensorContactChanged(contactLost as Boolean) as Void",
+        "Rez.Strings.MeasureCheckContact",
+        "Rez.Strings.MeasureCheckContactShort",
+        "!_signalLost && !_contactLost && _liveRr > 0.0f",
+        "if (_signalLost || _contactLost)",
+        "if (_noBeatSec >= SIGNAL_STALE_S && !_signalLost && !_contactLost)",
+    ):
+        if sym not in view_src:
+            fail(f"MeasureView.mc missing expected contact-loss symbol: {sym}")
+
+    # 5. Unit test & docs coverage
+    for sym in (
+        "onSensorContactChanged(",
+        "bleContactLossGatesPacketsEmitsSingleGapAndRecovers",
+        "bleBpmOnlySensorStillTriggersNoRrError",
+    ):
+        if sym not in test_src:
+            fail(f"SensorGapTest.mc missing expected BLE contact-loss test symbol: {sym}")
+    if "onBleContactChanged" not in methods_src or "MeasureCheckContact" not in methods_src:
+        fail("docs/METHODS.md Section 8 item 4 must document BLE contact-bit handling and MeasureCheckContact")
+
+    # 6. Behavioral mirror of BleHrmReceiver -> SensorManager -> MeasureView
+    class SimBleContactReceiver:
+        def __init__(self, listener):
+            self.listener = listener
+            self.no_rr = 0
+            self.emitted_no_rr = False
+            self.contact_lost = False
+
+        def parse(self, raw):
+            if len(raw) < 2:
+                return
+            flags = raw[0]
+            idx = 1
+            contact_lost = (flags & 0x06) == 0x04
+            if contact_lost:
+                if not self.contact_lost:
+                    self.contact_lost = True
+                    self.listener.on_ble_contact_changed(True)
+                return
+            if self.contact_lost:
+                self.contact_lost = False
+                self.listener.on_ble_contact_changed(False)
+            hr16 = (flags & 0x01) != 0
+            energy = (flags & 0x08) != 0
+            rr_present = (flags & 0x10) != 0
+            if hr16:
+                if idx + 1 >= len(raw):
+                    return
+                hr = raw[idx] | (raw[idx + 1] << 8)
+                idx += 2
+            else:
+                if idx >= len(raw):
+                    return
+                hr = raw[idx]
+                idx += 1
+            if energy:
+                idx += 2
+            if not rr_present or idx + 1 >= len(raw):
+                self.no_rr += 1
+                if self.no_rr >= 15 and not self.emitted_no_rr:
+                    self.emitted_no_rr = True
+                    self.listener.on_ble_no_rr()
+                return
+            self.no_rr = 0
+            self.emitted_no_rr = False
+            while idx + 1 < len(raw):
+                raw_rr = raw[idx] | (raw[idx + 1] << 8)
+                idx += 2
+                self.listener.on_ble_beat(hr, (raw_rr * 1000.0) / 1024.0)
+
+    class SimContactStack:
+        def __init__(self, state="RECORDING"):
+            self.running = True
+            self.locked = ""
+            self.ble_connected = True
+            self.status = "CONNECTED"
+            self.state = state
+            self.beats = []
+            self.gaps = 0
+            self.contact_lost = False
+            self.signal_lost = False
+            self.cancel_armed = False
+            self.live_hr = 0
+            self.live_rr = 0.0
+            self.beat_flash = False
+            self.no_beat_sec = 0
+            self.vibes = 0
+
+        def on_ble_beat(self, hr, rr):
+            if not self.running:
+                return
+            if not self.locked:
+                self.locked = "BLE"
+            if self.locked == "BLE":
+                self.beats.append(rr)
+                self.live_hr = hr
+                self.live_rr = rr
+                self.beat_flash = not self.beat_flash
+                self.no_beat_sec = 0
+                self.signal_lost = False
+                self.contact_lost = False
+
+        def on_ble_contact_changed(self, lost):
+            if not self.running:
+                return
+            if self.locked == "BLE" or self.locked == "":
+                if lost and self.locked == "BLE":
+                    self.gaps += 1
+                was = self.contact_lost
+                self.contact_lost = lost
+                if lost:
+                    self.signal_lost = False
+                    self.live_rr = 0.0
+                    self.beat_flash = False
+                    if not was and self.state in ("WARMUP", "RECORDING", "STAND_UP", "STANDING"):
+                        self.vibes += 1
+
+        def on_ble_no_rr(self):
+            self.ble_connected = False
+            self.status = "ERROR_NO_RR"
+
+        def on_tick(self):
+            self.no_beat_sec += 1
+            if self.no_beat_sec >= 5 and not self.signal_lost and not self.contact_lost:
+                self.signal_lost = True
+                self.contact_lost = False
+
+        def footer(self):
+            if self.cancel_armed:
+                return "MeasureCancelConfirm"
+            if self.contact_lost:
+                return "MeasureCheckContact"
+            return "NORMAL"
+
+        def rr_text(self):
+            return f"{self.live_rr:.0f} ms" if (not self.signal_lost and not self.contact_lost and self.live_rr > 0.0) else "-- ms"
+
+    # Scenario A: 20x 0x04 after BLE lock, then 0x14 (contact lost + RR), then 0x16 recovery
+    for st in ("WARMUP", "RECORDING", "STAND_UP", "STANDING"):
+        stack = SimContactStack(state=st)
+        rx = SimBleContactReceiver(stack)
+        rx.parse([0x16, 60, 0x00, 0x04])
+        assert stack.locked == "BLE" and len(stack.beats) == 1 and stack.rr_text() == "1000 ms"
+
+        for _ in range(20):
+            rx.parse([0x04, 0])
+            stack.on_tick()
+        assert stack.status != "ERROR_NO_RR" and stack.ble_connected
+        assert stack.gaps == 1 and stack.contact_lost and not stack.signal_lost and stack.vibes == 1
+        assert stack.footer() == "MeasureCheckContact" and stack.rr_text() == "-- ms"
+
+        # _cancelArmed takes priority over _contactLost
+        stack.cancel_armed = True
+        assert stack.footer() == "MeasureCancelConfirm"
+        stack.cancel_armed = False
+        assert stack.footer() == "MeasureCheckContact"
+
+        # 0x14 (contact lost + RR present) drops RR payload
+        rx.parse([0x14, 60, 0x00, 0x04])
+        assert len(stack.beats) == 1 and stack.gaps == 1 and stack.contact_lost
+
+        # 0x16 restores contact and resumes RR
+        rx.parse([0x16, 62, 0xE0, 0x03])
+        assert not stack.contact_lost and len(stack.beats) == 2 and stack.footer() == "NORMAL"
+        assert stack.rr_text() == "969 ms"
+
+    # Scenario B: 15x 0x06 and 15x 0x00 still trigger ERROR_NO_RR
+    for flag in (0x06, 0x00):
+        stack = SimContactStack()
+        rx = SimBleContactReceiver(stack)
+        for _ in range(15):
+            rx.parse([flag, 60])
+        assert stack.status == "ERROR_NO_RR" and not stack.ble_connected and not stack.contact_lost
+
+    if len(ERRORS) == errors_before:
+        ok("BLE contact-loss gating, single beat-gap, live UI feedback, and BPM-only fallback verified")
+
+
 def check_cloud_pairing_backfill_and_plan_limits():
     errors_before = len(ERRORS)
     menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
@@ -4876,6 +5206,8 @@ def check_measure_view_string_caching():
         "Rez.Strings.MeasureConnecting",
         "Rez.Strings.MeasureReconnecting",
         "Rez.Strings.MeasureReconnectingShort",
+        "Rez.Strings.MeasureCheckContact",
+        "Rez.Strings.MeasureCheckContactShort",
         "Rez.Strings.MeasureBeats",
         "Rez.Strings.MeasureArtifacts",
         "Rez.Strings.MeasureCancelConfirm",
@@ -4982,6 +5314,7 @@ def check_measure_view_string_caching():
                 "MeasureConnected", "MeasureConnectedShort",
                 "MeasureWaitingBeat", "MeasureWaitingBeatShort",
                 "MeasureConnecting", "MeasureReconnecting", "MeasureReconnectingShort",
+                "MeasureCheckContact", "MeasureCheckContactShort",
                 "MeasureBeats", "MeasureArtifacts", "MeasureCancelConfirm",
             ):
                 self._load(k)
@@ -5060,10 +5393,488 @@ def check_measure_view_string_caching():
         ok("MeasureView string caching (init, conditional gates, lazy rare states, EN/ES) verified")
 
 
+def check_late_ble_unpair_and_app_stop_teardown():
+    """Verify late BLE unpair when !_running and MeasureView TrueHrvApp.onStop() teardown."""
+    errors_before = len(ERRORS)
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+
+    ble_src = read("source/sensors/BleHrmReceiver.mc")
+    sm_src = read("source/sensors/SensorManager.mc")
+    mv_src = read("source/ui/MeasureView.mc")
+    app_src = read("source/TrueHrvApp.mc")
+    sync_src = read("source/export/IntervalsSync.mc")
+
+    # 1. BleHrmReceiver.onConnectedStateChanged unpairs late CONNECTED events when !_running
+    conn_body = mc_function_body(ble_src, "onConnectedStateChanged") or ""
+    if not conn_body:
+        fail("BleHrmReceiver.mc missing onConnectedStateChanged()")
+    else:
+        not_running_match = re.search(r"if\s*\(\s*!_running\s*\)", conn_body)
+        if not not_running_match:
+            fail("BleHrmReceiver.onConnectedStateChanged() missing !_running guard")
+        else:
+            not_running_block = extract_brace_block(conn_body, not_running_match.start()) or ""
+            for req in (
+                "BluetoothLowEnergy.CONNECTION_STATE_CONNECTED",
+                "try",
+                "BluetoothLowEnergy.unpairDevice(device)",
+                "catch",
+                "return;",
+            ):
+                if req not in not_running_block:
+                    fail(f"BleHrmReceiver.onConnectedStateChanged() !_running block missing: {req}")
+
+    # 2. BleHrmReceiver.onScanStateChange still stops late scans when !_running
+    scan_body = mc_function_body(ble_src, "onScanStateChange") or ""
+    scan_nr = re.search(r"if\s*\(\s*!_running\s*\)", scan_body)
+    scan_nr_block = extract_brace_block(scan_body, scan_nr.start()) if scan_nr else ""
+    if "SCAN_STATE_SCANNING" not in scan_nr_block or "stopScan();" not in scan_nr_block:
+        fail("BleHrmReceiver.onScanStateChange() must continue stopping late scans when !_running")
+
+    # 3. MeasureView stop-flush registration, unregistration, idempotent onAppStop(), and onHide() guard
+    if "import Toybox.Application;" not in mv_src:
+        fail("MeasureView.mc missing import Toybox.Application;")
+    if "private var _stopCb as Method? = null;" not in mv_src:
+        fail("MeasureView.mc missing private var _stopCb as Method? = null;")
+
+    mv_show = mc_function_body(mv_src, "onShow") or ""
+    if "setStopFlush(true);" not in mv_show:
+        fail("MeasureView.onShow() must register stop flush via setStopFlush(true)")
+
+    mv_stop_hw = mc_function_body(mv_src, "stopHardware") or ""
+    if "setStopFlush(false);" not in mv_stop_hw:
+        fail("MeasureView.stopHardware() must unregister stop flush via setStopFlush(false)")
+
+    mv_set_flush = mc_function_body(mv_src, "setStopFlush") or ""
+    for req in (
+        "Application.getApp()",
+        "app has :addStopFlush",
+        "trueApp.removeStopFlush(_stopCb as Method)",
+        "_stopCb = method(:onAppStop);",
+        "trueApp.addStopFlush(_stopCb as Method)",
+    ):
+        if req not in mv_set_flush:
+            fail(f"MeasureView.setStopFlush() missing: {req}")
+
+    mv_app_stop = mc_function_body(mv_src, "onAppStop") or ""
+    for req in (
+        "if (_completed)",
+        "_completed = true;",
+        "_stopCb = null;",
+        "stopHardware(true);",
+        "_sensorMgr.dispose();",
+    ):
+        if req not in mv_app_stop:
+            fail(f"MeasureView.onAppStop() missing: {req}")
+
+    mv_hide = mc_function_body(mv_src, "onHide") or ""
+    for req in ("STATE_SEARCHING", "STATE_ERROR_NO_RR", "STATE_WARMUP && !_hadBeat", "stopHardware(true);"):
+        if req not in mv_hide:
+            fail(f"MeasureView.onHide() active-state guard missing: {req}")
+
+    # 4. SensorManager.dispose() closes radios and breaks reference cycle
+    sm_dispose = mc_function_body(sm_src, "dispose") or ""
+    if "stop();" not in sm_dispose or "_delegate = null;" not in sm_dispose:
+        fail("SensorManager.dispose() must call stop() and clear _delegate = null")
+
+    # 5. TrueHrvApp remains glance-safe (no MeasureView or SensorManager references)
+    for forbidden in ("MeasureView", "SensorManager"):
+        if forbidden in app_src:
+            fail(f"TrueHrvApp.mc must remain glance-safe and not reference {forbidden}")
+
+    # 6. IntervalsSync stop-flush behavior unchanged
+    sync_flush = mc_function_body(sync_src, "setStopFlush") or ""
+    if "_stopCb = method(:flushBatch);" not in sync_flush:
+        fail("IntervalsSync.setStopFlush() must remain unchanged")
+
+    # --- Behavioral unit tests ---
+
+    # Test A: BleHrmReceiver late CONNECTED unpair + exception safety + AUTO lockSource race
+    CONNECTED = 1
+    DISCONNECTED = 0
+    SCAN_ON = 1
+    STATUS_OK = 0
+
+    class FakeBleStack:
+        def __init__(self, fail_unpair=False):
+            self.paired = set()
+            self.unpair_calls = []
+            self.scan_state = 0
+            self.fail_unpair = fail_unpair
+
+        def pair(self, dev):
+            self.paired.add(dev)
+            return dev
+
+        def unpair_device(self, dev):
+            self.unpair_calls.append(dev)
+            if self.fail_unpair:
+                raise RuntimeError("BLE stack busy")
+            self.paired.discard(dev)
+
+        def set_scan_state(self, state):
+            self.scan_state = state
+
+    class SimBleReceiver:
+        def __init__(self, stack):
+            self.stack = stack
+            self.running = False
+            self.scanning = False
+            self.device = None
+
+        def start(self):
+            self.running = True
+            self.scanning = True
+            self.stack.set_scan_state(SCAN_ON)
+
+        def stop(self):
+            self.running = False
+            if self.scanning:
+                self.scanning = False
+                self.stack.set_scan_state(0)
+            if self.device is not None:
+                try:
+                    self.stack.unpair_device(self.device)
+                except Exception:
+                    pass
+                self.device = None
+
+        def on_scan_state_change(self, scan_state, status):
+            if not self.running:
+                if status == STATUS_OK and scan_state == SCAN_ON:
+                    self.scanning = False
+                    self.stack.set_scan_state(0)
+                return
+
+        def on_connected_state_changed(self, dev, state):
+            if not self.running:
+                if state == CONNECTED:
+                    try:
+                        self.stack.unpair_device(dev)
+                    except Exception:
+                        pass
+                return
+
+    # A1: Late CONNECTED when !_running unpairs immediately
+    stack = FakeBleStack()
+    ble = SimBleReceiver(stack)
+    ble.start()
+    # In-flight pairing: stack connects after ANT+ locks and calls ble.stop()
+    ble.stop()
+    stack.paired.add("H10-handle")
+    ble.on_connected_state_changed("H10-handle", CONNECTED)
+    assert "H10-handle" not in stack.paired and stack.unpair_calls == ["H10-handle"]
+
+    # A2: Late DISCONNECTED when !_running does not call unpair
+    ble.on_connected_state_changed("H10-handle", DISCONNECTED)
+    assert stack.unpair_calls == ["H10-handle"]
+
+    # A3: Late CONNECTED when unpairDevice throws is caught safely
+    stack_err = FakeBleStack(fail_unpair=True)
+    ble_err = SimBleReceiver(stack_err)
+    ble_err.on_connected_state_changed("H10-err", CONNECTED)
+    assert stack_err.unpair_calls == ["H10-err"]
+
+    # A4: Late scan start when !_running stops scan
+    stack.scan_state = SCAN_ON
+    ble.on_scan_state_change(SCAN_ON, STATUS_OK)
+    assert stack.scan_state == 0
+
+    # Test B: MeasureView lifecycle + TrueHrvApp.onStop() teardown
+    STATE_SEARCHING, STATE_WARMUP, STATE_RECORDING, STATE_STAND_UP, STATE_STANDING = 0, 1, 2, 3, 4
+
+    class SimApp:
+        def __init__(self):
+            self.stop_flushes = []
+
+        def add_stop_flush(self, cb):
+            self.stop_flushes.append(cb)
+
+        def remove_stop_flush(self, cb):
+            if cb in self.stop_flushes:
+                self.stop_flushes.remove(cb)
+
+        def on_stop(self):
+            cbs = self.stop_flushes
+            self.stop_flushes = []
+            for cb in cbs:
+                cb()
+
+    class SimMeasureView:
+        def __init__(self, app):
+            self.app = app
+            self.started = False
+            self.completed = False
+            self.stop_cb = None
+            self.state = STATE_SEARCHING
+            self.had_beat = False
+            self.timer_running = False
+            self.ant_open = False
+            self.ble_running = False
+            self.ble_paired = False
+            self.delegate_bound = True
+            self.fit_discards = 0
+            self.cloud_discards = 0
+
+        def set_stop_flush(self, on):
+            if self.stop_cb is not None:
+                self.app.remove_stop_flush(self.stop_cb)
+                self.stop_cb = None
+            if on:
+                self.stop_cb = self.on_app_stop
+                self.app.add_stop_flush(self.stop_cb)
+
+        def on_show(self):
+            if not self.started and not self.completed:
+                self.started = True
+                self.timer_running = True
+                self.ant_open = True
+                self.ble_running = True
+                self.ble_paired = True
+                self.set_stop_flush(True)
+
+        def stop_hardware(self, discard_fit):
+            self.set_stop_flush(False)
+            self.started = False
+            self.timer_running = False
+            self.ant_open = False
+            self.ble_running = False
+            self.ble_paired = False
+            if discard_fit:
+                self.fit_discards += 1
+                self.cloud_discards += 1
+
+        def on_hide(self):
+            if not self.completed and (self.state == STATE_SEARCHING or (self.state == STATE_WARMUP and not self.had_beat)):
+                self.state = STATE_SEARCHING
+                self.stop_hardware(True)
+
+        def cancel_and_exit(self):
+            self.completed = True
+            self.stop_hardware(True)
+            self.delegate_bound = False
+
+        def finish_measurement(self):
+            self.completed = True
+            self.stop_hardware(False)
+            self.delegate_bound = False
+
+        def on_app_stop(self):
+            if self.completed:
+                self.stop_cb = None
+                return
+            self.completed = True
+            self.stop_hardware(True)
+            self.stop_cb = None
+            self.delegate_bound = False
+
+    # B1: onShow registers exactly 1 callback; transient overlay onHide in active states keeps it alive;
+    # TrueHrvApp.onStop() tears everything down across all active states
+    for active_state in (STATE_WARMUP, STATE_RECORDING, STATE_STAND_UP, STATE_STANDING):
+        app = SimApp()
+        mv = SimMeasureView(app)
+        mv.on_show()
+        mv.on_show()  # duplicate onShow while started
+        assert len(app.stop_flushes) == 1
+        mv.state = active_state
+        mv.had_beat = True
+        mv.on_hide()  # transient system overlay must NOT abort
+        assert mv.started and mv.timer_running and mv.ant_open and mv.ble_running
+        assert len(app.stop_flushes) == 1 and mv.fit_discards == 0
+        # Mid-measurement app stop
+        app.on_stop()
+        assert len(app.stop_flushes) == 0
+        assert mv.completed and not mv.started and not mv.timer_running
+        assert not mv.ant_open and not mv.ble_running and not mv.ble_paired
+        assert not mv.delegate_bound and mv.stop_cb is None
+        assert mv.fit_discards == 1 and mv.cloud_discards == 1
+        # Second onAppStop is an idempotent no-op
+        mv.on_app_stop()
+        assert mv.fit_discards == 1 and mv.cloud_discards == 1
+
+    # B2: cancelAndExit removes callback; subsequent onAppStop is a safe no-op
+    app2 = SimApp()
+    mv2 = SimMeasureView(app2)
+    mv2.on_show()
+    assert len(app2.stop_flushes) == 1
+    mv2.cancel_and_exit()
+    assert len(app2.stop_flushes) == 0 and mv2.fit_discards == 1
+    mv2.on_app_stop()
+    assert mv2.fit_discards == 1
+
+    # B3: finishMeasurement removes callback; subsequent onAppStop does not discard saved FIT/Cloud
+    app3 = SimApp()
+    mv3 = SimMeasureView(app3)
+    mv3.on_show()
+    mv3.state = STATE_RECORDING
+    mv3.had_beat = True
+    mv3.finish_measurement()
+    assert len(app3.stop_flushes) == 0 and mv3.fit_discards == 0 and mv3.cloud_discards == 0
+    mv3.on_app_stop()
+    assert mv3.fit_discards == 0 and mv3.cloud_discards == 0
+
+    # B4: searching-state onHide removes callback; re-showing re-registers exactly 1 callback
+    app4 = SimApp()
+    mv4 = SimMeasureView(app4)
+    mv4.on_show()
+    assert len(app4.stop_flushes) == 1
+    mv4.on_hide()
+    assert len(app4.stop_flushes) == 0 and not mv4.started and not mv4.timer_running
+    mv4.on_show()
+    assert len(app4.stop_flushes) == 1 and mv4.started and mv4.timer_running
+
+    if len(ERRORS) == errors_before:
+        ok("Late BLE unpair when !_running and idempotent MeasureView app-stop teardown verified")
+
+
+def check_ble_cooldown_policy():
+    """Verify BLE proven-strap cooldown exemption, stale-pairing retry deferral, and single-strap fallback."""
+    errors_before = len(ERRORS)
+
+    ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    test_src = open(os.path.join(ROOT, "source/tests/BleScanTest.mc"), "r", encoding="utf-8").read()
+
+    # 1. Fixed cooldown bounds for 128 KB watches & core constants/helpers
+    for sym in (
+        "const BLE_COOLDOWN_S = 20;",
+        "const BLE_GIVEUP_NONE = 0;",
+        "const BLE_GIVEUP_SKIP = 1;",
+        "const BLE_GIVEUP_COOLDOWN = 2;",
+        "function bleGiveUpAction(",
+        "function bleShouldCooldownOnPairFailure(",
+        "function bleEligibleForCooldownFallback(",
+        "function bleCanUseCooldownFallback(",
+        "private const COOLDOWN_MAX = 8;",
+        "private const COOLDOWN_FALLBACK_S = 2;",
+        "private var _pairRetried as Boolean = false;",
+        "new Array<BluetoothLowEnergy.ScanResult?>[COOLDOWN_MAX]",
+        "[0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>",
+    ):
+        if sym not in ble_src:
+            fail(f"BleHrmReceiver.mc missing expected cooldown symbol: {sym}")
+
+    # 2. giveUpDevice() must check _proven exemption via bleGiveUpAction()
+    giveup_m = re.search(r"\bprivate\s+function\s+giveUpDevice\s*\(", ble_src)
+    giveup_body = extract_brace_block(ble_src, giveup_m.start()) if giveup_m else ""
+    for sym in (
+        "var proven = _proven;",
+        "proven != null && proven.isSameDevice(c)",
+        "bleGiveUpAction(isProven, skip, _byName, _profile == 2)",
+        "if (action == BLE_GIVEUP_SKIP)",
+        "else if (action == BLE_GIVEUP_COOLDOWN)",
+    ):
+        if sym not in (giveup_body or ""):
+            fail(f"BleHrmReceiver.giveUpDevice() missing proven-exemption invariant: {sym}")
+
+    # 3. _pairRetried resets in start(), stop(), and pairWith() + deferred cooldown on first dev == null
+    for fn_name in ("start", "stop"):
+        fn_m = re.search(rf"\bfunction\s+{fn_name}\s*\(", ble_src)
+        fn_body = extract_brace_block(ble_src, fn_m.start()) if fn_m else ""
+        if "_pairRetried = false;" not in (fn_body or ""):
+            fail(f"BleHrmReceiver.{fn_name}() must reset _pairRetried = false;")
+
+    pair_m = re.search(r"\bprivate\s+function\s+pairWith\s*\(", ble_src)
+    pair_body = extract_brace_block(ble_src, pair_m.start()) if pair_m else ""
+    for sym in (
+        "bleShouldCooldownOnPairFailure(_pairRetried)",
+        "addCooldown(res);",
+        "_pairRetried = true;",
+        "unpairAll();",
+        "_pauseT = 2;",
+    ):
+        if sym not in (pair_body or ""):
+            fail(f"BleHrmReceiver.pairWith() missing stale-pairing retry invariant: {sym}")
+    if (pair_body or "").count("_pairRetried = false;") < 3:
+        fail("BleHrmReceiver.pairWith() must reset _pairRetried on candidate change, after cooldown, and on non-null pairDevice()")
+
+    # 4. onScanResults() grace-gated single-strap fallback using stack locals
+    scan_m = re.search(r"\bpublic\s+function\s+onScanResults\s*\(", ble_src)
+    scan_body = extract_brace_block(ble_src, scan_m.start()) if scan_m else ""
+    for sym in (
+        "var coolFallback = null as BluetoothLowEnergy.ScanResult?;",
+        "bleEligibleForCooldownFallback(sameProven, hasHr, false)",
+        "!multipleCooledStraps",
+        "lastFallback == null",
+        "bleCanUseCooldownFallback(",
+        "COOLDOWN_FALLBACK_S",
+        "pairWith(coolFallback, false, coolVerify);",
+    ):
+        if sym not in (scan_body or ""):
+            fail(f"BleHrmReceiver.onScanResults() missing cooldown fallback invariant: {sym}")
+
+    # 5. Monkey C unit tests present in BleScanTest.mc
+    for fn_name in (
+        "function bleGiveUpExemptsProvenStrap(",
+        "function blePairFailureDefersFirstCooldown(",
+        "function bleCooldownFallbackRespectsGraceAndEligibility(",
+    ):
+        if fn_name not in test_src:
+            fail(f"BleScanTest.mc missing expected unit test: {fn_name}")
+
+    # 6. Behavioral mirror of the cooldown policy
+    def give_up_action(is_proven, skip, by_name, profile_ready):
+        if is_proven:
+            return 0
+        if skip and by_name and profile_ready:
+            return 1
+        return 2
+
+    def should_cooldown_pair(already_retried):
+        return already_retried
+
+    def eligible_fallback(same_proven, has_hr, skipped):
+        return (not skipped) and (same_proven or has_hr)
+
+    def can_use_fallback(has_pref, has_hr, has_named, phase_s, grace_s=2):
+        return (not has_pref) and (not has_hr) and (not has_named) and (phase_s >= grace_s)
+
+    # Proven strap reconnect timeout -> exempt from both skip and cooldown
+    assert give_up_action(True, False, False, True) == 0
+    assert give_up_action(True, True, True, True) == 0
+    # Unproven name candidate -> skip when profile ready, cooldown otherwise
+    assert give_up_action(False, True, True, True) == 1
+    assert give_up_action(False, False, False, True) == 2
+
+    # First stale-pairing failure -> no cooldown; second consecutive -> cooldown
+    pair_retried = False
+    cooled = set()
+    # Attempt 1 on strap A
+    if should_cooldown_pair(pair_retried):
+        cooled.add("A")
+        pair_retried = False
+    else:
+        pair_retried = True
+    assert "A" not in cooled and pair_retried is True
+    # Attempt 2 on strap A
+    if should_cooldown_pair(pair_retried):
+        cooled.add("A")
+        pair_retried = False
+    else:
+        pair_retried = True
+    assert "A" in cooled and pair_retried is False
+
+    # Grace-gated single-strap fallback
+    assert eligible_fallback(True, False, False) is True
+    assert eligible_fallback(False, True, False) is True
+    assert eligible_fallback(False, False, False) is False  # non-HR / wrong-serial prefix mismatch
+    assert eligible_fallback(False, True, True) is False    # permanently skipped
+    assert can_use_fallback(False, False, False, 1, 2) is False
+    assert can_use_fallback(False, False, False, 2, 2) is True
+    assert can_use_fallback(True, False, False, 5, 2) is False
+    assert can_use_fallback(False, True, False, 5, 2) is False
+    assert can_use_fallback(False, False, True, 5, 2) is False
+
+    if len(ERRORS) == errors_before:
+        ok("BLE proven-strap cooldown exemption, stale-pairing deferral, and single-strap fallback verified")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
     check_sensor_gap_invariants()
+    check_late_ble_unpair_and_app_stop_teardown()
+    check_ble_contact_loss()
+    check_ble_cooldown_policy()
     check_poor_signal_gate()
     check_interpretation_features()
     check_fit_save_at_measurement_end()
@@ -5074,6 +5885,7 @@ if __name__ == "__main__":
     check_cloud_outbox()
     check_cloud_pairing_backfill_and_plan_limits()
     check_search_diagnostics_and_sensor_label()
+    check_ble_prefix_verification_bound()
     check_mid_session_reconnect()
     check_measure_view_string_caching()
     check_insights_and_consistency()
