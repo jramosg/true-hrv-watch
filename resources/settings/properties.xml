@@ -8,6 +8,7 @@
         <property id="artifactThresholdPct" type="number">20</property>
         <property id="guidedBreathing" type="boolean">false</property>
         <property id="saveFitActivity" type="boolean">true</property>
+        <property id="recordOpticalCompare" type="boolean">true</property>
         <property id="watchCheckin" type="boolean">true</property>
         <property id="readinessMetric" type="number">0</property>
         <property id="intervalsEnabled" type="boolean">false</property>

@@ -46,7 +46,7 @@
         </setting>
         <setting propertyKey="@Properties.readinessMetric" title="@Strings.SetReadinessMetric">
             <settingConfig type="list">
-                <listEntry value="0">@Strings.SetMetricLn</listEntry>
+                <listEntry value="0">@Strings.FitLnRmssdLabel</listEntry>
                 <listEntry value="1">@Strings.SetMetricNorm</listEntry>
             </settingConfig>
         </setting>
@@ -54,6 +54,9 @@
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.saveFitActivity" title="@Strings.SetSaveFit">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.recordOpticalCompare" title="@Strings.SetOpticalCompare">
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.watchCheckin" title="@Strings.SetWatchCheckin">

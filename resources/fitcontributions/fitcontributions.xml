@@ -13,5 +13,9 @@
         <fitField id="10" displayInActivitySummary="true" sortOrder="10" precision="0" dataLabel="@Strings.FitStandHrLabel" unitLabel="@Strings.UnitBpm"/>
         <fitField id="11" displayInActivitySummary="true" sortOrder="11" precision="0" dataLabel="@Strings.FitPeakHrLabel" unitLabel="@Strings.UnitBpm"/>
         <fitField id="12" displayInActivitySummary="true" sortOrder="12" precision="0" dataLabel="@Strings.FitDeltaHrLabel" unitLabel="@Strings.UnitBpm"/>
+        <fitField id="13" displayInActivitySummary="true" sortOrder="13" precision="1" dataLabel="@Strings.FitOptRmssdLabel" unitLabel="@Strings.UnitMs"/>
+        <fitField id="14" displayInActivitySummary="true" sortOrder="14" precision="0" dataLabel="@Strings.FitOptRhrLabel" unitLabel="@Strings.UnitBpm"/>
+        <fitField id="15" displayInActivitySummary="false" sortOrder="15" precision="0" dataLabel="@Strings.FitOptSetupLabel" unitLabel="@Strings.UnitLevel"/>
+        <fitField id="16" displayInActivitySummary="false" sortOrder="16" precision="0" dataLabel="@Strings.FitOptIssuesLabel" unitLabel="@Strings.UnitLevel"/>
     </fitContributions>
 </resources>

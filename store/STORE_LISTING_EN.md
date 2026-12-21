@@ -18,10 +18,12 @@ Morning HRV & orthostatic test from your chest strap. No wrist guesswork.
 Wear the strap, press START, and get a clear Green / Amber / Red readiness
 call in about a minute.
 
-TrueHRV never reads the optical sensor on your wrist. Every number comes
-from real beat-to-beat (RR) intervals sent by an external ANT+ or Bluetooth
-LE strap. If no strap is found, the app waits for one. It does not fall back
-to wrist data.
+Readiness uses only real beat-to-beat (RR) intervals sent by an external
+ANT+ or Bluetooth LE strap. If no strap is found, the app waits for one. It
+does not fall back to wrist data. Optical Compare is on by default and can
+record the wrist sensor during the same minute for comparison; those
+readings never change readiness. Turn it off in Settings to skip the wrist
+sensor.
 
 ### Two test protocols
 
@@ -119,9 +121,10 @@ screen adds a 14-day consistency line, for example 11/14 days.
 ### Your data, your files
 
 - **FIT activity** saved to Garmin Connect (can be switched off), with
-  **up to 13 custom fields (0–12)**: rMSSD, ln(rMSSD), HRV score, resting HR,
+  **up to 17 custom fields (0–16)**: rMSSD, ln(rMSSD), HRV score, resting HR,
   SDNN, pNN50, artifacts, readiness, beat-to-beat RR stream, and for the
-  orthostatic test stand rMSSD, stand HR, peak HR and ΔHR.
+  orthostatic test stand rMSSD, stand HR, peak HR and ΔHR. Optical Compare
+  adds optical rMSSD, optical resting HR, setup and issue flags.
 - **Direct Intervals.icu Wellness sync** from the watch: HRV (rMSSD), SDNN,
   resting HR, readiness, sleep, fatigue, soreness, stress and a comment.
   The comment always starts with the TrueHRV marker, followed by the
