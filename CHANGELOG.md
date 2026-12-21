@@ -15,6 +15,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Optical Compare records wrist optical intervals during the supine window
+  (on by default, can be turned off). Readiness, baseline and history stay
+  strap-only. Duplicate streams that copy the strap are discarded. FIT
+  fields 13–16 store the optical summary, and a Cloud-linked watch can
+  upload raw optical intervals for Lab comparison.
+
+## [1.6.0] - 2026-12-21
+
+### Added
+- Manual TrueHRV Cloud sync menu item with pending queue counts (#49).
+- Resumable, bounded, and account-isolated Cloud history backfill (up to 75 days, one eligible reading per day) on pairing, with 402/403 plan-limit handling (#51).
+
+### Changed
+- Send morning rMSSD, SDNN and resting HR to dedicated Intervals.icu fields set up by the Lab, keeping device overnight HRV and resting HR intact (#55).
+- In the watch check-in, BACK now returns to the previous question (including from the tags menu); BACK on the first question or MENU on any step asks for confirmation before skipping.
+- Updated watch privacy copy (`PRIVACY.md`, `docs/index.html`) for optional TrueHRV Cloud opt-in.
+
+### Fixed
+- Save BLE strap preferences only after valid RR intervals arrive (#45).
+- Bound BLE prefix verification to 20 seconds (#44).
+- Retry verified BLE straps safely after connection failures (#46).
+- Cut BLE RR once per contact outage with live strap-contact feedback (#48).
+- Release late BLE links during teardown on exit (#47).
+
 ## [1.5.3] - 2026-12-19
 
 ### Changed

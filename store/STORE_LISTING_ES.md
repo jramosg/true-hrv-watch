@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.5.3 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.6.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -18,10 +18,12 @@ HRV matutina y test ortostático con banda pectoral. Sin estimaciones de muñeca
 de HRV.** Colócate la banda, pulsa START y obtén una recomendación clara
 Verde / Ámbar / Rojo en aproximadamente un minuto.
 
-TrueHRV nunca lee el sensor óptico de la muñeca. Todos los datos salen de
-intervalos RR reales (latido a latido) enviados por una banda externa ANT+ o
-Bluetooth LE. Si no encuentra banda, la app espera a que conectes una. No
-recurre a datos de muñeca.
+La disposición usa solo intervalos RR reales (latido a latido) enviados por
+una banda externa ANT+ o Bluetooth LE. Si no encuentra banda, la app espera
+a que conectes una. No recurre a datos de muñeca. Comparar óptico está
+activado por defecto y puede registrar el sensor de muñeca en el mismo
+minuto para compararlo; esas lecturas nunca cambian la disposición.
+Desactívalo en Ajustes para no usar el sensor de muñeca.
 
 ### Dos protocolos de test
 
@@ -122,9 +124,10 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
 ### Tus datos, tus archivos
 
 - **Actividad FIT** guardada en Garmin Connect (se puede desactivar), con
-  **hasta 13 campos personalizados (0–12)**: rMSSD, ln(rMSSD), puntuación HRV, FC
+  **hasta 17 campos personalizados (0–16)**: rMSSD, ln(rMSSD), puntuación HRV, FC
   en reposo, SDNN, pNN50, artefactos, preparación, flujo RR latido a latido
   y, en el test ortostático, rMSSD de pie, FC de pie, FC máxima y ΔFC.
+  Comparar óptico añade rMSSD óptico, FC óptica en reposo, setup y avisos.
 - **Sincronización directa con Intervals.icu (Wellness)** desde el reloj:
   HRV (rMSSD), SDNN, FC en reposo, readiness, sueño, fatiga, agujetas, estrés
   y un comentario. El comentario siempre empieza con la marca TrueHRV,
@@ -168,11 +171,13 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.5.3
+## Novedades de la v1.6.0
 
-• La estabilización empieza al recibir el primer intervalo válido entre latidos. El reloj indica si espera un latido o intenta recuperar la conexión.
-• La pantalla de búsqueda ofrece consejos y en Ajustes puedes ver la banda guardada. La búsqueda por Bluetooth reconoce nombres abreviados y vuelve a intentar la conexión tras 20 segundos.
-• Si se corta el Bluetooth, rMSSD y pNN50 ya no comparan latidos separados por el corte. Tras una interrupción larga de ANT+, el reloj descarta los datos de tiempo obsoletos.
+• La sincronización con Intervals.icu ahora envía rMSSD, SDNN y FC en reposo matutinas a campos propios de TrueHRV creados por el Lab, conservando intactas la HRV y la FC en reposo de tu dispositivo.
+• Nuevo acceso de sincronización manual con TrueHRV Cloud con contador de lecturas pendientes, y envío reanudable del historial (hasta 75 días) aislado por cuenta al emparejar el reloj.
+• En el check-in del reloj, BACK vuelve a la pregunta anterior (también desde el menú de etiquetas). BACK en la primera pregunta o MENU pide confirmación antes de saltar.
+• Mayor fiabilidad con bandas Bluetooth: la banda se guarda solo tras recibir intervalos RR válidos, la verificación de prefijo vence a los 20 s, las bandas verificadas se reintentan con seguridad, la pérdida de contacto avisa en vivo y corta el RR una sola vez por corte, y las conexiones tardías se liberan al salir.
+• Política de privacidad actualizada para el emparejamiento opcional con TrueHRV Cloud.
 
 ## Palabras clave
 

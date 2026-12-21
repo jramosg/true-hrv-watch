@@ -1,0 +1,12 @@
+project.manifest = manifest.xml
+# Reuse the production receivers and calculator, with the simulator harness's
+# formatDateKey stub for HrvModels. No production history or uploads.
+pairCore = source;../../source/models;../../source/hrv/HrvCalculator.mc;../simulator-harness/shell/source/HistoryStoreStub.mc
+base.sourcePath = $(pairCore);live;../../source/sensors;../../source/storage/AppConfig.mc
+base.resourcePath = resources;icons/40
+epix2pro47mm.resourcePath = resources;icons/60
+fr265.resourcePath = resources;icons/60
+fenix847mm.resourcePath = resources;icons/65
+fr965.resourcePath = resources;icons/65
+fr970.resourcePath = resources;icons/65
+venu3.resourcePath = resources;icons/70

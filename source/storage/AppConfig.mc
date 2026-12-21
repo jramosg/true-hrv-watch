@@ -114,6 +114,10 @@ module AppConfig {
         return getBooleanProp("saveFitActivity", true);
     }
 
+    function isOpticalCompareEnabled() as Boolean {
+        return getBooleanProp("recordOpticalCompare", true);
+    }
+
     function isWatchCheckinEnabled() as Boolean {
         return getBooleanProp("watchCheckin", true);
     }

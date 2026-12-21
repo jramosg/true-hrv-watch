@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.5.3 · Type: Watch App · Languages: English, Spanish
+Version: 1.6.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -18,10 +18,12 @@ Morning HRV & orthostatic test from your chest strap. No wrist guesswork.
 Wear the strap, press START, and get a clear Green / Amber / Red readiness
 call in about a minute.
 
-TrueHRV never reads the optical sensor on your wrist. Every number comes
-from real beat-to-beat (RR) intervals sent by an external ANT+ or Bluetooth
-LE strap. If no strap is found, the app waits for one. It does not fall back
-to wrist data.
+Readiness uses only real beat-to-beat (RR) intervals sent by an external
+ANT+ or Bluetooth LE strap. If no strap is found, the app waits for one. It
+does not fall back to wrist data. Optical Compare is on by default and can
+record the wrist sensor during the same minute for comparison; those
+readings never change readiness. Turn it off in Settings to skip the wrist
+sensor.
 
 ### Two test protocols
 
@@ -119,9 +121,10 @@ screen adds a 14-day consistency line, for example 11/14 days.
 ### Your data, your files
 
 - **FIT activity** saved to Garmin Connect (can be switched off), with
-  **up to 13 custom fields (0–12)**: rMSSD, ln(rMSSD), HRV score, resting HR,
+  **up to 17 custom fields (0–16)**: rMSSD, ln(rMSSD), HRV score, resting HR,
   SDNN, pNN50, artifacts, readiness, beat-to-beat RR stream, and for the
-  orthostatic test stand rMSSD, stand HR, peak HR and ΔHR.
+  orthostatic test stand rMSSD, stand HR, peak HR and ΔHR. Optical Compare
+  adds optical rMSSD, optical resting HR, setup and issue flags.
 - **Direct Intervals.icu Wellness sync** from the watch: HRV (rMSSD), SDNN,
   resting HR, readiness, sleep, fatigue, soreness, stress and a comment.
   The comment always starts with the TrueHRV marker, followed by the
@@ -165,11 +168,13 @@ describe compatibility.
 
 ---
 
-## What's New in v1.5.3
+## What's New in v1.6.0
 
-• Warmup starts with the first valid beat interval. The watch shows when it is waiting for a beat or reconnecting.
-• The search screen offers troubleshooting tips. You can see the saved strap in Settings. Bluetooth search handles shortened strap names and retries failed connections after 20 seconds.
-• After a Bluetooth dropout, rMSSD and pNN50 no longer compare beats across the gap. After a long ANT+ interruption, the watch discards outdated timing data.
+• Intervals.icu sync now sends morning rMSSD, SDNN and resting HR to dedicated TrueHRV fields set up by the Lab, keeping your device's overnight HRV and resting HR intact.
+• Added a manual TrueHRV Cloud sync menu item with pending queue counts, plus resumable, account-isolated history backfill (up to 75 days) when pairing a watch.
+• In the watch check-in, BACK steps to the previous question (including from the tags menu). BACK on the first question or MENU asks for confirmation before skipping.
+• Improved Bluetooth strap reliability: strap preferences are saved only after valid RR intervals arrive, prefix checks time out cleanly at 20 s, verified straps retry safely, contact loss shows live feedback and cuts RR once per outage, and late links release on exit.
+• Updated privacy text to cover optional TrueHRV Cloud pairing.
 
 ## Keywords / tags
 
