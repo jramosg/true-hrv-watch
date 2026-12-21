@@ -104,8 +104,10 @@ Lo mejor es medir **cada día en las mismas condiciones**.
    medición. Si tu protocolo anterior incluía un minuto de reposo antes de
    grabar, elige 60 s y mantenlo. El reloj vibra al comenzar y al terminar.
 5. Responde el check-in (sueño, fatiga, agujetas, estrés, disposición) y marca
-   las etiquetas que apliquen. BACK omite el check-in (o desactiva **Check-in
-   en reloj** en Ajustes si prefieres hacerlo más rápido en la web).
+   las etiquetas que apliquen. `BACK` vuelve a la pregunta anterior (también
+   desde el menú de etiquetas); en la primera pregunta, `BACK` (o `MENU` en
+   cualquier pregunta) pide confirmación para omitir el check-in (o desactiva
+   **Check-in en reloj** en Ajustes si prefieres hacerlo más rápido en la web).
 6. Revisa el resumen (3 páginas, o 4 en test ortostático): pantalla principal
    con rMSSD, puntuación 1–10, posición respecto a tu rango normal, calidad y
    recomendación; **Detalles** (ln(rMSSD), baseline 7d, rango 60d, SDNN,

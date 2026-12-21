@@ -161,6 +161,8 @@
         <string id="QuestTagsTitle">Factores hoy</string>
         <string id="QuestHint">UP/DN • SELECT sigue</string>
         <string id="QuestSkip">BACK saltar</string>
+        <string id="QuestBack">BACK anterior</string>
+        <string id="QuestSkipConfirm">¿Omitir check-in?</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
         <string id="ScaleModerate">Moderado</string>
@@ -188,8 +190,6 @@
         <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
-        <string id="SummarySdnn">SDNN</string>
-        <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Calidad</string>
         <string id="SummaryTags">Etiquetas</string>
         <string id="SummaryFitSaved">FIT: Guardado</string>

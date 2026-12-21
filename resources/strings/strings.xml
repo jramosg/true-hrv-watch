@@ -161,6 +161,8 @@
         <string id="QuestTagsTitle">Lifestyle Tags</string>
         <string id="QuestHint">UP/DN set • SELECT next</string>
         <string id="QuestSkip">BACK skip</string>
+        <string id="QuestBack">BACK prev</string>
+        <string id="QuestSkipConfirm">Skip check-in?</string>
         <string id="ScaleVeryLow">Very Low</string>
         <string id="ScaleLow">Low</string>
         <string id="ScaleModerate">Moderate</string>
@@ -188,8 +190,6 @@
         <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">7d Baseline</string>
         <string id="SummaryNormal60d">60d Range</string>
-        <string id="SummarySdnn">SDNN</string>
-        <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Quality</string>
         <string id="SummaryTags">Tags</string>
         <string id="SummaryFitSaved">FIT: Saved</string>

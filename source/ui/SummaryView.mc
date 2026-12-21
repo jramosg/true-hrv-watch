@@ -244,8 +244,8 @@ class SummaryView extends WatchUi.View {
             BaselineEngine.displayValue(_status.decBase7, _status.metric)]);
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String,
             BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric)]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms"]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.FitSdnnLabel) as String, _result.sdnn.format("%.1f") + " ms"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.FitPnn50Label) as String, _result.pnn50.format("%.1f") + "%"]);
         if (_record.tags != 0) {
             var tStr = HrvModels.formatTagsShort(_record.tags);
             if (!compact && tStr.length() > 14) {
