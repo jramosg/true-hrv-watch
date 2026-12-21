@@ -135,7 +135,7 @@ class TrendsView extends WatchUi.View {
         }
 
         // Footer
-        var footer = (WatchUi.loadResource(Rez.Strings.TrendsBase7d) as String) + ": " +
+        var footer = "7d: " +
             BaselineEngine.displayValue(status.decBase7, metric) +
             " • " + (WatchUi.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
             BaselineEngine.displayRange(status.decSwcLow, status.decSwcHigh, metric);
