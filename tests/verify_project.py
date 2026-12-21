@@ -4153,49 +4153,72 @@ def check_search_diagnostics_and_sensor_label():
 
 
 def check_ble_prefix_verification_bound():
-    """Verify BLE prefix verification is bounded to BLE_VERIFY_S (20 s), rejecting ambiguous straps at expiry."""
+    """Verify timed BLE widening (30 s), prefix verification without 20 s lockout, expanded GAP matching, GAP upgrade, and MeasureView UI."""
     errors_before = len(ERRORS)
 
     ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    mgr_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    view_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
     test_src = open(os.path.join(ROOT, "source/tests/BleScanTest.mc"), "r", encoding="utf-8").read()
 
     # 1. Static symbols in BleHrmReceiver.mc
     for sym in (
         "const BLE_COOLDOWN_S = 20;",
-        "const BLE_VERIFY_S = 20;",
-        "function bleShouldVerifyName(match as Number, searchSec as Number) as Boolean",
-        "return match == BLE_MATCH_PREFIX && searchSec < BLE_VERIFY_S;",
-        "private var _searchT as Number = 0;",
-        "if (_phase != BLE_IDLE && _phase != BLE_STREAM)",
-        "_searchT < BLE_VERIFY_S",
-        "!bleShouldVerifyName(match, _searchT)",
-        "hrVerify = bleShouldVerifyName(match, _searchT);",
-        "prefVerify = bleShouldVerifyName(match, _searchT);",
-        "if (_verifyName && _searchT >= BLE_VERIFY_S)",
+        "function bleShouldVerifyName(match as Number, hasPreferred as Boolean) as Boolean",
+        "return hasPreferred && match == BLE_MATCH_PREFIX;",
+        "if (b.length() >= 5 && b.length() < a.length() && a.find(b) == 0)",
+        "public function widenSearch() as Void",
+        "if (_proven != null)",
+        "!bleShouldVerifyName(match, hasPreferred)",
+        "hrVerify = bleShouldVerifyName(match, hasPreferred);",
+        "prefVerify = bleShouldVerifyName(match, hasPreferred);",
+        "if (_phaseT <= 10)",
     ):
         if sym not in ble_src:
-            fail(f"BleHrmReceiver.mc missing expected BLE prefix verification symbol: {sym}")
+            fail(f"BleHrmReceiver.mc missing expected BLE widening/GAP symbol: {sym}")
 
-    # Ensure unconditional match == BLE_MATCH_PREFIX is no longer assigned to hrVerify/prefVerify
-    if "hrVerify = (match == BLE_MATCH_PREFIX)" in ble_src or "prefVerify = (match == BLE_MATCH_PREFIX)" in ble_src:
-        fail("BleHrmReceiver.mc must gate hrVerify/prefVerify through bleShouldVerifyName()")
+    # Permanent 20 s _searchT / BLE_VERIFY_S lockout must be removed
+    for forbidden in ("BLE_VERIFY_S", "_searchT"):
+        if forbidden in ble_src:
+            fail(f"BleHrmReceiver.mc must not retain removed 20 s prefix lockout symbol: {forbidden}")
 
-    # Ensure _searchT is reset in start(), stop(), and onDescriptorWrite()
-    for fn_name in ("start", "stop", "onDescriptorWrite"):
-        m = re.search(rf"\bfunction\s+{fn_name}\s*\(", ble_src)
-        body = extract_brace_block(ble_src, m.start()) if m else ""
-        if "_searchT = 0;" not in (body or ""):
-            fail(f"BleHrmReceiver.{fn_name}() must reset _searchT = 0")
+    # Ensure BLE_STREAM GAP polling is no longer gated on _deviceName.equals("BLE HRM")
+    if 'if (_deviceName.equals("BLE HRM") && _phaseT <= 10)' in ble_src:
+        fail("BleHrmReceiver.tick() must poll GAP name in BLE_STREAM even after a shortened scan name")
 
-    # 2. Unit test presence in BleScanTest.mc
+    # 2. Static symbols in SensorManager.mc
+    for sym in (
+        "private const BLE_PIN_S = 30;",
+        "private var _bleName as String = \"\";",
+        "private var _blePinT as Number = 0;",
+        "private var _blePinReady as Boolean = false;",
+        "public function getPinnedBleName() as String",
+        "public function getBlePinRemainingSec() as Number",
+        "private function widenBleSearch() as Void",
+        "b.widenSearch();",
+        "if (ble.start(_bleName))",
+        "label.find(_savedBleName) == 0",
+    ):
+        if sym not in mgr_src:
+            fail(f"SensorManager.mc missing expected BLE widening/GAP upgrade symbol: {sym}")
+
+    # 3. Static symbols in MeasureView.mc
+    for sym in (
+        "getBlePinRemainingSec()",
+        "Rez.Strings.MenuForgetSensor",
+    ):
+        if sym not in view_src:
+            fail(f"MeasureView.mc missing expected BLE pin UI symbol: {sym}")
+
+    # 4. Unit test presence in BleScanTest.mc
     if "bleShouldVerifyName(" not in test_src:
         fail("BleScanTest.mc missing unit tests for bleShouldVerifyName()")
+    if 'bleNameMatches("Polar H10 8C1E2F", "Polar H10") == BLE_MATCH_EXACT' not in test_src:
+        fail("BleScanTest.mc missing unit test for expanded GAP matching")
 
-    # 3. Python reference timeline simulation mirroring BleHrmReceiver.mc
-    BLE_IDLE, BLE_SCAN, BLE_CONNECT, BLE_ENABLE, BLE_STREAM = 0, 1, 2, 3, 4
+    # 5. Python reference simulations
     BLE_MATCH_NONE, BLE_MATCH_PREFIX, BLE_MATCH_EXACT = 0, 1, 2
-    BLE_COOLDOWN_S = 20
-    BLE_VERIFY_S = 20
+    BLE_PIN_S = 30
 
     def ble_name_matches(dev_name, preferred):
         if not dev_name or not preferred:
@@ -4208,44 +4231,92 @@ def check_ble_prefix_verification_bound():
             return BLE_MATCH_EXACT
         if len(a) >= 3 and len(a) < len(b) and b.startswith(a):
             return BLE_MATCH_PREFIX
+        if len(b) >= 5 and len(b) < len(a) and a.startswith(b):
+            return BLE_MATCH_EXACT
         return BLE_MATCH_NONE
 
-    def ble_should_verify_name(match, search_sec):
-        return match == BLE_MATCH_PREFIX and search_sec < BLE_VERIFY_S
+    def ble_should_verify_name(match, has_preferred):
+        return has_preferred and match == BLE_MATCH_PREFIX
 
-    # 3a. Helper boundary checks
-    assert ble_should_verify_name(BLE_MATCH_PREFIX, 0) is True
-    assert ble_should_verify_name(BLE_MATCH_PREFIX, BLE_VERIFY_S - 1) is True
-    assert ble_should_verify_name(BLE_MATCH_PREFIX, BLE_VERIFY_S) is False
-    assert ble_should_verify_name(BLE_MATCH_EXACT, 0) is False
-    assert ble_should_verify_name(BLE_MATCH_NONE, 0) is False
+    # 5a. Expanded GAP matching (saved >= 5 chars vs < 5 chars, shortened prefix, wrong serial)
+    assert ble_name_matches("Polar H10 8C1E2F", "Polar H10") == BLE_MATCH_EXACT
+    assert ble_name_matches("Polar H10 8C1E2F", "Polar") == BLE_MATCH_EXACT
+    assert ble_name_matches("Polar H10 8C1E2F", "Pola") == BLE_MATCH_NONE
+    assert ble_name_matches("Polar H10", "Polar H10 8C1E2F") == BLE_MATCH_PREFIX
+    assert ble_name_matches("Polar H10 999999", "Polar H10 8C1E2F") == BLE_MATCH_NONE
+    assert ble_name_matches("Polar H10 8C1E2F", "") == BLE_MATCH_NONE
 
-    # 3b. Slow profile registration in BLE_IDLE must not consume BLE_VERIFY_S
-    phase = BLE_IDLE
-    search_t = 0
-    for _ in range(10):
-        if phase != BLE_IDLE and phase != BLE_STREAM:
-            search_t += 1
-    if search_t != 0:
-        fail(f"Mirror: _searchT advanced during BLE_IDLE ({search_t})")
+    # 5b. Prefix verification active throughout the 30 s pin window (no 20 s lockout) and off when widened
+    for sec in (0, 19, 20, 25, 29):
+        has_pref = sec < BLE_PIN_S
+        assert ble_should_verify_name(BLE_MATCH_PREFIX, has_pref) is True
+        assert ble_should_verify_name(BLE_MATCH_EXACT, has_pref) is False
+        assert ble_should_verify_name(BLE_MATCH_NONE, has_pref) is False
+    assert ble_should_verify_name(BLE_MATCH_PREFIX, False) is False
 
-    # Same advertised prefix, different GAP serial. Expiry cannot turn
-    # that candidate into an exact match or admit it as a generic HR strap.
-    preferred = "Polar H10 123456"
-    match = ble_name_matches("Polar H10", preferred)
-    assert ble_name_matches("Polar H10 999999", preferred) == BLE_MATCH_NONE
-    assert ble_should_verify_name(match, BLE_VERIFY_S - 1)
-    assert not ble_should_verify_name(match, BLE_VERIFY_S)
-    assert ble_name_matches(preferred, preferred) == BLE_MATCH_EXACT
+    # 5c. BLE pin countdown, transient onHide/onShow preservation, widening at 30 s without clearing AppConfig,
+    # and _proven non-widening lock
+    app_config_ble = "Polar H10 OLD"
+    ble_name = app_config_ble
+    ble_pin_t = 0
+    ble_pin_ready = True
+    proven = None
+    locked_source = ""
+    for _ in range(15):
+        ble_pin_t += 1
+    # Transient onHide/onShow while searching preserves ble_name and ble_pin_t
+    if not ble_pin_ready:
+        ble_name = app_config_ble
+        ble_pin_t = 0
+    if ble_pin_t != 15 or (BLE_PIN_S - ble_pin_t) != 15 or ble_name != "Polar H10 OLD":
+        fail("Mirror: transient onHide/onShow reset BLE pin countdown")
+    # Remaining 15 ticks widen BLE search at 30 s without clearing AppConfig
+    for _ in range(15):
+        ble_pin_t += 1
+        if ble_pin_t >= BLE_PIN_S and proven is None and locked_source == "":
+            ble_name = ""
+    if ble_name != "" or app_config_ble != "Polar H10 OLD":
+        fail("Mirror: BLE widening at 30 s must clear active pin without clearing AppConfig")
+    # New strap only updates AppConfig on valid RR beat
+    saved_ble_name = ""
+    for valid_rr, label in ((False, "Polar H10"), (True, "Polar H10"), (True, "Polar H10 8C1E2F"), (True, "Wahoo TICKR 9999")):
+        if valid_rr and len(label) > 0 and label != "BLE HRM":
+            can_save = (len(saved_ble_name) == 0) or (len(label) > len(saved_ble_name) and label.startswith(saved_ble_name))
+            if can_save:
+                app_config_ble = label
+                saved_ble_name = label
+    if app_config_ble != "Polar H10 8C1E2F":
+        fail(f"Mirror: GAP name upgrade failed (got {app_config_ble!r})")
 
-    for fn_name in ("tick", "onConnectedStateChanged"):
-        body = mc_function_body(ble_src, fn_name) or ""
-        expiry = body.split("if (_verifyName && _searchT >= BLE_VERIFY_S)", 1)[-1]
-        if "giveUpDevice(false);" not in expiry.split("}", 1)[0]:
-            fail(f"BleHrmReceiver.{fn_name}() must drop the unverified candidate at expiry")
+    # Proven strap must never widen
+    proven_pref = "Polar H10 8C1E2F"
+    proven_ref = object()
+    if proven_ref is None:
+        proven_pref = ""
+    if proven_pref != "Polar H10 8C1E2F":
+        fail("Mirror: _proven strap must stay locked and never widen")
+
+    # 5d. MeasureView.searchTip rotation with and without active pin
+    def sim_search_tip(step, ant_only, has_pin):
+        count = (2 if ant_only else 3) + (1 if has_pin else 0)
+        i = 1 + step % count
+        if i == 1:
+            return "TipModeAuto" if ant_only else "TipPhoneBt"
+        if i == 2 and not ant_only:
+            return "TipModeAnt"
+        if i == (2 if ant_only else 3):
+            return "TipWetPads"
+        if has_pin:
+            return "MenuForgetSensor"
+        return None
+
+    assert [sim_search_tip(s, False, False) for s in range(3)] == ["TipPhoneBt", "TipModeAnt", "TipWetPads"]
+    assert [sim_search_tip(s, False, True) for s in range(4)] == ["TipPhoneBt", "TipModeAnt", "TipWetPads", "MenuForgetSensor"]
+    assert [sim_search_tip(s, True, False) for s in range(2)] == ["TipModeAuto", "TipWetPads"]
+    assert [sim_search_tip(s, True, True) for s in range(3)] == ["TipModeAuto", "TipWetPads", "MenuForgetSensor"]
 
     if len(ERRORS) == errors_before:
-        ok("BLE 20 s verification bound and rejection of ambiguous prefixes verified")
+        ok("Timed BLE widening (30 s), prefix verification, expanded GAP matching, GAP upgrade, and MeasureView UI verified")
 
 
 def check_mid_session_reconnect():

@@ -647,7 +647,16 @@ class MeasureView extends WatchUi.View {
             if (radios.length() > 0) {
                 radios += compact ? "•" : "  •  ";
             }
-            radios += "BLE";
+            var bleRem = _sensorMgr.getBlePinRemainingSec();
+            if (bleRem > 0) {
+                if (compact) {
+                    radios += antOn ? "BLE" : ("BLE " + bleRem.toString() + "s");
+                } else {
+                    radios += "BLE (" + bleRem.toString() + "s)";
+                }
+            } else {
+                radios += "BLE";
+            }
         }
         var badge = radios;
         if (connected && _sensorLabel.length() > 0) {
@@ -739,7 +748,10 @@ class MeasureView extends WatchUi.View {
     // suggests Auto for a Bluetooth-only strap (Polar H7) instead.
     private function searchTip(step as Number) as Array<ResourceId>? {
         var antOnly = (_sensorMode == HrvModels.SENSOR_ANT);
-        var i = 1 + step % (antOnly ? 2 : 3);
+        var hasPin = (_sensorMgr.getAntPinRemainingSec() > 0)
+            || (_sensorMgr.getBlePinRemainingSec() > 0);
+        var count = (antOnly ? 2 : 3) + (hasPin ? 1 : 0);
+        var i = 1 + step % count;
         if (i == 1) {
             return antOnly
                 ? [Rez.Strings.TipModeAuto, Rez.Strings.TipModeAutoShort]
@@ -748,8 +760,11 @@ class MeasureView extends WatchUi.View {
         if (i == 2 && !antOnly) {
             return [Rez.Strings.TipModeAnt, Rez.Strings.TipModeAntShort];
         }
-        if (i >= 2) {
+        if (i == (antOnly ? 2 : 3)) {
             return [Rez.Strings.TipWetPads, Rez.Strings.TipWetPadsShort];
+        }
+        if (hasPin) {
+            return [Rez.Strings.MenuForgetSensor, Rez.Strings.MenuForgetSensor];
         }
         return null;
     }
