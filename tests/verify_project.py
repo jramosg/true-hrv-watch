@@ -4917,6 +4917,19 @@ def check_ble_contact_loss():
         body = mc_function_body(ble_src, fn_name) or ""
         if "_contactLost = false;" not in body:
             fail(f"BleHrmReceiver.{fn_name}() must reset _contactLost = false")
+    for fn_name in ("tick", "onConnectedStateChanged", "giveUpDevice"):
+        body = mc_function_body(ble_src, fn_name) or ""
+        if "_listener.onBleContactChanged(false);" not in body:
+            fail(f"BleHrmReceiver.{fn_name}() must emit _listener.onBleContactChanged(false) on link drop")
+    occ_body = mc_function_body(ble_src, "onCharacteristicChanged") or ""
+    if "_quietT = 0;" in occ_body:
+        fail("BleHrmReceiver.onCharacteristicChanged() must not unconditionally reset _quietT before checking contact-loss flags")
+    parse_body = mc_function_body(ble_src, "parseHeartRateMeasurement") or ""
+    if "bleShouldResetQuiet(flags, _proven != null)" not in parse_body:
+        fail("BleHrmReceiver.parseHeartRateMeasurement() must guard _quietT reset via bleShouldResetQuiet(flags, _proven != null)")
+    tick_body = mc_function_body(ble_src, "tick") or ""
+    if "bleShouldResubscribeQuiet(_quietT, QUIET_RETRY_S, _resubscribed, _contactLost)" not in tick_body:
+        fail("BleHrmReceiver.tick() must skip QUIET_RETRY_S resubscribe while _contactLost is true")
 
     # 3. Static invariants on SensorManager.mc
     sm_body = mc_function_body(mgr_src, "onBleContactChanged") or ""
@@ -4941,12 +4954,29 @@ def check_ble_contact_loss():
     ):
         if sym not in view_src:
             fail(f"MeasureView.mc missing expected contact-loss symbol: {sym}")
+    status_body = mc_function_body(view_src, "onSensorStatusChanged") or ""
+    if "status == _sensorMgr.STATUS_SEARCHING && _state == STATE_SEARCHING" not in status_body:
+        fail("MeasureView.onSensorStatusChanged() must clear _contactLost when STATUS_SEARCHING arrives during STATE_SEARCHING")
+    draw_search_body = mc_function_body(view_src, "drawSearching") or ""
+    for sym in (
+        "var contactLost = connected && _contactLost;",
+        "var accent = contactLost ? Theme.AMBER : (connected ? Theme.GREEN : Theme.CYAN);",
+        "var help = (_searchTicks >= HELP_AFTER_S) && !connected;",
+        "Rez.Strings.MeasureCheckContact",
+        "Rez.Strings.MeasureCheckContactShort",
+        "Rez.Strings.TipWetPads",
+        "Rez.Strings.TipWetPadsShort",
+    ):
+        if sym not in draw_search_body:
+            fail(f"MeasureView.drawSearching() missing pre-lock contact-loss symbol: {sym}")
 
     # 5. Unit test & docs coverage
     for sym in (
         "onSensorContactChanged(",
         "bleContactLossGatesPacketsEmitsSingleGapAndRecovers",
         "bleBpmOnlySensorStillTriggersNoRrError",
+        "blePreLockQuietTimeoutPolicyAndActiveRetention",
+        "blePreLockContactLossClearsOnDisconnect",
     ):
         if sym not in test_src:
             fail(f"SensorGapTest.mc missing expected BLE contact-loss test symbol: {sym}")
@@ -5106,6 +5136,127 @@ def check_ble_contact_loss():
         for _ in range(15):
             rx.parse([flag, 60])
         assert stack.status == "ERROR_NO_RR" and not stack.ble_connected and not stack.contact_lost
+
+    # Scenario C-F: Pre-lock contact-loss UI, disconnect cleanup, 30 s quiet timeout, and active-phase retention
+    class SimPreLockBle:
+        QUIET_RETRY_S = 12
+        QUIET_S = 30
+
+        def __init__(self):
+            self.state = "SEARCHING"
+            self.status = "SEARCHING"
+            self.sensor_label = ""
+            self.search_ticks = 0
+            self.proven = False
+            self.quiet_t = 0
+            self.resubscribed = False
+            self.resubscribe_count = 0
+            self.rx_contact_lost = False
+            self.view_contact_lost = False
+            self.contact_events = []
+            self.scanning = True
+
+        def connect(self, label):
+            self.scanning = False
+            self.status = "CONNECTED"
+            self.sensor_label = label
+            self.quiet_t = 0
+            self.resubscribed = False
+
+        def on_notify(self, raw):
+            flags = raw[0]
+            contact_lost = (flags & 0x06) == 0x04
+            if (not contact_lost) or self.proven:
+                self.quiet_t = 0
+                self.resubscribed = False
+            if contact_lost:
+                if not self.rx_contact_lost:
+                    self.rx_contact_lost = True
+                    self.contact_events.append(True)
+                    self.view_contact_lost = True
+                return
+            if self.rx_contact_lost:
+                self.rx_contact_lost = False
+                self.contact_events.append(False)
+                self.view_contact_lost = False
+            if (flags & 0x10) != 0 and len(raw) >= 4:
+                self.proven = True
+                self.state = "WARMUP"
+
+        def on_link_drop(self):
+            if self.rx_contact_lost:
+                self.contact_events.append(False)
+                self.view_contact_lost = False
+                self.rx_contact_lost = False
+            self.status = "SEARCHING"
+            if self.state == "SEARCHING":
+                self.view_contact_lost = False
+            self.scanning = True
+
+        def tick(self):
+            if self.state == "SEARCHING":
+                self.search_ticks += 1
+            if self.status == "CONNECTED":
+                self.quiet_t += 1
+                if self.quiet_t >= self.QUIET_S:
+                    self.on_link_drop()
+                elif self.quiet_t >= self.QUIET_RETRY_S and not self.resubscribed and not self.rx_contact_lost:
+                    self.resubscribed = True
+                    self.resubscribe_count += 1
+
+        def search_ui(self):
+            connected = (self.status == "CONNECTED")
+            contact_lost = connected and self.view_contact_lost
+            help_on = (self.search_ticks >= 20) and not connected
+            accent = "AMBER" if contact_lost else ("GREEN" if connected else "CYAN")
+            title = "MeasureCheckContact" if contact_lost else ("MeasureConnected" if connected else ("MeasureNoStrap" if help_on else "MeasureSearching"))
+            hint = "TipWetPads" if contact_lost else ("MeasureWaitingBeat" if connected else ("HELP" if help_on else "MeasureSearchingHint"))
+            badge = self.sensor_label if (connected and self.sensor_label) else "BLE"
+            return accent, title, hint, badge, help_on
+
+    # C: Pre-lock dry strap renders amber guidance, keeps strap badge, does not enable 20 s disconnected tips
+    pre = SimPreLockBle()
+    pre.connect("Polar H10")
+    pre.on_notify([0x04, 0])
+    for _ in range(25):
+        pre.on_notify([0x04, 0])
+        pre.tick()
+    assert pre.search_ui() == ("AMBER", "MeasureCheckContact", "TipWetPads", "Polar H10", False)
+    assert pre.resubscribe_count == 0, "12 s resubscribe skipped during contact loss"
+    assert pre.quiet_t == 25 and pre.status == "CONNECTED"
+
+    # E (part 1): At 30 s QUIET_S, dry strap is dropped, contact cleared, scanning resumes
+    for _ in range(5):
+        pre.on_notify([0x04, 0])
+        pre.tick()
+    assert pre.status == "SEARCHING" and pre.scanning and not pre.view_contact_lost and not pre.rx_contact_lost
+    assert pre.contact_events == [True, False]
+    assert pre.search_ui() == ("CYAN", "MeasureNoStrap", "HELP", "BLE", True)
+
+    # D: Reconnecting after pre-lock disconnect starts clean (green connected, not stale amber)
+    pre.connect("Polar H10")
+    assert pre.search_ui() == ("GREEN", "MeasureConnected", "MeasureWaitingBeat", "Polar H10", False)
+    # Direct pre-lock disconnect while contact lost also clears stale view flag
+    pre.on_notify([0x04, 0])
+    assert pre.view_contact_lost
+    pre.on_link_drop()
+    assert not pre.view_contact_lost and not pre.rx_contact_lost
+
+    # E (part 2): Wetting pads before 30 s clears contact loss and enters warmup
+    pre2 = SimPreLockBle()
+    pre2.connect("Polar H10")
+    for _ in range(15):
+        pre2.on_notify([0x04, 0])
+        pre2.tick()
+    assert pre2.view_contact_lost and pre2.quiet_t == 15
+    pre2.on_notify([0x16, 60, 0x00, 0x04])
+    assert not pre2.view_contact_lost and pre2.quiet_t == 0 and pre2.proven and pre2.state == "WARMUP"
+
+    # F: Active phase (_proven == True) contact-loss packets still reset _quietT so brief adjustment does not drop link
+    for _ in range(40):
+        pre2.on_notify([0x04, 0])
+        pre2.tick()
+    assert pre2.status == "CONNECTED" and pre2.quiet_t == 1 and pre2.rx_contact_lost and not pre2.scanning
 
     if len(ERRORS) == errors_before:
         ok("BLE contact-loss gating, single beat-gap, live UI feedback, and BPM-only fallback verified")

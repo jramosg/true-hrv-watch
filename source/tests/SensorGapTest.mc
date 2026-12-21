@@ -459,3 +459,58 @@ function bleBpmOnlySensorStillTriggersNoRrError(logger as Test.Logger) as Boolea
 
     return true;
 }
+
+(:test)
+function blePreLockQuietTimeoutPolicyAndActiveRetention(logger as Test.Logger) as Boolean {
+    // Pre-lock (isProven == false): contact-loss packets must NOT reset _quietT.
+    Test.assertMessage(!bleShouldResetQuiet(0x04, false), "pre-lock 0x04 does not reset quietT");
+    Test.assertMessage(!bleShouldResetQuiet(0x14, false), "pre-lock 0x14 does not reset quietT");
+    Test.assertMessage(bleShouldResetQuiet(0x16, false), "pre-lock 0x16 resets quietT");
+    Test.assertMessage(bleShouldResetQuiet(0x06, false), "pre-lock 0x06 resets quietT");
+    Test.assertMessage(bleShouldResetQuiet(0x00, false), "pre-lock 0x00 resets quietT");
+
+    // Active phase (isProven == true): contact-loss packets still reset _quietT.
+    Test.assertMessage(bleShouldResetQuiet(0x04, true), "active 0x04 resets quietT");
+    Test.assertMessage(bleShouldResetQuiet(0x14, true), "active 0x14 resets quietT");
+    Test.assertMessage(bleShouldResetQuiet(0x16, true), "active 0x16 resets quietT");
+
+    // 12 s quiet-link resubscribe is skipped while _contactLost is true.
+    Test.assertMessage(!bleShouldResubscribeQuiet(12, 12, false, true), "skip resubscribe during contact loss");
+    Test.assertMessage(!bleShouldResubscribeQuiet(20, 12, false, true), "still skip resubscribe during contact loss");
+    Test.assertMessage(!bleShouldResubscribeQuiet(11, 12, false, false), "wait until retry threshold");
+    Test.assertMessage(bleShouldResubscribeQuiet(12, 12, false, false), "resubscribe once when quiet without contact loss");
+    Test.assertMessage(!bleShouldResubscribeQuiet(12, 12, true, false), "do not resubscribe twice");
+
+    return true;
+}
+
+(:test)
+function blePreLockContactLossClearsOnDisconnect(logger as Test.Logger) as Boolean {
+    var spy = new SensorGapSpyDelegate();
+    var mgr = new SensorManager(spy);
+    mgr.start(-1);
+    var rx = new BleHrmReceiver(mgr);
+
+    // Pre-lock connect + dry-strap contact loss.
+    mgr.onBleConnected("Polar H10");
+    rx.parseHeartRateMeasurement([0x04, 0]b);
+    Test.assertMessage(spy.contactLost, "pre-lock contact loss forwarded");
+    Test.assertMessage(spy.gaps == 0, "no beat gap before lock");
+
+    // Pre-lock link drop clears contact loss before switching to searching.
+    mgr.onBleContactChanged(false);
+    mgr.onBleDisconnected();
+    Test.assertMessage(!spy.contactLost, "contact loss cleared on pre-lock disconnect");
+    Test.assertMessage(spy.lastStatus == mgr.STATUS_SEARCHING, "status returns to searching");
+    Test.assertMessage(spy.gaps == 0, "still no beat gap on pre-lock disconnect");
+
+    // MeasureView also clears stale _contactLost on STATUS_SEARCHING during STATE_SEARCHING.
+    var view = new MeasureView();
+    view.onSensorContactChanged(true);
+    view.onSensorStatusChanged(mgr.STATUS_SEARCHING, "", "");
+    view.onAppStop();
+
+    mgr.dispose();
+    return true;
+}
+
