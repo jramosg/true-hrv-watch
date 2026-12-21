@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.5.3 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.6.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -168,11 +168,13 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.5.3
+## Novedades de la v1.6.0
 
-• La estabilización empieza al recibir el primer intervalo válido entre latidos. El reloj indica si espera un latido o intenta recuperar la conexión.
-• La pantalla de búsqueda ofrece consejos y en Ajustes puedes ver la banda guardada. La búsqueda por Bluetooth reconoce nombres abreviados y vuelve a intentar la conexión tras 20 segundos.
-• Si se corta el Bluetooth, rMSSD y pNN50 ya no comparan latidos separados por el corte. Tras una interrupción larga de ANT+, el reloj descarta los datos de tiempo obsoletos.
+• La sincronización con Intervals.icu ahora envía rMSSD, SDNN y FC en reposo matutinas a campos propios de TrueHRV creados por el Lab, conservando intactas la HRV y la FC en reposo de tu dispositivo.
+• Nuevo acceso de sincronización manual con TrueHRV Cloud con contador de lecturas pendientes, y envío reanudable del historial (hasta 75 días) aislado por cuenta al emparejar el reloj.
+• En el check-in del reloj, BACK vuelve a la pregunta anterior (también desde el menú de etiquetas). BACK en la primera pregunta o MENU pide confirmación antes de saltar.
+• Mayor fiabilidad con bandas Bluetooth: la banda se guarda solo tras recibir intervalos RR válidos, la verificación de prefijo vence a los 20 s, las bandas verificadas se reintentan con seguridad, la pérdida de contacto avisa en vivo y corta el RR una sola vez por corte, y las conexiones tardías se liberan al salir.
+• Política de privacidad actualizada para el emparejamiento opcional con TrueHRV Cloud.
 
 ## Palabras clave
 
