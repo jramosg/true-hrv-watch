@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Send morning rMSSD, SDNN and resting HR to dedicated Intervals.icu fields set up by the Lab. Keep device measurements intact.
+- In the watch check-in, BACK now returns to the previous question (including from the tags menu); BACK on the first question or MENU on any step asks for confirmation before skipping.
+
 ## [1.5.3] - 2026-12-19
 
 ### Changed

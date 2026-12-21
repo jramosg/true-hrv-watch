@@ -7,10 +7,33 @@ class QuestionnaireView extends WatchUi.View {
     private var _result as HrvModels.HrvMeasurementResult;
     private var _step as Number = 0;
     private var _values as Array<Number> = [3, 2, 2, 2, 3] as Array<Number>;
+    private var _visible as Boolean = false;
+    private var _pendingSkip as Method? = null;
 
     public function initialize(result as HrvModels.HrvMeasurementResult) {
         View.initialize();
         _result = result;
+    }
+
+    public function onShow() as Void {
+        _visible = true;
+        var cb = _pendingSkip;
+        if (cb != null) {
+            _pendingSkip = null;
+            cb.invoke();
+        }
+    }
+
+    public function onHide() as Void {
+        _visible = false;
+    }
+
+    public function runWhenVisible(cb as Method) as Void {
+        if (_visible) {
+            cb.invoke();
+        } else {
+            _pendingSkip = cb;
+        }
     }
 
     public function setStepAndValue(step as Number, values as Array<Number>) as Void {
@@ -36,7 +59,7 @@ class QuestionnaireView extends WatchUi.View {
             " " + (_step + 1).toString() + "/5 • " + _result.rmssd.format("%.0f") + "ms";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
         if (Theme.compact(dc)) {
-            // Left of the subscreen: just the step, and how to skip.
+            // Left of the subscreen: just the step, and the BACK action hint.
             Theme.drawFitted(dc, Theme.slot(dc, 0), Graphics.FONT_XTINY, (_step + 1).toString() + "/5", null);
         } else {
             Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, header, null);
@@ -79,7 +102,8 @@ class QuestionnaireView extends WatchUi.View {
         // Footer hints
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.QuestHint) as String, null);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.QuestSkip) as String, null);
+        var backRes = (_step == 0) ? Rez.Strings.QuestSkip : Rez.Strings.QuestBack;
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(backRes) as String, null);
     }
 
     private function getQuestionLabel(step as Number) as String {
