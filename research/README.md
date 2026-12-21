@@ -6,6 +6,7 @@ This directory packages the offline validation, simulation, calibration, and FIT
 
 | Subfolder | Purpose | Reference Outputs |
 |---|---|---|
+| [`dual-hrv/`](dual-hrv/README.md) | Standalone watch app and FIT reader for simultaneous direct strap and Garmin beat intervals. Includes a protocol to check the source on hardware. | Two synthetic replays and a local CSV export |
 | [`filter-validation/`](filter-validation/README.md) | Independent IEEE-754 binary32 Python ports of `HrvCalculator.mc`, hand-derived unit tests, 84-scenario + 29-held-out adversarial synthetic RR study, single-beat rejection-boundary sweeps, sawtooth transition analysis, and AST comparison against `tests/verify_project.py`. | `filter-validation/results/` (`main_groups.txt`, `ho_groups.txt`, `sweep2_report.txt`, `report_tables.md`, `summary_f32.txt`, `compare_mirror2_output.txt`) |
 | [`simulator-harness/`](simulator-harness/README.md) | Connect IQ simulator test app (`monkeyc -t` / `monkeydo -t`) that executes the real `source/hrv/HrvCalculator.mc` (plus legacy and pre-gate snapshots) on `fenix7pro` and `fr245` and checks bit-exact agreement with the float32 port. | `simulator-harness/results/compare_report.txt`, `simulator-harness/sequences.json` |
 | [`engine-calibration/`](engine-calibration/README.md) | Stationary-athlete ($H_0$) false-alarm rate calibration and sensitivity/latency trade-off study for `BaselineEngine` readiness rules, importing the 1:1 Python mirror from `tests/verify_project.py`. | `engine-calibration/results/` (`h0_output.txt`, `tradeoff_output.txt`) |

@@ -18,10 +18,12 @@ HRV matutina y test ortostático con banda pectoral. Sin estimaciones de muñeca
 de HRV.** Colócate la banda, pulsa START y obtén una recomendación clara
 Verde / Ámbar / Rojo en aproximadamente un minuto.
 
-TrueHRV nunca lee el sensor óptico de la muñeca. Todos los datos salen de
-intervalos RR reales (latido a latido) enviados por una banda externa ANT+ o
-Bluetooth LE. Si no encuentra banda, la app espera a que conectes una. No
-recurre a datos de muñeca.
+La disposición usa solo intervalos RR reales (latido a latido) enviados por
+una banda externa ANT+ o Bluetooth LE. Si no encuentra banda, la app espera
+a que conectes una. No recurre a datos de muñeca. Comparar óptico está
+activado por defecto y puede registrar el sensor de muñeca en el mismo
+minuto para compararlo; esas lecturas nunca cambian la disposición.
+Desactívalo en Ajustes para no usar el sensor de muñeca.
 
 ### Dos protocolos de test
 
@@ -122,9 +124,10 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
 ### Tus datos, tus archivos
 
 - **Actividad FIT** guardada en Garmin Connect (se puede desactivar), con
-  **hasta 13 campos personalizados (0–12)**: rMSSD, ln(rMSSD), puntuación HRV, FC
+  **hasta 17 campos personalizados (0–16)**: rMSSD, ln(rMSSD), puntuación HRV, FC
   en reposo, SDNN, pNN50, artefactos, preparación, flujo RR latido a latido
   y, en el test ortostático, rMSSD de pie, FC de pie, FC máxima y ΔFC.
+  Comparar óptico añade rMSSD óptico, FC óptica en reposo, setup y avisos.
 - **Sincronización directa con Intervals.icu (Wellness)** desde el reloj:
   HRV (rMSSD), SDNN, FC en reposo, readiness, sueño, fatiga, agujetas, estrés
   y un comentario. El comentario siempre empieza con la marca TrueHRV,
