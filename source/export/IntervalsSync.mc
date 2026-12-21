@@ -100,7 +100,7 @@ class IntervalsSync {
     const RESTORE_CHUNKS = 5;
 
     private const MAX_BATCH = 15;
-    private const WELLNESS_FIELDS = "id,hrv,hrvSDNN,restingHR,readiness,sleepQuality,fatigue,soreness,stress,comments";
+    private const WELLNESS_FIELDS = "id,TrueHrvRmssd,TrueHrvSdnn,TrueHrvRhr,hrv,hrvSDNN,restingHR,readiness,sleepQuality,fatigue,soreness,stress,comments";
 
     private var _pendingDate as String = "";
     private var _pendingTs as Number = 0;
@@ -307,7 +307,7 @@ class IntervalsSync {
         _dayCheck = false;
         return readDay("https://intervals.icu/api/v1/athlete/" +
             sanitizeAthleteId(AppConfig.getIntervalsAthleteId()) +
-            "/wellness?oldest=" + rec.date + "&newest=" + rec.date + "&fields=hrv,comments")
+            "/wellness?oldest=" + rec.date + "&newest=" + rec.date + "&fields=TrueHrvRmssd,comments")
             || abortUpload();
     }
 
@@ -334,14 +334,6 @@ class IntervalsSync {
         var rec = _pendingRec;
         _pendingRec = null;
         if (rec == null) {
-            return;
-        }
-        // A TrueHRV line next to the user's own hrv would be read back as a
-        // TrueHRV reading: nothing goes, the reading only counts as synced.
-        // Checked here, after the read, so a list the cloud sent meanwhile
-        // counts, and a batch goes one network reply per reading.
-        if ((AppConfig.intervalsSkip() & AppConfig.SKIP_HRV) != 0) {
-            onWebResponse(200, null);
             return;
         }
         var obj = data as Object?;
@@ -403,7 +395,7 @@ class IntervalsSync {
         var d = days[0] as Dictionary<Object, Object?>;
         var comments = d.get("comments");
         return comments instanceof String && IntervalsNotes.ownLine(comments as String) != null
-            && toIntVal(d.get("hrv"), -1) == Math.round(rec.rmssd).toNumber();
+            && toIntVal(d.get("TrueHrvRmssd"), -1) == Math.round(rec.rmssd).toNumber();
     }
 
     private function abortUpload() as Boolean {
@@ -431,19 +423,12 @@ class IntervalsSync {
         }
 
         var payload = {
-            "hrv" => Math.round(rec.rmssd).toNumber(),
-            "hrvSDNN" => Math.round(rec.sdnn).toNumber(),
-            "restingHR" => Math.round(rec.rhr).toNumber(),
+            "TrueHrvRmssd" => Math.round(rec.rmssd).toNumber(),
+            "TrueHrvSdnn" => Math.round(rec.sdnn).toNumber(),
+            "TrueHrvRhr" => Math.round(rec.rhr).toNumber(),
             "readiness" => readiness
         } as Dictionary<Object, Object>;
 
-        var skip = AppConfig.intervalsSkip();
-        if ((skip & AppConfig.SKIP_RHR) != 0) {
-            payload.remove("restingHR");
-        }
-        if ((skip & AppConfig.SKIP_SDNN) != 0) {
-            payload.remove("hrvSDNN");
-        }
         if (rec.sleep > 0) {
             payload.put("sleepQuality", mapInverseTo4(rec.sleep));
         }
@@ -463,6 +448,7 @@ class IntervalsSync {
                 "bpm | Stand " + rec.sRmssd.format("%.0f") + "ms/" + rec.sHr.format("%.0f") +
                 "bpm | Peak " + rec.pHr.toString() + "bpm | dHR " + ((rec.dHr >= 0.0f) ? "+" : "") + rec.dHr.format("%.0f");
         }
+        comments += " | Custom HRV";
         var tagsText = HrvModels.formatTagsFull(rec.tags);
         if (tagsText.length() > 0) {
             comments += " | Tags: " + tagsText;
@@ -759,9 +745,6 @@ class IntervalsSync {
 
     private function parseWellnessEntry(d as Dictionary<Object, Object?>) as HrvModels.DailyRecord? {
         var skip = AppConfig.intervalsSkip();
-        if ((skip & AppConfig.SKIP_HRV) != 0) {
-            return null;
-        }
         var commentsObj = d.get("comments");
         if (!(commentsObj instanceof String)) {
             return null;
@@ -796,7 +779,13 @@ class IntervalsSync {
             return null;
         }
 
-        var hrv = toFloatVal(d.get("hrv"), 0.0f);
+        var custom = own.find(" | Custom HRV") != null ||
+            d.get("TrueHrvRmssd") != null || d.get("TrueHrvSdnn") != null ||
+            d.get("TrueHrvRhr") != null;
+        if (!custom && (skip & AppConfig.SKIP_HRV) != 0) {
+            return null;
+        }
+        var hrv = toFloatVal(d.get(custom ? "TrueHrvRmssd" : "hrv"), 0.0f);
         if (hrv <= 0.0f) {
             return null;
         }
@@ -807,13 +796,13 @@ class IntervalsSync {
         rec.rmssd = hrv;
         rec.lnRmssd = Math.ln(hrv).toFloat();
 
-        var sdnn = toFloatVal(d.get("hrvSDNN"), 0.0f);
-        if (sdnn > 0.0f && (skip & AppConfig.SKIP_SDNN) == 0) {
+        var sdnn = toFloatVal(d.get(custom ? "TrueHrvSdnn" : "hrvSDNN"), 0.0f);
+        if (sdnn > 0.0f && (custom || (skip & AppConfig.SKIP_SDNN) == 0)) {
             rec.sdnn = sdnn;
         }
 
-        var rhr = toFloatVal(d.get("restingHR"), 0.0f);
-        if (rhr > 0.0f && (skip & AppConfig.SKIP_RHR) == 0) {
+        var rhr = toFloatVal(d.get(custom ? "TrueHrvRhr" : "restingHR"), 0.0f);
+        if (rhr > 0.0f && (custom || (skip & AppConfig.SKIP_RHR) == 0)) {
             rec.rhr = rhr;
         }
 

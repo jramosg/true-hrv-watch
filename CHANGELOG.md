@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Send morning rMSSD, SDNN and resting HR to dedicated Intervals.icu fields set up by the Lab. Keep device measurements intact.
+
 ## [1.5.3] - 2026-12-19
 
 ### Changed
