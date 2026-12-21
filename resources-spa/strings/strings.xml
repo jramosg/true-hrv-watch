@@ -4,6 +4,7 @@
 
         <!-- FIT Contributor labels -->
         <string id="FitRmssdLabel">HRV rMSSD</string>
+        <string id="FitLnRmssdLabel">ln(rMSSD)</string>
         <string id="FitScoreLabel">Puntuación HRV</string>
         <string id="FitRhrLabel">FC Reposo</string>
         <string id="FitSdnnLabel">SDNN</string>
@@ -16,6 +17,10 @@
         <string id="FitStandHrLabel">FC De Pie</string>
         <string id="FitPeakHrLabel">Pico FC Pie</string>
         <string id="FitDeltaHrLabel">Delta FC Ort.</string>
+        <string id="FitOptRmssdLabel">rMSSD Óptico</string>
+        <string id="FitOptRhrLabel">FC Rep. Óptico</string>
+        <string id="FitOptSetupLabel">Config. Óptico</string>
+        <string id="FitOptIssuesLabel">Avisos Óptico</string>
         <string id="UnitMs">ms</string>
         <string id="UnitLn">ln</string>
         <string id="UnitPts">pts</string>
@@ -31,7 +36,6 @@
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
         <string id="SetMeasureDuration">Duración de medición</string>
-        <string id="SetDur60">60 segundos</string>
         <string id="SetDur90">90 segundos</string>
         <string id="SetDur120">120 segundos</string>
         <string id="SetDur180">180 segundos</string>
@@ -53,8 +57,8 @@
         <string id="SetWatchCheckin">Check-in en el reloj</string>
         <string id="SetGuidedBreathing">Respiración guiada (6/min)</string>
         <string id="SetSaveFit">Guardar actividad FIT</string>
+        <string id="SetOpticalCompare">Comparar óptico</string>
         <string id="SetReadinessMetric">Métrica de disposición</string>
-        <string id="SetMetricLn">ln(rMSSD)</string>
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>
         <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
@@ -138,7 +142,6 @@
         <string id="MeasureErrNoRrDesc">Solo envía BPM (ej. COROS)</string>
         <string id="MeasureCancelConfirm">BACK otra vez: salir</string>
         <string id="MeasureBeats">lat</string>
-        <string id="MeasureArtifacts">art</string>
         <string id="MeasureStandPill">FC $1$  •  Pico $2$</string>
 
         <!-- Poor Signal Gate -->
@@ -195,7 +198,6 @@
         <string id="SummaryFitSaved">FIT: Guardado</string>
         <string id="SummaryFitOff">FIT: No</string>
         <string id="SummarySynced">Sync: OK</string>
-        <string id="SummaryNotSynced">Sync: Off</string>
         <string id="SummarySyncPending">Sync: Pend.</string>
         <string id="SummaryOrthoTitle">Ortostático</string>
         <string id="SummarySupine">Tumbado</string>
@@ -219,7 +221,6 @@
         <string id="TrendsTitle">Tendencia $1$d</string>
         <string id="TrendsTitleNorm">rMSSD/RR $1$d</string>
         <string id="TrendsNoData">Mide 2+ días para gráficas</string>
-        <string id="TrendsBase7d">7d</string>
         <string id="TrendsRange">Rango</string>
         <string id="InsightsTitle">Tus etiquetas</string>
         <string id="InsightsSubtitle">Cambio típico con etiqueta</string>
@@ -255,7 +256,6 @@
         <string id="MenuSyncNow">Sincronizar Intervals</string>
         <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>
         <string id="MenuForgetSensor">Olvidar Sensor</string>
-        <string id="MenuCloud">TrueHRV Cloud</string>
         <string id="MenuSyncCloud">Sincronizar Cloud</string>
         <string id="MenuRestoreCloud">Restaurar de la nube</string>
         <string id="CloudNoServer">Pon la URL en ajustes</string>

@@ -4,6 +4,7 @@
 
         <!-- FIT Contributor labels -->
         <string id="FitRmssdLabel">HRV rMSSD</string>
+        <string id="FitLnRmssdLabel">ln(rMSSD)</string>
         <string id="FitScoreLabel">HRV Score</string>
         <string id="FitRhrLabel">Resting HR</string>
         <string id="FitSdnnLabel">SDNN</string>
@@ -16,6 +17,10 @@
         <string id="FitStandHrLabel">Stand HR</string>
         <string id="FitPeakHrLabel">Peak Stand HR</string>
         <string id="FitDeltaHrLabel">Ortho Delta HR</string>
+        <string id="FitOptRmssdLabel">Optical rMSSD</string>
+        <string id="FitOptRhrLabel">Optical RHR</string>
+        <string id="FitOptSetupLabel">Optical Setup</string>
+        <string id="FitOptIssuesLabel">Optical Issues</string>
         <string id="UnitMs">ms</string>
         <string id="UnitLn">ln</string>
         <string id="UnitPts">pts</string>
@@ -31,7 +36,6 @@
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
         <string id="SetMeasureDuration">Measurement Duration</string>
-        <string id="SetDur60">60 seconds</string>
         <string id="SetDur90">90 seconds</string>
         <string id="SetDur120">120 seconds</string>
         <string id="SetDur180">180 seconds</string>
@@ -53,8 +57,8 @@
         <string id="SetWatchCheckin">Check-in on Watch</string>
         <string id="SetGuidedBreathing">Guided Breathing (6/min)</string>
         <string id="SetSaveFit">Save FIT Activity</string>
+        <string id="SetOpticalCompare">Optical Compare</string>
         <string id="SetReadinessMetric">Readiness Metric</string>
-        <string id="SetMetricLn">ln(rMSSD)</string>
         <string id="SetMetricNorm">Normalised ln(rMSSD/RR)</string>
         <string id="SetIntervalsEnabled">Sync to Intervals.icu</string>
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
@@ -138,7 +142,6 @@
         <string id="MeasureErrNoRrDesc">Only BPM (e.g. COROS)</string>
         <string id="MeasureCancelConfirm">BACK again: cancel</string>
         <string id="MeasureBeats">beats</string>
-        <string id="MeasureArtifacts">art</string>
         <string id="MeasureStandPill">HR $1$  •  Peak $2$</string>
 
         <!-- Poor Signal Gate -->
@@ -195,7 +198,6 @@
         <string id="SummaryFitSaved">FIT: Saved</string>
         <string id="SummaryFitOff">FIT: Off</string>
         <string id="SummarySynced">Sync: OK</string>
-        <string id="SummaryNotSynced">Sync: Off</string>
         <string id="SummarySyncPending">Sync: Pending</string>
         <string id="SummaryOrthoTitle">Orthostatic</string>
         <string id="SummarySupine">Supine</string>
@@ -219,7 +221,6 @@
         <string id="TrendsTitle">$1$d HRV Trend</string>
         <string id="TrendsTitleNorm">$1$d rMSSD/RR</string>
         <string id="TrendsNoData">Record 2+ days for trends</string>
-        <string id="TrendsBase7d">7d</string>
         <string id="TrendsRange">Range</string>
         <string id="InsightsTitle">Tag Insights</string>
         <string id="InsightsSubtitle">Typical change if tagged</string>
@@ -255,7 +256,6 @@
         <string id="MenuSyncNow">Sync Intervals.icu</string>
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
-        <string id="MenuCloud">TrueHRV Cloud</string>
         <string id="MenuSyncCloud">Sync Cloud now</string>
         <string id="MenuRestoreCloud">Restore from Cloud</string>
         <string id="CloudNoServer">Set URL in app settings</string>

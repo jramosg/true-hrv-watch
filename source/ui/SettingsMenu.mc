@@ -52,6 +52,13 @@ module SettingsMenu {
             null
         ));
         menu.addItem(new WatchUi.ToggleMenuItem(
+            WatchUi.loadResource(Rez.Strings.SetOpticalCompare) as String,
+            null,
+            :optical_compare,
+            AppConfig.isOpticalCompareEnabled(),
+            null
+        ));
+        menu.addItem(new WatchUi.ToggleMenuItem(
             WatchUi.loadResource(Rez.Strings.MenuWatchCheckin) as String,
             null,
             :watch_checkin,
@@ -121,7 +128,7 @@ module SettingsMenu {
     function metricLabel(metric as Number) as String {
         return (metric == HrvModels.METRIC_NORMALISED)
             ? (WatchUi.loadResource(Rez.Strings.MenuMetricNormShort) as String)
-            : (WatchUi.loadResource(Rez.Strings.SetMetricLn) as String);
+            : (WatchUi.loadResource(Rez.Strings.FitLnRmssdLabel) as String);
     }
 
     function sensorModeLabel(mode as Number) as String {
@@ -217,6 +224,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             AppConfig.setProp("guidedBreathing", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :save_fit && item instanceof WatchUi.ToggleMenuItem) {
             AppConfig.setProp("saveFitActivity", (item as WatchUi.ToggleMenuItem).isEnabled());
+        } else if (id == :optical_compare && item instanceof WatchUi.ToggleMenuItem) {
+            AppConfig.setProp("recordOpticalCompare", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :watch_checkin && item instanceof WatchUi.ToggleMenuItem) {
             AppConfig.setProp("watchCheckin", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :sync_now) {

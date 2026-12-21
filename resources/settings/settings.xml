@@ -8,7 +8,7 @@
         </setting>
         <setting propertyKey="@Properties.measureDurationSec" title="@Strings.SetMeasureDuration">
             <settingConfig type="list">
-                <listEntry value="60">@Strings.SetDur60</listEntry>
+                <listEntry value="60">@Strings.SetWarmup60</listEntry>
                 <listEntry value="90">@Strings.SetDur90</listEntry>
                 <listEntry value="120">@Strings.SetDur120</listEntry>
                 <listEntry value="180">@Strings.SetDur180</listEntry>
@@ -46,7 +46,7 @@
         </setting>
         <setting propertyKey="@Properties.readinessMetric" title="@Strings.SetReadinessMetric">
             <settingConfig type="list">
-                <listEntry value="0">@Strings.SetMetricLn</listEntry>
+                <listEntry value="0">@Strings.FitLnRmssdLabel</listEntry>
                 <listEntry value="1">@Strings.SetMetricNorm</listEntry>
             </settingConfig>
         </setting>
@@ -54,6 +54,9 @@
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.saveFitActivity" title="@Strings.SetSaveFit">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.recordOpticalCompare" title="@Strings.SetOpticalCompare">
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.watchCheckin" title="@Strings.SetWatchCheckin">

@@ -232,7 +232,7 @@ class SummaryView extends WatchUi.View {
         if (_syncState == 1) { return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
         if (_syncState == 2) { return WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
         if (_syncState == 3) { return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
-        return WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String;
+        return "Sync: Off";
     }
 
     private function drawContextPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {

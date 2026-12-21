@@ -136,7 +136,7 @@ module Cloud {
 
     function addMenuItem(menu as WatchUi.Menu2) as Void {
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuCloud) as String,
+            "TrueHRV Cloud",
             menuLabel(),
             :cloud,
             null
@@ -598,6 +598,26 @@ module Cloud {
             if (rec.ortho) {
                 payload.put("peak_stand_hr", rec.pHr);
             }
+        }
+        if (result.hasOptical) {
+            var opt = {
+                "art_pct" => result.opticalArtPct,
+                "valid_beats" => result.opticalValidBeats,
+                "total_beats" => result.opticalTotalBeats,
+                "setup" => result.opticalSetup,
+                "issues" => result.opticalIssues,
+                "callbacks" => result.opticalCallbacks
+            } as Dictionary<String, Object>;
+            if (result.opticalRmssd != null) {
+                opt.put("rmssd", result.opticalRmssd as Float);
+            }
+            if (result.opticalRhr != null) {
+                opt.put("rhr", result.opticalRhr as Float);
+            }
+            if (result.opticalRr != null) {
+                opt.put("rr", result.opticalRr as String);
+            }
+            payload.put("optical", opt);
         }
         return payload as Dictionary;
     }
