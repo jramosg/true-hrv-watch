@@ -1,0 +1,7 @@
+Novedades de la 1.6.0
+
+• La sincronización con Intervals.icu ahora envía rMSSD, SDNN y FC en reposo matutinas a campos propios de TrueHRV creados por el Lab, conservando intactas la HRV y la FC en reposo de tu dispositivo.
+• Nuevo acceso de sincronización manual con TrueHRV Cloud con contador de lecturas pendientes, y envío reanudable del historial (hasta 75 días) aislado por cuenta al emparejar el reloj.
+• En el check-in del reloj, BACK vuelve a la pregunta anterior (también desde el menú de etiquetas). BACK en la primera pregunta o MENU pide confirmación antes de saltar.
+• Mayor fiabilidad con bandas Bluetooth: la banda se guarda solo tras recibir intervalos RR válidos, la verificación de prefijo vence a los 20 s, las bandas verificadas se reintentan con seguridad, la pérdida de contacto avisa en vivo y corta el RR una sola vez por corte, y las conexiones tardías se liberan al salir.
+• Política de privacidad actualizada para el emparejamiento opcional con TrueHRV Cloud.

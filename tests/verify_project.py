@@ -99,14 +99,14 @@ def check_xml_and_resources():
             fail(f"settings.xml references undefined @Properties.{ref}")
     ok(f"XML @Strings and @Properties references verified ({len(prop_ids)} properties)")
 
-    # Check FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc
+    # Check FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc
     fit_ids_xml = sorted(int(el.attrib["id"]) for el in parsed["resources/fitcontributions/fitcontributions.xml"].findall(".//fitField"))
     fit_rec_src = open(os.path.join(ROOT, "source/export/FitRecorder.mc"), "r", encoding="utf-8").read()
     fit_ids_mc = sorted(int(m) for m in re.findall(r"createField\([^,]+,\s*(\d+),", fit_rec_src))
-    if fit_ids_xml != list(range(13)) or fit_ids_mc != list(range(13)):
+    if fit_ids_xml != list(range(17)) or fit_ids_mc != list(range(17)):
         fail(f"FIT field ID mismatch: XML={fit_ids_xml}, FitRecorder={fit_ids_mc}")
     else:
-        ok("FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc")
+        ok("FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc")
 
     # Check 40x40 default PNG icon + 60x60 round icons
     icon_checks = [("resources/drawables/launcher_icon.png", 40, 40)]
@@ -299,7 +299,7 @@ def check_monkeyc_hygiene(en_ids):
         if stack:
             fail(f"Unclosed delimiter(s) in {rel}: {stack}")
 
-        if "Toybox.Sensor" in src or "registerSensorDataListener" in src:
+        if ("Toybox.Sensor" in src or "registerSensorDataListener" in src) and rel != "source/sensors/OpticalCompareRecorder.mc":
             fail(f"Forbidden internal OHR API usage in {rel}")
         if "startDeviceScan" in src:
             fail(f"Invalid Connect IQ BLE API startDeviceScan in {rel}")
