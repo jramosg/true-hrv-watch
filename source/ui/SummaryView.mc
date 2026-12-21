@@ -171,11 +171,11 @@ class SummaryView extends WatchUi.View {
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms");
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.FitSdnnLabel) as String, _result.sdnn.format("%.1f") + " ms");
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%");
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.FitPnn50Label) as String, _result.pnn50.format("%.1f") + "%");
 
         if (_record.tags != 0) {
             Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
@@ -344,8 +344,8 @@ class SummaryView extends WatchUi.View {
             BaselineEngine.displayValue(_status.decBase7, _status.metric)]);
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String,
             BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric)]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms"]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.FitSdnnLabel) as String, _result.sdnn.format("%.1f") + " ms"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.FitPnn50Label) as String, _result.pnn50.format("%.1f") + "%"]);
         if (_record.tags != 0) {
             rows.add([WatchUi.loadResource(Rez.Strings.SummaryTags) as String, HrvModels.formatTagsShort(_record.tags)]);
         }
