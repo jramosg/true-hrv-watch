@@ -53,6 +53,9 @@ def check_xml_and_resources():
     en_ids = {el.attrib["id"]: (el.text or "") for el in parsed["resources/strings/strings.xml"].findall(".//string")}
     es_ids = {el.attrib["id"]: (el.text or "") for el in parsed["resources-spa/strings/strings.xml"].findall(".//string")}
 
+    if len(en_ids) > 254:
+        fail(f"Default Rez.Strings exceeds the fr245 limit of 254 keys ({len(en_ids)})")
+
     missing_es = set(en_ids.keys()) - set(es_ids.keys())
     extra_es = set(es_ids.keys()) - set(en_ids.keys())
     if missing_es:
@@ -1810,14 +1813,17 @@ def ref_parse_wellness_entry(d):
     ts = ref_date_to_ts(date_str)
     if ts <= 0:
         return None
-    hrv = d.get("hrv")
+    custom = " | Custom HRV" in comments or any(
+        d.get(k) is not None for k in ("TrueHrvRmssd", "TrueHrvSdnn", "TrueHrvRhr")
+    )
+    hrv = d.get("TrueHrvRmssd" if custom else "hrv")
     if not isinstance(hrv, (int, float)) or float(hrv) <= 0.0:
         return None
     hrv_f = float(hrv)
     ln_rmssd = math.log(hrv_f)
-    sdnn_raw = d.get("hrvSDNN")
+    sdnn_raw = d.get("TrueHrvSdnn" if custom else "hrvSDNN")
     sdnn = float(sdnn_raw) if isinstance(sdnn_raw, (int, float)) and float(sdnn_raw) > 0.0 else 0.0
-    rhr_raw = d.get("restingHR")
+    rhr_raw = d.get("TrueHrvRhr" if custom else "restingHR")
     rhr = float(rhr_raw) if isinstance(rhr_raw, (int, float)) and float(rhr_raw) > 0.0 else 0.0
     readiness_raw = d.get("readiness")
     if isinstance(readiness_raw, (int, float)) and float(readiness_raw) > 0.0:
@@ -2849,6 +2855,14 @@ def run_algorithm_tests():
         }
     ]
 
+    mixed = {"id": "2026-11-20", "hrv": 92, "restingHR": 46,
+             "comments": "TrueHRV | Custom HRV", "TrueHrvRmssd": 68,
+             "TrueHrvRhr": 51}
+    restored = ref_parse_wellness_entry(mixed)
+    assert (restored["rmssd"], restored["rhr"], restored["sdnn"]) == (68, 51, 0)
+    del mixed["TrueHrvRmssd"]
+    assert ref_parse_wellness_entry(mixed) is None
+
     fake_wellness_json = [
         # Unmarked Garmin Connect overnight HRV -> MUST be ignored
         {
@@ -3324,6 +3338,80 @@ def check_watch_checkin_toggle():
             fail(f"QuestionnaireDelegate.finalizeDirect() missing: {req}")
 
     ok("Optional watchCheckin quick-save path verified (no Questionnaire allocation when disabled)")
+
+
+def check_questionnaire_navigation():
+    """Verify multi-step Back navigation, TagsMenu back, and skip confirmation invariants."""
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+    en_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot().findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot().findall(".//string")}
+    solar_en = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-solar/strings/strings.xml")).getroot().findall(".//string")}
+    solar_es = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-solar-spa/strings/strings.xml")).getroot().findall(".//string")}
+
+    for key in ("QuestSkip", "QuestBack", "QuestSkipConfirm"):
+        if not en_map.get(key) or not es_map.get(key):
+            fail(f"Missing or empty {key} in EN/ES strings.xml")
+    if not solar_en.get("QuestBack"):
+        fail("Missing or empty QuestBack in resources-solar/strings/strings.xml")
+    if not solar_es.get("QuestBack"):
+        fail("Missing or empty QuestBack in resources-solar-spa/strings/strings.xml")
+
+    qview = read("source/ui/QuestionnaireView.mc")
+    qdel = read("source/ui/QuestionnaireDelegate.mc")
+
+    qdel_class_match = re.search(r"\bclass\s+QuestionnaireDelegate\b", qdel)
+    tags_class_match = re.search(r"\bclass\s+TagsMenuDelegate\b", qdel)
+    skip_class_match = re.search(r"\bclass\s+SkipConfirmDelegate\b", qdel)
+    if not (qdel_class_match and tags_class_match and skip_class_match):
+        fail("QuestionnaireDelegate.mc missing QuestionnaireDelegate, TagsMenuDelegate, or SkipConfirmDelegate")
+        return
+
+    qdel_body = extract_brace_block(qdel, qdel_class_match.start()) or ""
+    tags_body = extract_brace_block(qdel, tags_class_match.start()) or ""
+    skip_body = extract_brace_block(qdel, skip_class_match.start()) or ""
+
+    on_back = mc_function_body(qdel_body, "onBack") or ""
+    for req in ("if (_step > 0)", "_step -= 1;", "_view.setStepAndValue(_step, _values);", "promptSkipConfirmation();"):
+        if req not in on_back:
+            fail(f"QuestionnaireDelegate.onBack() missing: {req}")
+    if "finalizeAndOpenSummary" in on_back:
+        fail("QuestionnaireDelegate.onBack() must not call finalizeAndOpenSummary directly")
+
+    on_menu = mc_function_body(qdel_body, "onMenu") or ""
+    if "promptSkipConfirmation();" not in on_menu:
+        fail("QuestionnaireDelegate.onMenu() must call promptSkipConfirmation()")
+
+    prompt_fn = mc_function_body(qdel_body, "promptSkipConfirmation") or ""
+    for req in ("WatchUi.pushView(", "new WatchUi.Confirmation(", "Rez.Strings.QuestSkipConfirm", "new SkipConfirmDelegate(self)"):
+        if req not in prompt_fn:
+            fail(f"QuestionnaireDelegate.promptSkipConfirmation() missing: {req}")
+
+    on_skip = mc_function_body(qdel_body, "onSkipConfirmed") or ""
+    if "_view.runWhenVisible(method(:finishSkip));" not in on_skip:
+        fail("QuestionnaireDelegate.onSkipConfirmed() must call _view.runWhenVisible(method(:finishSkip))")
+
+    fin_fn = mc_function_body(qdel_body, "finalizeAndOpenSummary") or ""
+    if "if (_finalized)" not in fin_fn or "_finalized = true;" not in fin_fn:
+        fail("QuestionnaireDelegate.finalizeAndOpenSummary() missing _finalized idempotency guard")
+
+    tags_back = mc_function_body(tags_body, "onBack") or ""
+    if "WatchUi.popView(" not in tags_back:
+        fail("TagsMenuDelegate.onBack() must call WatchUi.popView()")
+    if "finalizeAndOpenSummary" in tags_back:
+        fail("TagsMenuDelegate.onBack() must not call finalizeAndOpenSummary")
+
+    skip_resp = mc_function_body(skip_body, "onResponse") or ""
+    if "WatchUi.CONFIRM_YES" not in skip_resp or "onSkipConfirmed()" not in skip_resp:
+        fail("SkipConfirmDelegate.onResponse() must check WatchUi.CONFIRM_YES and invoke onSkipConfirmed()")
+
+    for fn in ("onShow", "onHide", "runWhenVisible"):
+        if mc_function_body(qview, fn) is None:
+            fail(f"QuestionnaireView.mc missing {fn}()")
+    q_upd = mc_function_body(qview, "onUpdate") or ""
+    if "(_step == 0) ? Rez.Strings.QuestSkip : Rez.Strings.QuestBack" not in q_upd:
+        fail("QuestionnaireView.onUpdate() must choose QuestSkip on step 0 and QuestBack otherwise")
+
+    ok("Questionnaire navigation (step back, TagsMenu back, skip confirmation, dynamic hint) checks passed")
 
 
 def check_warmup_options():
@@ -5196,7 +5284,7 @@ def check_context_menu_stepback_l10n_and_history():
     # 3. QuestionnaireDelegate.onBack() step-back behavior
     back_m = re.search(r"public\s+function\s+onBack\s*\(\s*\)\s+as\s+Boolean", qdel_src)
     back_body = extract_brace_block(qdel_src, back_m.start()) if back_m else ""
-    for sym in ("if (_step > 0)", "_step -= 1;", "_view.setStepAndValue(_step, _values);", "finalizeAndOpenSummary(0, false);"):
+    for sym in ("if (_step > 0)", "_step -= 1;", "_view.setStepAndValue(_step, _values);", "promptSkipConfirmation();"):
         if sym not in back_body:
             fail(f"QuestionnaireDelegate.onBack() missing: {sym}")
 
@@ -5219,17 +5307,18 @@ def check_context_menu_stepback_l10n_and_history():
         fail("GlanceView.mc must use Rez.Strings.GlanceReady instead of hardcoded English")
     if '"HR "' in measure_src or '"  •  Peak "' in measure_src:
         fail("MeasureView.mc must not hardcode English HR/Peak labels in stand-up pill")
-    for sym in ("Rez.Strings.MeasureHrLabel", "Rez.Strings.MeasurePeakLabel"):
-        if sym not in measure_src:
-            fail(f"MeasureView.mc missing localized stand-up pill resource: {sym}")
+    if "Rez.Strings.MeasureStandPill" not in measure_src:
+        fail("MeasureView.mc missing localized stand-up pill resource: Rez.Strings.MeasureStandPill")
     short_m = re.search(r"function\s+formatTagsShort\s*\(", models_src)
     short_body = extract_brace_block(models_src, short_m.start()) if short_m else ""
-    for key in (
-        "TagShortAlcohol", "TagShortSick", "TagShortTravel", "TagShortHardTrain",
-        "TagShortLateMeal", "TagShortCaffeine", "TagShortInjury", "TagShortCycle", "TagShortLowIntake",
-    ):
-        if f"Rez.Strings.{key}" not in short_body:
-            fail(f"HrvModels.formatTagsShort() missing Rez.Strings.{key}")
+    if "Rez.Strings.TagShortList" not in short_body:
+        fail("HrvModels.formatTagsShort() missing Rez.Strings.TagShortList")
+    for lang_rel in ("resources/strings/strings.xml", "resources-spa/strings/strings.xml"):
+        lang_root = ET.parse(os.path.join(ROOT, lang_rel)).getroot()
+        tag_el = lang_root.find(".//string[@id='TagShortList']")
+        parts = (tag_el.text or "").split("|") if tag_el is not None else []
+        if len(parts) != 9 or any(not p for p in parts):
+            fail(f"{lang_rel} TagShortList must have 9 non-empty '|'-separated entries (got {len(parts)})")
 
     # 5. HistoryView legend & narrow-screen sync indicator preservation
     for sym in ("Rez.Strings.HistoryLegend", "_legendStr", 'var syncMark = rec.synced ? "*" : "";', '"ms" + syncMark'):
@@ -5715,6 +5804,330 @@ def check_ble_cooldown_policy():
         ok("BLE proven-strap cooldown exemption, stale-pairing deferral, and single-strap fallback verified")
 
 
+def check_cloud_manual_sync_and_queue_count():
+    errors_before = len(ERRORS)
+    cloud_src = open(os.path.join(ROOT, "source/cloud/Cloud.mc"), "r", encoding="utf-8").read()
+    stub_src = open(os.path.join(ROOT, "source/cloud/CloudStub.mc"), "r", encoding="utf-8").read()
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+    summary_src = open(os.path.join(ROOT, "source/ui/SummaryView.mc"), "r", encoding="utf-8").read()
+
+    if "const OP_MANUAL_SYNC = 12;" not in cloud_src or "const OP_MANUAL_SYNC = 12;" not in stub_src:
+        fail("Cloud.mc and CloudStub.mc must both define const OP_MANUAL_SYNC = 12;")
+    for sym in (
+        "Rez.Strings.MenuSyncCloud",
+        "Rez.Strings.CloudPending",
+        "Rez.Strings.CloudOutboxFull",
+        ":cloud_sync",
+        "function manualSync(",
+        "function syncMenuLabel()",
+        "arr[1] = pending;",
+        "_syncItem = null;",
+    ):
+        if sym not in cloud_src:
+            fail(f"Cloud.mc missing expected manual sync symbol: {sym}")
+
+    if "id == :cloud_sync" not in menu_src or "Cloud.OP_MANUAL_SYNC" not in menu_src:
+        fail("SettingsMenu.mc must wire :cloud_sync to Cloud.OP_MANUAL_SYNC")
+    if "var res = _sync.syncNextUnsynced(method(:onSyncComplete), 0);" not in menu_src:
+        fail("SettingsMenu.mc must keep :sync_now dedicated to IntervalsSync")
+
+    for sym in (
+        "private var _cloudState as Array<Number> = [0, 0] as Array<Number>;",
+        "_cloudState[1] = 0;",
+        "var pending = _cloudState[1];",
+    ):
+        if sym not in summary_src:
+            fail(f"SummaryView.mc missing expected queue count symbol: {sym}")
+
+    # Mirror SummaryView.syncStatusLabel behavior for cs=0..6 and pending counts
+    def mirror_summary_label(cs, pending, sync_state=0):
+        if cs >= 2:
+            if cs == 4:
+                return "Cloud: Plan limit"
+            if sync_state == 3:
+                return f"Sync error ({pending})" if (cs == 5 and pending > 0) else "Sync error"
+            if cs in (5, 6):
+                return f"Sync error ({pending})" if (cs == 5 and pending > 0) else "Sync error"
+            if cs == 3 or sync_state == 1:
+                return f"Sync: Pending ({pending})" if (cs == 3 and pending > 0) else "Sync: Pending"
+            return "Sync: OK"
+        if sync_state == 1:
+            return "Sync: Pending"
+        if sync_state == 2:
+            return "Sync: OK"
+        if sync_state == 3:
+            return "Sync error"
+        return "Sync: Off"
+
+    assert mirror_summary_label(3, 3) == "Sync: Pending (3)"
+    assert mirror_summary_label(3, 0) == "Sync: Pending"
+    assert mirror_summary_label(5, 2) == "Sync error (2)"
+    assert mirror_summary_label(5, 2, sync_state=3) == "Sync error (2)"
+    assert mirror_summary_label(6, 2) == "Sync error"
+    assert mirror_summary_label(4, 2) == "Cloud: Plan limit"
+    assert mirror_summary_label(0, 0) == "Sync: Off"
+
+    if len(ERRORS) == errors_before:
+        ok("Manual Cloud sync, queue count labels, and SummaryView pending count verified")
+
+
+def check_backfill_cache_config_hoist_and_sort_early_exit():
+    """Static invariants for sort early-exit, config hoisting, and CloudBackfill caching."""
+    errors_before = len(ERRORS)
+    hist_src = open(os.path.join(ROOT, "source/storage/HistoryStore.mc"), "r", encoding="utf-8").read()
+    cloud_src = open(os.path.join(ROOT, "source/cloud/Cloud.mc"), "r", encoding="utf-8").read()
+
+    # 1. HistoryStore.sortByTimestamp() has swapped early-exit check
+    sort_body = mc_function_body(hist_src, "sortByTimestamp") or ""
+    for req in ("var swapped = false;", "swapped = true;", "if (!swapped)", "break;"):
+        if req not in sort_body:
+            fail(f"HistoryStore.sortByTimestamp missing early-exit logic: {req}")
+
+    # 2. Cloud.readSummaryConfig() and buildSummaryPayloadWithConfig() hoist clock & AppConfig reads
+    read_cfg = mc_function_body(cloud_src, "readSummaryConfig") or ""
+    for req in (
+        "System.getClockTime()",
+        "AppConfig.getMeasureDurationSec()",
+        "AppConfig.getOrthoPhaseSec()",
+        "AppConfig.getWarmupSec()",
+        "AppConfig.getArtifactThresholdPct()",
+        "AppConfig.isGuidedBreathing()",
+        "AppConfig.getReadinessMetric()",
+    ):
+        if req not in read_cfg:
+            fail(f"Cloud.readSummaryConfig missing expected call: {req}")
+
+    with_cfg = mc_function_body(cloud_src, "buildSummaryPayloadWithConfig") or ""
+    if not with_cfg:
+        fail("Cloud.buildSummaryPayloadWithConfig missing")
+    else:
+        for forbidden in ("System.getClockTime()", "AppConfig."):
+            if forbidden in with_cfg:
+                fail(f"Cloud.buildSummaryPayloadWithConfig must not call {forbidden} per record")
+
+    build_compat = mc_function_body(cloud_src, "buildSummaryPayload") or ""
+    if "buildSummaryPayloadWithConfig(rec, readSummaryConfig())" not in build_compat:
+        fail("Cloud.buildSummaryPayload must delegate to buildSummaryPayloadWithConfig(rec, readSummaryConfig())")
+
+    # 3. CloudBackfill caches eligible records in _records and clears on terminal/retry/cancel paths
+    bf_idx = cloud_src.find("class CloudBackfill")
+    bf_src = cloud_src[bf_idx:] if bf_idx >= 0 else ""
+    if "var _records as Array<HrvModels.DailyRecord>? = null;" not in bf_src:
+        fail("CloudBackfill missing nullable _records cache field")
+
+    next_days = mc_function_body(bf_src, "nextDays") or ""
+    for req in (
+        "var eligible = _records;",
+        "if (eligible == null)",
+        "HistoryStore.loadAll()",
+        "HistoryStore.sortByTimestamp(records)",
+        "_records = eligible;",
+        "Cloud.readSummaryConfig()",
+        "Cloud.buildSummaryPayloadWithConfig(rec, cfg)",
+    ):
+        if req not in next_days:
+            fail(f"CloudBackfill.nextDays missing {req}")
+    if "Cloud.buildSummaryPayload(" in next_days:
+        fail("CloudBackfill.nextDays must use buildSummaryPayloadWithConfig, not buildSummaryPayload")
+
+    for method_name in ("cancel", "retry", "resume", "onResponse"):
+        body = mc_function_body(bf_src, method_name) or ""
+        if "_records = null;" not in body:
+            fail(f"CloudBackfill.{method_name} must clear _records = null")
+
+    if len(ERRORS) == errors_before:
+        ok("Backfill record cache, hoisted config snapshot, and sort early-exit static invariants verified")
+
+
+def run_backfill_perf_and_cache_tests():
+    """Verify before/after 75-day backfill metrics, sort early-exit, payload parity, and cache clearing."""
+    CHUNK_DAYS = 15
+    MAX_DAYS = 75
+    SRC_RESTORED = "Intervals"
+
+    def make_rec(day_idx, base_ts=1_770_000_000, src="BLE", rmssd=50.0, dur=60, ortho=False):
+        return {
+            "date": f"2026-01-{(day_idx % 28) + 1:02d}",
+            "ts": base_ts + day_idx * 86400,
+            "rmssd": rmssd,
+            "lnRmssd": 3.91,
+            "rhr": 52.0,
+            "sdnn": 40.0,
+            "pnn50": 18.0,
+            "artPct": 2.0,
+            "score": 7.0,
+            "dur": dur,
+            "src": src,
+            "ortho": ortho,
+            "sRmssd": 28.0 if ortho else 0.0,
+            "sHr": 74.0 if ortho else 0.0,
+            "pHr": 88 if ortho else 0,
+            "dHr": 22.0 if ortho else 0.0,
+            "sleep": 4,
+            "fatigue": 0,
+            "soreness": 0,
+            "stress": 0,
+            "cond": 0,
+            "tags": 0,
+            "advice": 1,
+        }
+
+    def sort_legacy(records):
+        comps = 0
+        n = len(records)
+        for i in range(n - 1):
+            for j in range(n - i - 1):
+                comps += 1
+                if records[j]["ts"] > records[j + 1]["ts"]:
+                    records[j], records[j + 1] = records[j + 1], records[j]
+        return comps
+
+    def sort_early_exit(records):
+        comps = 0
+        n = len(records)
+        for i in range(n - 1):
+            swapped = False
+            for j in range(n - i - 1):
+                comps += 1
+                if records[j]["ts"] > records[j + 1]["ts"]:
+                    records[j], records[j + 1] = records[j + 1], records[j]
+                    swapped = True
+            if not swapped:
+                break
+        return comps
+
+    # 1. Verify sort correctness and early-exit comparison count
+    sorted_75 = [make_rec(i) for i in range(75)]
+    assert sort_legacy(list(sorted_75)) == 2775
+    assert sort_early_exit(list(sorted_75)) == 74
+
+    unsorted = [make_rec(k) for k in (5, 1, 4, 2, 3, 0)]
+    comps_unsorted = sort_early_exit(unsorted)
+    assert [r["ts"] for r in unsorted] == [make_rec(i)["ts"] for i in range(6)]
+    assert comps_unsorted <= 15
+
+    # 2. Simulate 75-day backfill: legacy vs optimized
+    base_ts = 1_770_000_000
+    upper = base_ts + 74 * 86400
+    history = [make_rec(i, base_ts=base_ts, dur=60) for i in range(75)]
+
+    def run_backfill_sim(optimized):
+        counters = {"loads": 0, "sort_comps": 0, "clock": 0, "props": 0}
+        cursor = 0
+        records_cache = None
+
+        def read_cfg():
+            counters["clock"] += 1
+            counters["props"] += 6
+            return {
+                "tz_offset_min": 60,
+                "default_duration_sec": 60,
+                "ortho_phase_sec": 120,
+                "warmup_sec": 10,
+                "artifact_threshold_pct": 20,
+                "guided_breathing": False,
+                "readiness_metric": 0,
+            }
+
+        def build_payload(rec, cfg=None):
+            if cfg is None:
+                counters["clock"] += 1
+                dur = rec["dur"]
+                if dur < 20 or dur > 900:
+                    counters["props"] += 1
+                    dur = 60
+                counters["props"] += 5
+                return {
+                    "started_at": rec["ts"],
+                    "local_date": rec["date"],
+                    "tz_offset_min": 60,
+                    "config": {
+                        "duration_sec": dur,
+                        "ortho_phase_sec": 120,
+                        "warmup_sec": 10,
+                        "artifact_threshold_pct": 20,
+                        "guided_breathing": False,
+                        "readiness_metric": 0,
+                        "sensor": rec["src"],
+                    },
+                }
+            dur = rec["dur"] if 20 <= rec["dur"] <= 900 else cfg["default_duration_sec"]
+            return {
+                "started_at": rec["ts"],
+                "local_date": rec["date"],
+                "tz_offset_min": cfg["tz_offset_min"],
+                "config": {
+                    "duration_sec": dur,
+                    "ortho_phase_sec": cfg["ortho_phase_sec"],
+                    "warmup_sec": cfg["warmup_sec"],
+                    "artifact_threshold_pct": cfg["artifact_threshold_pct"],
+                    "guided_breathing": cfg["guided_breathing"],
+                    "readiness_metric": cfg["readiness_metric"],
+                    "sensor": rec["src"],
+                },
+            }
+
+        payloads = []
+        while True:
+            lower = upper - MAX_DAYS * 86400
+            if not optimized:
+                counters["loads"] += 1
+                recs = list(history)
+                counters["sort_comps"] += sort_legacy(recs)
+                days = []
+                for rec in recs:
+                    if len(days) >= CHUNK_DAYS:
+                        break
+                    if (rec["ts"] <= lower or rec["ts"] > upper or rec["ts"] <= cursor
+                            or rec["src"] == SRC_RESTORED or len(rec["date"]) != 10
+                            or rec["rmssd"] <= 0.0 or rec["rmssd"] > 2000.0):
+                        continue
+                    days.append(build_payload(rec))
+                    cursor_end = rec["ts"]
+            else:
+                if records_cache is None:
+                    counters["loads"] += 1
+                    recs = list(history)
+                    counters["sort_comps"] += sort_early_exit(recs)
+                    records_cache = [
+                        r for r in recs
+                        if not (r["ts"] <= lower or r["ts"] > upper or r["ts"] <= cursor
+                                or r["src"] == SRC_RESTORED or len(r["date"]) != 10
+                                or r["rmssd"] <= 0.0 or r["rmssd"] > 2000.0)
+                    ]
+                days = []
+                cfg = None
+                for rec in records_cache:
+                    if len(days) >= CHUNK_DAYS:
+                        break
+                    if rec["ts"] <= cursor:
+                        continue
+                    if cfg is None:
+                        cfg = read_cfg()
+                    days.append(build_payload(rec, cfg))
+                    cursor_end = rec["ts"]
+
+            if not days:
+                records_cache = None
+                break
+            payloads.extend(days)
+            cursor = cursor_end
+        return counters, payloads, records_cache
+
+    legacy_counts, legacy_payloads, _ = run_backfill_sim(optimized=False)
+    opt_counts, opt_payloads, final_cache = run_backfill_sim(optimized=True)
+
+    assert legacy_counts == {"loads": 6, "sort_comps": 16650, "clock": 75, "props": 375}, legacy_counts
+    assert opt_counts == {"loads": 1, "sort_comps": 74, "clock": 5, "props": 30}, opt_counts
+    assert opt_payloads == legacy_payloads
+    assert final_cache is None
+
+    ok(
+        "75-day backfill perf & cache tests verified "
+        "(6->1 loads, 16650->74 sort comps, 75->5 clock reads, 375->30 prop reads; payload parity)"
+    )
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -5726,11 +6139,14 @@ if __name__ == "__main__":
     check_interpretation_features()
     check_fit_save_at_measurement_end()
     check_watch_checkin_toggle()
+    check_questionnaire_navigation()
     check_intervals_notes_merge()
     check_warmup_options()
     check_warmup_beat_gate()
     check_cloud_outbox()
     check_cloud_pairing_backfill_and_plan_limits()
+    check_cloud_manual_sync_and_queue_count()
+    check_backfill_cache_config_hoist_and_sort_early_exit()
     check_search_diagnostics_and_sensor_label()
     check_ble_prefix_verification_bound()
     check_mid_session_reconnect()
@@ -5743,6 +6159,7 @@ if __name__ == "__main__":
     run_low_memory_cap_tests()
     run_low_memory_ui_tests()
     run_batch_sync_tests()
+    run_backfill_perf_and_cache_tests()
     run_algorithm_tests()
 
     if ERRORS:

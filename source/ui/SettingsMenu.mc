@@ -32,7 +32,7 @@ module SettingsMenu {
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuReadinessMetric) as String,
+            WatchUi.loadResource(Rez.Strings.SetReadinessMetric) as String,
             metricLabel(AppConfig.getReadinessMetric()),
             :readiness_metric,
             null
@@ -243,6 +243,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             }
         } else if (id == :cloud) {
             Cloud.go(Cloud.OP_MENU_SELECT, item, null);
+        } else if (id == :cloud_sync) {
+            item.setSubLabel("...");
+            Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
         } else if (id == :cloud_restore) {
             if (_restoring) {
                 return;

@@ -1,7 +1,7 @@
 <resources>
     <fitContributions>
         <fitField id="0" displayInActivitySummary="true" sortOrder="0" precision="1" dataLabel="@Strings.FitRmssdLabel" unitLabel="@Strings.UnitMs"/>
-        <fitField id="1" displayInActivitySummary="true" sortOrder="1" precision="2" dataLabel="@Strings.FitLnRmssdLabel" unitLabel="@Strings.UnitLn"/>
+        <fitField id="1" displayInActivitySummary="true" sortOrder="1" precision="2" dataLabel="@Strings.SetMetricLn" unitLabel="@Strings.UnitLn"/>
         <fitField id="2" displayInActivitySummary="true" sortOrder="2" precision="1" dataLabel="@Strings.FitScoreLabel" unitLabel="@Strings.UnitPts"/>
         <fitField id="3" displayInActivitySummary="true" sortOrder="3" precision="0" dataLabel="@Strings.FitRhrLabel" unitLabel="@Strings.UnitBpm"/>
         <fitField id="4" displayInActivitySummary="true" sortOrder="4" precision="1" dataLabel="@Strings.FitSdnnLabel" unitLabel="@Strings.UnitMs"/>

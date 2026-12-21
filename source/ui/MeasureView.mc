@@ -496,11 +496,9 @@ class MeasureView extends WatchUi.View {
 
             var standHrStr = (!_signalLost && _liveHr > 0) ? _liveHr.toString() : "--";
             var peakHrStr = (_peakStandHr > 0) ? _peakStandHr.toString() : "--";
-            var hrLbl = WatchUi.loadResource(Rez.Strings.MeasureHrLabel) as String;
-            var peakLbl = WatchUi.loadResource(Rez.Strings.MeasurePeakLabel) as String;
             Theme.drawPillBadge(
                 dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 5) + 3) : (h * 0.77f).toNumber(),
-                hrLbl + " " + standHrStr + "  •  " + peakLbl + " " + peakHrStr,
+                Lang.format(WatchUi.loadResource(Rez.Strings.MeasureStandPill) as String, [standHrStr, peakHrStr]),
                 Theme.SURFACE, Theme.AMBER, Theme.CYAN, Graphics.FONT_XTINY
             );
             return;
@@ -748,7 +746,7 @@ class MeasureView extends WatchUi.View {
                 : [Rez.Strings.TipPhoneBt, Rez.Strings.TipPhoneBtShort];
         }
         if (i == 2 && !antOnly) {
-            return [Rez.Strings.TipModeAnt, Rez.Strings.TipModeAntShort];
+            return [Rez.Strings.TipModeAnt, Rez.Strings.SetModeAnt];
         }
         if (i >= 2) {
             return [Rez.Strings.TipWetPads, Rez.Strings.TipWetPadsShort];

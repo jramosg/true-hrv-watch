@@ -13,7 +13,7 @@ class SummaryView extends WatchUi.View {
     private var _page as Number = 0;
     private var _totalPages as Number = 3;
     private var _syncState as Number = 0; // 0=off, 1=pending, 2=ok, 3=fail
-    private var _cloudState as Array<Number> = [0] as Array<Number>;
+    private var _cloudState as Array<Number> = [0, 0] as Array<Number>;
     private var _syncStarted as Boolean = false;
 
     public function initialize(
@@ -171,11 +171,11 @@ class SummaryView extends WatchUi.View {
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms");
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.FitSdnnLabel) as String, _result.sdnn.format("%.1f") + " ms");
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%");
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.FitPnn50Label) as String, _result.pnn50.format("%.1f") + "%");
 
         if (_record.tags != 0) {
             Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
@@ -208,6 +208,7 @@ class SummaryView extends WatchUi.View {
 
     private function cloudStatus() as Number {
         _cloudState[0] = 0;
+        _cloudState[1] = 0;
         Cloud.go(Cloud.OP_STATUS, _cloudState, null);
         return _cloudState[0];
     }
@@ -217,14 +218,14 @@ class SummaryView extends WatchUi.View {
             if (cs == 4) {
                 return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
             }
-            if (_syncState == 3) {
-                return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
-            }
-            if (cs == 5 || cs == 6) {
-                return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            var pending = _cloudState[1];
+            if (_syncState == 3 || cs == 5 || cs == 6) {
+                var fail = WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+                return (cs == 5 && pending > 0) ? (fail + " (" + pending.toString() + ")") : fail;
             }
             if (cs == 3 || _syncState == 1) {
-                return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
+                var pend = WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
+                return (cs == 3 && pending > 0) ? (pend + " (" + pending.toString() + ")") : pend;
             }
             return WatchUi.loadResource(Rez.Strings.SummarySynced) as String;
         }
@@ -343,8 +344,8 @@ class SummaryView extends WatchUi.View {
             BaselineEngine.displayValue(_status.decBase7, _status.metric)]);
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String,
             BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric)]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms"]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.FitSdnnLabel) as String, _result.sdnn.format("%.1f") + " ms"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.FitPnn50Label) as String, _result.pnn50.format("%.1f") + "%"]);
         if (_record.tags != 0) {
             rows.add([WatchUi.loadResource(Rez.Strings.SummaryTags) as String, HrvModels.formatTagsShort(_record.tags)]);
         }

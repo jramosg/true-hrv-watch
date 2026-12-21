@@ -4,7 +4,6 @@
 
         <!-- FIT Contributor labels -->
         <string id="FitRmssdLabel">HRV rMSSD</string>
-        <string id="FitLnRmssdLabel">ln(rMSSD)</string>
         <string id="FitScoreLabel">Puntuación HRV</string>
         <string id="FitRhrLabel">FC Reposo</string>
         <string id="FitSdnnLabel">SDNN</string>
@@ -110,7 +109,6 @@
         <string id="TipPhoneBt">Apaga el BT del móvil</string>
         <string id="TipPhoneBtShort">Apaga BT</string>
         <string id="TipModeAnt">Prueba Sensor: Solo ANT+</string>
-        <string id="TipModeAntShort">Solo ANT+</string>
         <string id="TipModeAuto">Prueba Sensor: Auto</string>
         <string id="TipModeAutoShort">Modo Auto</string>
         <string id="TipWetPads">Moja los electrodos</string>
@@ -141,8 +139,7 @@
         <string id="MeasureCancelConfirm">BACK otra vez: salir</string>
         <string id="MeasureBeats">lat</string>
         <string id="MeasureArtifacts">art</string>
-        <string id="MeasureHrLabel">FC</string>
-        <string id="MeasurePeakLabel">Pico</string>
+        <string id="MeasureStandPill">FC $1$  •  Pico $2$</string>
 
         <!-- Poor Signal Gate -->
         <string id="PoorSignalTitle">Señal pobre</string>
@@ -162,7 +159,9 @@
         <string id="QuestCondition">Estado Físico</string>
         <string id="QuestTagsTitle">Factores hoy</string>
         <string id="QuestHint">UP/DN • SELECT sigue</string>
-        <string id="QuestSkip">BACK atrás/saltar</string>
+        <string id="QuestSkip">BACK saltar</string>
+        <string id="QuestBack">BACK anterior</string>
+        <string id="QuestSkipConfirm">¿Omitir check-in?</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
         <string id="ScaleModerate">Moderado</string>
@@ -182,15 +181,7 @@
         <string id="TagInjury">Lesión / Molestia</string>
         <string id="TagCycle">Ciclo menstrual</string>
         <string id="TagLowIntake">Ingesta baja / Dieta</string>
-        <string id="TagShortAlcohol">Alc</string>
-        <string id="TagShortSick">Enf</string>
-        <string id="TagShortTravel">Viaje</string>
-        <string id="TagShortHardTrain">Duro</string>
-        <string id="TagShortLateMeal">Cena</string>
-        <string id="TagShortCaffeine">Caf</string>
-        <string id="TagShortInjury">Les</string>
-        <string id="TagShortCycle">Ciclo</string>
-        <string id="TagShortLowIntake">Dieta</string>
+        <string id="TagShortList">Alc|Enf|Viaje|Duro|Cena|Caf|Les|Ciclo|Dieta</string>
         <string id="TagDone">Guardar y Ver</string>
 
         <!-- Summary -->
@@ -199,8 +190,6 @@
         <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
-        <string id="SummarySdnn">SDNN</string>
-        <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Calidad</string>
         <string id="SummaryTags">Etiquetas</string>
         <string id="SummaryFitSaved">FIT: Guardado</string>
@@ -262,15 +251,17 @@
         <string id="MenuBreathing">Resp. Guiada</string>
         <string id="MenuSaveFit">Guardar FIT</string>
         <string id="MenuWatchCheckin">Check-in en reloj</string>
-        <string id="MenuReadinessMetric">Métrica de disposición</string>
         <string id="MenuMetricNormShort">Normalizada</string>
         <string id="MenuSyncNow">Sincronizar Intervals</string>
         <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>
         <string id="MenuForgetSensor">Olvidar Sensor</string>
         <string id="MenuCloud">TrueHRV Cloud</string>
+        <string id="MenuSyncCloud">Sincronizar Cloud</string>
         <string id="MenuRestoreCloud">Restaurar de la nube</string>
         <string id="CloudNoServer">Pon la URL en ajustes</string>
         <string id="CloudLinked">Vinculado - elige p. desvincular</string>
+        <string id="CloudPending">pendientes</string>
+        <string id="CloudOutboxFull">Cola llena</string>
         <string id="CloudOutboxOverflow">Cola llena - lectura perdida</string>
         <string id="CloudNotLinked">Sin vincular - elige</string>
         <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>

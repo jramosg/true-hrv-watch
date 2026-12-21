@@ -48,20 +48,20 @@ module HrvModels {
         if (tags == 0) {
             return "";
         }
-        var parts = [] as Array<String>;
-        if ((tags & TAG_ALCOHOL) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortAlcohol) as String); }
-        if ((tags & TAG_SICK) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortSick) as String); }
-        if ((tags & TAG_TRAVEL) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortTravel) as String); }
-        if ((tags & TAG_HARD_TRAIN) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortHardTrain) as String); }
-        if ((tags & TAG_LATE_MEAL) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortLateMeal) as String); }
-        if ((tags & TAG_CAFFEINE) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortCaffeine) as String); }
-        if ((tags & TAG_INJURY) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortInjury) as String); }
-        if ((tags & TAG_CYCLE) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortCycle) as String); }
-        if ((tags & TAG_LOW_INTAKE) != 0) { parts.add(WatchUi.loadResource(Rez.Strings.TagShortLowIntake) as String); }
+        var masks = [
+            TAG_ALCOHOL, TAG_SICK, TAG_TRAVEL, TAG_HARD_TRAIN,
+            TAG_LATE_MEAL, TAG_CAFFEINE, TAG_INJURY, TAG_CYCLE, TAG_LOW_INTAKE
+        ] as Array<Number>;
+        var rest = WatchUi.loadResource(Rez.Strings.TagShortList) as String;
         var out = "";
-        for (var i = 0; i < parts.size(); i++) {
-            if (i > 0) { out += ","; }
-            out += parts[i];
+        for (var i = 0; i < masks.size(); i++) {
+            var sep = rest.find("|");
+            var tok = (sep != null) ? (rest.substring(0, sep) as String) : rest;
+            rest = (sep != null) ? (rest.substring(sep + 1, rest.length()) as String) : "";
+            if ((tags & masks[i]) != 0 && tok.length() > 0) {
+                if (out.length() > 0) { out += ","; }
+                out += tok;
+            }
         }
         return out;
     }

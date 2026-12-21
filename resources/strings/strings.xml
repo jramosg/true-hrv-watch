@@ -4,7 +4,6 @@
 
         <!-- FIT Contributor labels -->
         <string id="FitRmssdLabel">HRV rMSSD</string>
-        <string id="FitLnRmssdLabel">ln(rMSSD)</string>
         <string id="FitScoreLabel">HRV Score</string>
         <string id="FitRhrLabel">Resting HR</string>
         <string id="FitSdnnLabel">SDNN</string>
@@ -110,7 +109,6 @@
         <string id="TipPhoneBt">Turn off phone Bluetooth</string>
         <string id="TipPhoneBtShort">Phone BT off</string>
         <string id="TipModeAnt">Try Sensor: ANT+ Only</string>
-        <string id="TipModeAntShort">ANT+ Only</string>
         <string id="TipModeAuto">Try Sensor: Auto</string>
         <string id="TipModeAutoShort">Auto mode</string>
         <string id="TipWetPads">Wet the strap pads</string>
@@ -141,8 +139,7 @@
         <string id="MeasureCancelConfirm">BACK again: cancel</string>
         <string id="MeasureBeats">beats</string>
         <string id="MeasureArtifacts">art</string>
-        <string id="MeasureHrLabel">HR</string>
-        <string id="MeasurePeakLabel">Peak</string>
+        <string id="MeasureStandPill">HR $1$  •  Peak $2$</string>
 
         <!-- Poor Signal Gate -->
         <string id="PoorSignalTitle">Poor signal</string>
@@ -162,7 +159,9 @@
         <string id="QuestCondition">Physical Readiness</string>
         <string id="QuestTagsTitle">Lifestyle Tags</string>
         <string id="QuestHint">UP/DN set • SELECT next</string>
-        <string id="QuestSkip">BACK prev / skip</string>
+        <string id="QuestSkip">BACK skip</string>
+        <string id="QuestBack">BACK prev</string>
+        <string id="QuestSkipConfirm">Skip check-in?</string>
         <string id="ScaleVeryLow">Very Low</string>
         <string id="ScaleLow">Low</string>
         <string id="ScaleModerate">Moderate</string>
@@ -182,15 +181,7 @@
         <string id="TagInjury">Injury / Pain</string>
         <string id="TagCycle">Menstrual Cycle</string>
         <string id="TagLowIntake">Low Intake / Dieting</string>
-        <string id="TagShortAlcohol">Alc</string>
-        <string id="TagShortSick">Sick</string>
-        <string id="TagShortTravel">Trv</string>
-        <string id="TagShortHardTrain">Hard</string>
-        <string id="TagShortLateMeal">Meal</string>
-        <string id="TagShortCaffeine">Caff</string>
-        <string id="TagShortInjury">Inj</string>
-        <string id="TagShortCycle">Cyc</string>
-        <string id="TagShortLowIntake">Fuel</string>
+        <string id="TagShortList">Alc|Sick|Trv|Hard|Meal|Caff|Inj|Cyc|Fuel</string>
         <string id="TagDone">Save &amp; Finish</string>
 
         <!-- Summary -->
@@ -199,8 +190,6 @@
         <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">7d Baseline</string>
         <string id="SummaryNormal60d">60d Range</string>
-        <string id="SummarySdnn">SDNN</string>
-        <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Quality</string>
         <string id="SummaryTags">Tags</string>
         <string id="SummaryFitSaved">FIT: Saved</string>
@@ -262,15 +251,17 @@
         <string id="MenuBreathing">Guided Breathing</string>
         <string id="MenuSaveFit">Save FIT Activity</string>
         <string id="MenuWatchCheckin">Watch Check-in</string>
-        <string id="MenuReadinessMetric">Readiness Metric</string>
         <string id="MenuMetricNormShort">Normalised</string>
         <string id="MenuSyncNow">Sync Intervals.icu</string>
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
         <string id="MenuCloud">TrueHRV Cloud</string>
+        <string id="MenuSyncCloud">Sync Cloud now</string>
         <string id="MenuRestoreCloud">Restore from Cloud</string>
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
+        <string id="CloudPending">pending</string>
+        <string id="CloudOutboxFull">Outbox full</string>
         <string id="CloudOutboxOverflow">Queue full - reading lost</string>
         <string id="CloudNotLinked">Not linked - select</string>
         <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>
