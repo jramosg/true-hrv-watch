@@ -188,8 +188,6 @@
         <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">7d Baseline</string>
         <string id="SummaryNormal60d">60d Range</string>
-        <string id="SummarySdnn">SDNN</string>
-        <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Quality</string>
         <string id="SummaryTags">Tags</string>
         <string id="SummaryFitSaved">FIT: Saved</string>
@@ -261,6 +259,8 @@
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
         <string id="CloudPending">pending</string>
+        <string id="CloudBackfill">Backfilling...</string>
+        <string id="CloudPhoneOffline">Phone offline</string>
         <string id="CloudOutboxFull">Outbox full</string>
         <string id="CloudOutboxOverflow">Queue full - reading lost</string>
         <string id="CloudNotLinked">Not linked - select</string>

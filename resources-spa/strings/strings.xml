@@ -188,8 +188,6 @@
         <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
-        <string id="SummarySdnn">SDNN</string>
-        <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Calidad</string>
         <string id="SummaryTags">Etiquetas</string>
         <string id="SummaryFitSaved">FIT: Guardado</string>
@@ -261,6 +259,8 @@
         <string id="CloudNoServer">Pon la URL en ajustes</string>
         <string id="CloudLinked">Vinculado - elige p. desvincular</string>
         <string id="CloudPending">pendientes</string>
+        <string id="CloudBackfill">Subiendo hist.</string>
+        <string id="CloudPhoneOffline">Sin teléfono</string>
         <string id="CloudOutboxFull">Cola llena</string>
         <string id="CloudOutboxOverflow">Cola llena - lectura perdida</string>
         <string id="CloudNotLinked">Sin vincular - elige</string>

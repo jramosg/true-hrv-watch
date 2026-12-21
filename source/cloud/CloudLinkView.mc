@@ -239,6 +239,7 @@ class CloudLinkDelegate extends WatchUi.BehaviorDelegate {
         if (item != null) {
             item.setSubLabel(Cloud.menuLabel());
         }
+        Cloud.syncMenuRows();
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
         return true;
     }
