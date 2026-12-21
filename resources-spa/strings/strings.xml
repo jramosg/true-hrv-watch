@@ -17,6 +17,10 @@
         <string id="FitStandHrLabel">FC De Pie</string>
         <string id="FitPeakHrLabel">Pico FC Pie</string>
         <string id="FitDeltaHrLabel">Delta FC Ort.</string>
+        <string id="FitOptRmssdLabel">rMSSD Óptico</string>
+        <string id="FitOptRhrLabel">FC Rep. Óptico</string>
+        <string id="FitOptSetupLabel">Config. Óptico</string>
+        <string id="FitOptIssuesLabel">Avisos Óptico</string>
         <string id="UnitMs">ms</string>
         <string id="UnitLn">ln</string>
         <string id="UnitPts">pts</string>
@@ -54,8 +58,8 @@
         <string id="SetWatchCheckin">Check-in en el reloj</string>
         <string id="SetGuidedBreathing">Respiración guiada (6/min)</string>
         <string id="SetSaveFit">Guardar actividad FIT</string>
+        <string id="SetOpticalCompare">Comparar óptico</string>
         <string id="SetReadinessMetric">Métrica de disposición</string>
-        <string id="SetMetricLn">ln(rMSSD)</string>
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>
         <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
@@ -110,7 +114,6 @@
         <string id="TipPhoneBt">Apaga el BT del móvil</string>
         <string id="TipPhoneBtShort">Apaga BT</string>
         <string id="TipModeAnt">Prueba Sensor: Solo ANT+</string>
-        <string id="TipModeAntShort">Solo ANT+</string>
         <string id="TipModeAuto">Prueba Sensor: Auto</string>
         <string id="TipModeAutoShort">Modo Auto</string>
         <string id="TipWetPads">Moja los electrodos</string>
@@ -140,7 +143,6 @@
         <string id="MeasureErrNoRrDesc">Solo envía BPM (ej. COROS)</string>
         <string id="MeasureCancelConfirm">BACK otra vez: salir</string>
         <string id="MeasureBeats">lat</string>
-        <string id="MeasureArtifacts">art</string>
 
         <!-- Poor Signal Gate -->
         <string id="PoorSignalTitle">Señal pobre</string>
@@ -161,6 +163,8 @@
         <string id="QuestTagsTitle">Factores hoy</string>
         <string id="QuestHint">UP/DN • SELECT sigue</string>
         <string id="QuestSkip">BACK saltar</string>
+        <string id="QuestBack">BACK anterior</string>
+        <string id="QuestSkipConfirm">¿Omitir check-in?</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
         <string id="ScaleModerate">Moderado</string>
@@ -188,8 +192,6 @@
         <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
-        <string id="SummarySdnn">SDNN</string>
-        <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Calidad</string>
         <string id="SummaryTags">Etiquetas</string>
         <string id="SummaryFitSaved">FIT: Guardado</string>
@@ -219,7 +221,6 @@
         <string id="TrendsTitle">Tendencia $1$d</string>
         <string id="TrendsTitleNorm">rMSSD/RR $1$d</string>
         <string id="TrendsNoData">Mide 2+ días para gráficas</string>
-        <string id="TrendsBase7d">7d</string>
         <string id="TrendsRange">Rango</string>
         <string id="InsightsTitle">Tus etiquetas</string>
         <string id="InsightsSubtitle">Cambio típico con etiqueta</string>
@@ -250,7 +251,6 @@
         <string id="MenuBreathing">Resp. Guiada</string>
         <string id="MenuSaveFit">Guardar FIT</string>
         <string id="MenuWatchCheckin">Check-in en reloj</string>
-        <string id="MenuReadinessMetric">Métrica de disposición</string>
         <string id="MenuMetricNormShort">Normalizada</string>
         <string id="MenuSyncNow">Sincronizar Intervals</string>
         <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>

@@ -99,14 +99,14 @@ def check_xml_and_resources():
             fail(f"settings.xml references undefined @Properties.{ref}")
     ok(f"XML @Strings and @Properties references verified ({len(prop_ids)} properties)")
 
-    # Check FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc
+    # Check FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc
     fit_ids_xml = sorted(int(el.attrib["id"]) for el in parsed["resources/fitcontributions/fitcontributions.xml"].findall(".//fitField"))
     fit_rec_src = open(os.path.join(ROOT, "source/export/FitRecorder.mc"), "r", encoding="utf-8").read()
     fit_ids_mc = sorted(int(m) for m in re.findall(r"createField\([^,]+,\s*(\d+),", fit_rec_src))
-    if fit_ids_xml != list(range(13)) or fit_ids_mc != list(range(13)):
+    if fit_ids_xml != list(range(17)) or fit_ids_mc != list(range(17)):
         fail(f"FIT field ID mismatch: XML={fit_ids_xml}, FitRecorder={fit_ids_mc}")
     else:
-        ok("FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc")
+        ok("FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc")
 
     # Check 40x40 default PNG icon + 60x60 round icons
     icon_checks = [("resources/drawables/launcher_icon.png", 40, 40)]
@@ -299,7 +299,7 @@ def check_monkeyc_hygiene(en_ids):
         if stack:
             fail(f"Unclosed delimiter(s) in {rel}: {stack}")
 
-        if "Toybox.Sensor" in src or "registerSensorDataListener" in src:
+        if ("Toybox.Sensor" in src or "registerSensorDataListener" in src) and rel != "source/sensors/OpticalCompareRecorder.mc":
             fail(f"Forbidden internal OHR API usage in {rel}")
         if "startDeviceScan" in src:
             fail(f"Invalid Connect IQ BLE API startDeviceScan in {rel}")
@@ -3340,6 +3340,80 @@ def check_watch_checkin_toggle():
     ok("Optional watchCheckin quick-save path verified (no Questionnaire allocation when disabled)")
 
 
+def check_questionnaire_navigation():
+    """Verify multi-step Back navigation, TagsMenu back, and skip confirmation invariants."""
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+    en_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot().findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot().findall(".//string")}
+    solar_en = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-solar/strings/strings.xml")).getroot().findall(".//string")}
+    solar_es = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-solar-spa/strings/strings.xml")).getroot().findall(".//string")}
+
+    for key in ("QuestSkip", "QuestBack", "QuestSkipConfirm"):
+        if not en_map.get(key) or not es_map.get(key):
+            fail(f"Missing or empty {key} in EN/ES strings.xml")
+    if not solar_en.get("QuestBack"):
+        fail("Missing or empty QuestBack in resources-solar/strings/strings.xml")
+    if not solar_es.get("QuestBack"):
+        fail("Missing or empty QuestBack in resources-solar-spa/strings/strings.xml")
+
+    qview = read("source/ui/QuestionnaireView.mc")
+    qdel = read("source/ui/QuestionnaireDelegate.mc")
+
+    qdel_class_match = re.search(r"\bclass\s+QuestionnaireDelegate\b", qdel)
+    tags_class_match = re.search(r"\bclass\s+TagsMenuDelegate\b", qdel)
+    skip_class_match = re.search(r"\bclass\s+SkipConfirmDelegate\b", qdel)
+    if not (qdel_class_match and tags_class_match and skip_class_match):
+        fail("QuestionnaireDelegate.mc missing QuestionnaireDelegate, TagsMenuDelegate, or SkipConfirmDelegate")
+        return
+
+    qdel_body = extract_brace_block(qdel, qdel_class_match.start()) or ""
+    tags_body = extract_brace_block(qdel, tags_class_match.start()) or ""
+    skip_body = extract_brace_block(qdel, skip_class_match.start()) or ""
+
+    on_back = mc_function_body(qdel_body, "onBack") or ""
+    for req in ("if (_step > 0)", "_step -= 1;", "_view.setStepAndValue(_step, _values);", "promptSkipConfirmation();"):
+        if req not in on_back:
+            fail(f"QuestionnaireDelegate.onBack() missing: {req}")
+    if "finalizeAndOpenSummary" in on_back:
+        fail("QuestionnaireDelegate.onBack() must not call finalizeAndOpenSummary directly")
+
+    on_menu = mc_function_body(qdel_body, "onMenu") or ""
+    if "promptSkipConfirmation();" not in on_menu:
+        fail("QuestionnaireDelegate.onMenu() must call promptSkipConfirmation()")
+
+    prompt_fn = mc_function_body(qdel_body, "promptSkipConfirmation") or ""
+    for req in ("WatchUi.pushView(", "new WatchUi.Confirmation(", "Rez.Strings.QuestSkipConfirm", "new SkipConfirmDelegate(self)"):
+        if req not in prompt_fn:
+            fail(f"QuestionnaireDelegate.promptSkipConfirmation() missing: {req}")
+
+    on_skip = mc_function_body(qdel_body, "onSkipConfirmed") or ""
+    if "_view.runWhenVisible(method(:finishSkip));" not in on_skip:
+        fail("QuestionnaireDelegate.onSkipConfirmed() must call _view.runWhenVisible(method(:finishSkip))")
+
+    fin_fn = mc_function_body(qdel_body, "finalizeAndOpenSummary") or ""
+    if "if (_finalized)" not in fin_fn or "_finalized = true;" not in fin_fn:
+        fail("QuestionnaireDelegate.finalizeAndOpenSummary() missing _finalized idempotency guard")
+
+    tags_back = mc_function_body(tags_body, "onBack") or ""
+    if "WatchUi.popView(" not in tags_back:
+        fail("TagsMenuDelegate.onBack() must call WatchUi.popView()")
+    if "finalizeAndOpenSummary" in tags_back:
+        fail("TagsMenuDelegate.onBack() must not call finalizeAndOpenSummary")
+
+    skip_resp = mc_function_body(skip_body, "onResponse") or ""
+    if "WatchUi.CONFIRM_YES" not in skip_resp or "onSkipConfirmed()" not in skip_resp:
+        fail("SkipConfirmDelegate.onResponse() must check WatchUi.CONFIRM_YES and invoke onSkipConfirmed()")
+
+    for fn in ("onShow", "onHide", "runWhenVisible"):
+        if mc_function_body(qview, fn) is None:
+            fail(f"QuestionnaireView.mc missing {fn}()")
+    q_upd = mc_function_body(qview, "onUpdate") or ""
+    if "(_step == 0) ? Rez.Strings.QuestSkip : Rez.Strings.QuestBack" not in q_upd:
+        fail("QuestionnaireView.onUpdate() must choose QuestSkip on step 0 and QuestBack otherwise")
+
+    ok("Questionnaire navigation (step back, TagsMenu back, skip confirmation, dynamic hint) checks passed")
+
+
 def check_warmup_options():
     """The on-watch warmup cycle must offer the same values as settings.xml."""
     settings = open(os.path.join(ROOT, "resources/settings/settings.xml"),
@@ -6260,6 +6334,7 @@ if __name__ == "__main__":
     check_interpretation_features()
     check_fit_save_at_measurement_end()
     check_watch_checkin_toggle()
+    check_questionnaire_navigation()
     check_intervals_notes_merge()
     check_warmup_options()
     check_warmup_beat_gate()

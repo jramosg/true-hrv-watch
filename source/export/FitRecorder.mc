@@ -23,6 +23,11 @@ class FitRecorder {
     private var _fPeakHr as FitContributor.Field? = null;
     private var _fDeltaHr as FitContributor.Field? = null;
 
+    private var _fOptRmssd as FitContributor.Field? = null;
+    private var _fOptRhr as FitContributor.Field? = null;
+    private var _fOptSetup as FitContributor.Field? = null;
+    private var _fOptIssues as FitContributor.Field? = null;
+
     public function initialize() {
     }
 
@@ -97,6 +102,23 @@ class FitRecorder {
                 });
             }
 
+            if (AppConfig.isOpticalCompareEnabled()) {
+                _fOptRmssd = s.createField("optical_rmssd", 13, FitContributor.DATA_TYPE_FLOAT, {
+                    :mesgType => FitContributor.MESG_TYPE_SESSION,
+                    :units => "ms"
+                });
+                _fOptRhr = s.createField("optical_rhr", 14, FitContributor.DATA_TYPE_UINT16, {
+                    :mesgType => FitContributor.MESG_TYPE_SESSION,
+                    :units => "bpm"
+                });
+                _fOptSetup = s.createField("optical_setup", 15, FitContributor.DATA_TYPE_UINT8, {
+                    :mesgType => FitContributor.MESG_TYPE_SESSION
+                });
+                _fOptIssues = s.createField("optical_issues", 16, FitContributor.DATA_TYPE_UINT8, {
+                    :mesgType => FitContributor.MESG_TYPE_SESSION
+                });
+            }
+
             s.start();
             _isRecording = true;
             return true;
@@ -158,6 +180,19 @@ class FitRecorder {
                 var f10 = _fStandHr; if (f10 != null) { f10.setData(Math.round(res.standHr).toNumber()); }
                 var f11 = _fPeakHr; if (f11 != null) { f11.setData(res.peakStandHr); }
                 var f12 = _fDeltaHr; if (f12 != null) { f12.setData(Math.round(res.orthoDeltaHr).toNumber()); }
+            }
+
+            if (res.hasOptical) {
+                var f13 = _fOptRmssd;
+                var optRmssd = res.opticalRmssd;
+                if (f13 != null && optRmssd != null) { f13.setData(optRmssd); }
+                var f14 = _fOptRhr;
+                var optRhr = res.opticalRhr;
+                if (f14 != null && optRhr != null) { f14.setData(Math.round(optRhr).toNumber()); }
+                var f15 = _fOptSetup;
+                if (f15 != null) { f15.setData(res.opticalSetup); }
+                var f16 = _fOptIssues;
+                if (f16 != null) { f16.setData(res.opticalIssues); }
             }
 
             if (s.isRecording()) {

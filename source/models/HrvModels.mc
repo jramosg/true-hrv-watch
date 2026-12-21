@@ -128,6 +128,18 @@ module HrvModels {
         public var orthoDeltaHr as Float = 0.0f;
         public var orthoRmssdRatio as Float = 0.0f;
 
+        // Simultaneous wrist optical comparison (supine window only; never affects readiness)
+        public var hasOptical as Boolean = false;
+        public var opticalRmssd as Float? = null;
+        public var opticalRhr as Float? = null;
+        public var opticalArtPct as Float = 0.0f;
+        public var opticalValidBeats as Number = 0;
+        public var opticalTotalBeats as Number = 0;
+        public var opticalSetup as Number = 0;
+        public var opticalIssues as Number = 0;
+        public var opticalCallbacks as Number = 0;
+        public var opticalRr as String? = null;
+
         public function initialize() {
         }
     }

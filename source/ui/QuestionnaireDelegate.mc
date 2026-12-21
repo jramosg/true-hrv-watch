@@ -10,6 +10,7 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
     private var _step as Number = 0;
     private var _values as Array<Number> = [3, 2, 2, 2, 3] as Array<Number>;
     private var _tagsMask as Number = 0;
+    private var _finalized as Boolean = false;
 
     public function initialize(
         view as QuestionnaireView,
@@ -49,9 +50,44 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onBack() as Boolean {
-        // Skip remaining questionnaire and save directly
-        finalizeAndOpenSummary(0, false);
+        if (_step > 0) {
+            _step -= 1;
+            _view.setStepAndValue(_step, _values);
+            return true;
+        }
+        promptSkipConfirmation();
         return true;
+    }
+
+    public function onMenu() as Boolean {
+        promptSkipConfirmation();
+        return true;
+    }
+
+    protected function promptSkipConfirmation() as Void {
+        WatchUi.pushView(
+            new WatchUi.Confirmation(
+                WatchUi.loadResource(Rez.Strings.QuestSkipConfirm) as String
+            ),
+            new SkipConfirmDelegate(self),
+            WatchUi.SLIDE_LEFT
+        );
+    }
+
+    public function onSkipConfirmed() as Void {
+        _view.runWhenVisible(method(:finishSkip));
+    }
+
+    public function finishSkip() as Void {
+        finalizeAndOpenSummary(0, false);
+    }
+
+    public function getStep() as Number {
+        return _step;
+    }
+
+    public function getValues() as Array<Number> {
+        return _values;
     }
 
     private function openTagsMenu() as Void {
@@ -103,6 +139,10 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function finalizeAndOpenSummary(tagsMask as Number, includeSubjective as Boolean) as Void {
+        if (_finalized) {
+            return;
+        }
+        _finalized = true;
         var now = Time.now();
         var rec = HrvModels.DailyRecord.fromResult(_result, now);
 
@@ -161,8 +201,7 @@ class TagsMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     public function onBack() as Void {
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-        _parent.finalizeAndOpenSummary(_parent.getTagsMask(), true);
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 
     private function bitForId(id as Object?) as Number {
@@ -176,5 +215,23 @@ class TagsMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (id == :tag_cyc) { return HrvModels.TAG_CYCLE; }
         if (id == :tag_fuel) { return HrvModels.TAG_LOW_INTAKE; }
         return 0;
+    }
+}
+
+class SkipConfirmDelegate extends WatchUi.ConfirmationDelegate {
+    private var _parent as QuestionnaireDelegate?;
+
+    public function initialize(parent as QuestionnaireDelegate) {
+        ConfirmationDelegate.initialize();
+        _parent = parent;
+    }
+
+    public function onResponse(response as WatchUi.Confirm) as Boolean {
+        var parent = _parent;
+        _parent = null;
+        if (response == WatchUi.CONFIRM_YES && parent != null) {
+            parent.onSkipConfirmed();
+        }
+        return true;
     }
 }
