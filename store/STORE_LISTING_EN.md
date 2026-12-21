@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.5.3 · Type: Watch App · Languages: English, Spanish
+Version: 1.6.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -165,11 +165,13 @@ describe compatibility.
 
 ---
 
-## What's New in v1.5.3
+## What's New in v1.6.0
 
-• Warmup starts with the first valid beat interval. The watch shows when it is waiting for a beat or reconnecting.
-• The search screen offers troubleshooting tips. You can see the saved strap in Settings. Bluetooth search handles shortened strap names and retries failed connections after 20 seconds.
-• After a Bluetooth dropout, rMSSD and pNN50 no longer compare beats across the gap. After a long ANT+ interruption, the watch discards outdated timing data.
+• Intervals.icu sync now sends morning rMSSD, SDNN and resting HR to dedicated TrueHRV fields set up by the Lab, keeping your device's overnight HRV and resting HR intact.
+• Added a manual TrueHRV Cloud sync menu item with pending queue counts, plus resumable, account-isolated history backfill (up to 75 days) when pairing a watch.
+• In the watch check-in, BACK steps to the previous question (including from the tags menu). BACK on the first question or MENU asks for confirmation before skipping.
+• Improved Bluetooth strap reliability: strap preferences are saved only after valid RR intervals arrive, prefix checks time out cleanly at 20 s, verified straps retry safely, contact loss shows live feedback and cuts RR once per outage, and late links release on exit.
+• Updated privacy text to cover optional TrueHRV Cloud pairing.
 
 ## Keywords / tags
 
