@@ -457,6 +457,40 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         return _err;
     }
 
+    // Skips the current unproven non-RR device, clears a matching saved-name
+    // filter, drops its pairing, and pauses scanning for pauseSec seconds
+    // before resuming search.
+    public function skipNoRrAndPause(pauseSec as Number) as Void {
+        if (!_running) {
+            return;
+        }
+        if (_scanning) {
+            stopScan();
+        }
+        var c = _candidate;
+        var proven = _proven;
+        var isProven = (c != null && proven != null && proven.isSameDevice(c));
+        if (c != null && !isProven) {
+            addSkip(c);
+        }
+        if (!isProven && _preferredName.length() > 0) {
+            var matchesPref = (bleNameMatches(_deviceName, _preferredName) != BLE_MATCH_NONE);
+            if (!matchesPref && c != null) {
+                matchesPref = (bleNameMatches(scanDeviceName(c), _preferredName) != BLE_MATCH_NONE);
+            }
+            if (matchesPref) {
+                _preferredName = "";
+            }
+        }
+        _contactLost = false;
+        _noRrPackets = 0;
+        _emittedNoRrError = false;
+        _verifyName = false;
+        dropDevice();
+        _pauseT = (pauseSec > 0) ? pauseSec : 0;
+        setPhase(BLE_SCAN);
+    }
+
     // Once a second while a measurement runs.
     public function tick() as Void {
         if (!_running) {
@@ -806,6 +840,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _verifyName = verifyName && !isProven;
         _enableDrops = 0;
         _sawHrService = false;
+        _noRrPackets = 0;
+        _emittedNoRrError = false;
         var name = scanDeviceName(res);
         if (name != null) {
             _deviceName = name;
@@ -974,6 +1010,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _enableDrops = 0;
             _verifyName = false;
             _resubscribed = false;
+            _noRrPackets = 0;
+            _emittedNoRrError = false;
             var dev = _device;
             if (dev != null) {
                 updateDeviceName(bleCleanName(dev.getName()));
@@ -1006,6 +1044,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // cooldown so nearby straps can connect before retrying.
     private function giveUpDevice(skip as Boolean) as Void {
         _contactLost = false;
+        _noRrPackets = 0;
+        _emittedNoRrError = false;
         var c = _candidate;
         if (c != null) {
             var proven = _proven;
@@ -1034,6 +1074,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         var d = _device;
         _device = null;
         _gattBusy = GATT_NONE;
+        _noRrPackets = 0;
+        _emittedNoRrError = false;
         if (d != null) {
             try {
                 BluetoothLowEnergy.unpairDevice(d);
@@ -1204,6 +1246,11 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         }
 
         if (!rrPresent || idx + 1 >= bytes.size()) {
+            var proven = _proven;
+            var c = _candidate;
+            if (proven != null && c != null && proven.isSameDevice(c)) {
+                return;
+            }
             _noRrPackets += 1;
             if (_noRrPackets >= 15 && !_emittedNoRrError) {
                 _emittedNoRrError = true;
