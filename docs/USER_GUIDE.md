@@ -390,37 +390,27 @@ marca `TrueHRV` seguida de las etiquetas y, en el test ortostático, un
 resumen supino / de pie / FC máxima / ΔFC. Tus propias notas se conservan;
 la línea de TrueHRV va al final.
 
-**Evitar que Garmin sobrescriba FC en reposo y HRV:** si además tienes
-activada la descarga de bienestar de Garmin Connect en Intervals.icu, entra en
-**Settings → Connections → Garmin Connect → Wellness** (icono del lápiz) y
-desmarca **Resting HR** y **HRV (rMSSD)**. Si no, el resumen diario de Garmin
-puede pisar más tarde durante el día la FC en reposo de tu medición matutina,
-mezclando dos fuentes distintas en la gráfica `HRV:HR` de Intervals.icu y al
-restaurar historial en el reloj.
+**Conservar las mediciones del dispositivo.** Antes del primer envío,
+conecta Intervals.icu en el Lab y sincroniza. El Lab crea automáticamente
+`TrueHrvRmssd`, `TrueHrvSdnn` y `TrueHrvRhr`. Deja activados los campos
+de HRV y FC en reposo de Garmin Connect o de tu dispositivo para comparar
+ambas fuentes en el Lab.
 
 **Restaurar historial desde Intervals.icu:** si cambias de reloj o reinstalas
 la app, abre el menú de TrueHRV en el reloj y pulsa **Restaurar desde
 Intervals**. El reloj descarga los últimos 75 días en bloques de 15 días (o
 día a día automáticamente en relojes que no pueden leer listas JSON, en cuyo
 caso puede tardar unos minutos) e importa **únicamente los días cuyo comentario
-lleva la marca `TrueHRV`** (con `hrv > 0`), sin sobrescribir ningún día que ya
-esté guardado en el reloj. Así no se mezclan los valores de HRV nocturna de
-Garmin con tu línea base matutina de TrueHRV, siempre que hayas desmarcado
-**Resting HR** y **HRV (rMSSD)** en la conexión de Garmin (ver arriba).
+lleva la marca `TrueHRV`** con rMSSD positivo, sin sobrescribir días guardados.
+Las nuevas lecturas usan los campos de TrueHRV. Solo las lecturas antiguas
+con marca de TrueHRV se restauran desde los campos integrados.
 Si ningún día lleva la marca, el menú muestra **0 días TrueHRV**: las
 lecturas que guardas en Intervals.icu desde otra app (Kubios en `hrv` o en un
 campo personalizado) no se restauran así. Para esas, usa **Restaurar de la
 nube** (abajo).
 
-**Campos que mapeaste en la web:** si en TrueHRV Cloud (Mis datos → mapeo de
-campos de Intervals.icu) apuntas un campo integrado (`hrv`, `restingHR` o
-`hrvSDNN`) a tus propias lecturas, por ejemplo de Kubios, el reloj lo sabe al
-subir cada medición o restaurar desde la nube, y no escribe nunca sobre ese
-campo: deja fuera `restingHR` o `hrvSDNN` si están mapeados. Con `hrv`
-mapeado el reloj no escribe nada en Intervals.icu y da la medición por
-enviada, porque una línea `TrueHRV` junto a tu propio `hrv` haría que ese
-valor se leyera como una medición de TrueHRV. **Restaurar desde Intervals**
-tampoco lee los campos mapeados.
+Al restaurar lecturas antiguas, el reloj omite los campos integrados
+que hayas asignado a otra fuente en la web.
 
 **Restaurar historial desde TrueHRV Cloud:** con el reloj vinculado, el menú
 de TrueHRV tiene **Restaurar de la nube**, que se ejecuta además una vez nada
@@ -586,17 +576,16 @@ the "Sync Intervals.icu" menu item. Every upload writes one line starting
 with the `TrueHRV` marker in the wellness `comments` field: the watch reads
 the day first and replaces only that line, so notes you write in
 Intervals.icu are kept, and a day it cannot read is left for a later retry.
-If Intervals.icu also downloads
-wellness from Garmin Connect, uncheck **Resting HR** and **HRV (rMSSD)** under
-*Settings → Connections → Garmin Connect → Wellness*; otherwise Garmin's daily
-summary can overwrite TrueHRV's same-session resting HR later in the day,
-skewing Intervals.icu's `HRV:HR` chart and watch restore. After a reinstall or
+Before uploading, sync Intervals.icu in the Lab once. It sets up
+`TrueHrvRmssd`, `TrueHrvSdnn` and `TrueHrvRhr` automatically. Keep your
+device’s HRV and resting HR enabled for comparison in the Lab.
+After a reinstall or
 on a new watch, use **Restore from Intervals** in the watch menu to fetch the
 last 75 days (in 15-day chunks, or automatically day-by-day on watches that
 cannot read lists, where restore may take a few minutes): only days marked with
 `TrueHRV` are restored, so existing local days are never overwritten and
-Garmin's overnight values stay out of your morning baseline as long as
-**Resting HR** and **HRV (rMSSD)** are unchecked on the Garmin connection above.
+new readings use only the TrueHRV fields. Older marked days still use the
+original built-in fields, which may have changed since the measurement.
 When no day carries the marker, the item reads **0 TrueHRV days**: readings
 you keep in Intervals.icu from another app (Kubios in `hrv`, or a custom field)
 are not restored this way. Map those fields in TrueHRV Cloud and import them

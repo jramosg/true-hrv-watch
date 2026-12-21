@@ -80,7 +80,6 @@
         <string id="QualityPoor">Poor</string>
 
         <!-- Glance & Home -->
-        <string id="GlanceReady">Ready to measure</string>
         <string id="ProtoMorningShort">MORNING</string>
         <string id="ProtoOrthoShort">ORTHO</string>
         <string id="HomeStartCue">START: Measure</string>
@@ -88,7 +87,6 @@
         <string id="HomeNoDataSub">Pair strap &amp; press START</string>
         <string id="HomeNoDataSubShort">Press START</string>
         <string id="HomeBaselineLabel">7d Base</string>
-        <string id="HomeNormalRange">Normal</string>
         <string id="HomeDaysLabel">days</string>
 
         <!-- Measure -->
@@ -99,6 +97,8 @@
         <string id="MeasureConnecting">Connecting</string>
         <string id="MeasureReconnecting">Reconnecting...</string>
         <string id="MeasureReconnectingShort">Reconnect</string>
+        <string id="MeasureCheckContact">Check strap contact</string>
+        <string id="MeasureCheckContactShort">Check strap</string>
 
         <string id="MeasureConnected">Strap Connected</string>
         <string id="MeasureConnectedShort">Connected</string>
@@ -192,7 +192,6 @@
         <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Quality</string>
         <string id="SummaryTags">Tags</string>
-        <string id="SummarySensor">Sensor</string>
         <string id="SummaryFitSaved">FIT: Saved</string>
         <string id="SummaryFitOff">FIT: Off</string>
         <string id="SummarySynced">Sync: OK</string>
@@ -257,9 +256,12 @@
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
         <string id="MenuCloud">TrueHRV Cloud</string>
+        <string id="MenuSyncCloud">Sync Cloud now</string>
         <string id="MenuRestoreCloud">Restore from Cloud</string>
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
+        <string id="CloudPending">pending</string>
+        <string id="CloudOutboxFull">Outbox full</string>
         <string id="CloudOutboxOverflow">Queue full - reading lost</string>
         <string id="CloudNotLinked">Not linked - select</string>
         <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>
@@ -268,8 +270,6 @@
         <string id="CloudLinkWaiting">Uploads up to 75 days without RR</string>
         <string id="CloudLinkDone">Linked!</string>
         <string id="CloudLinkError">Could not link. Try again.</string>
-        <string id="MenuOn">On</string>
-        <string id="MenuOff">Off</string>
         <string id="MenuSyncOk">Synced!</string>
         <string id="MenuSyncFail">Sync error</string>
         <string id="MenuSyncNone">All synced</string>
