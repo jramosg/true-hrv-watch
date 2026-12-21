@@ -1813,14 +1813,17 @@ def ref_parse_wellness_entry(d):
     ts = ref_date_to_ts(date_str)
     if ts <= 0:
         return None
-    hrv = d.get("hrv")
+    custom = " | Custom HRV" in comments or any(
+        d.get(k) is not None for k in ("TrueHrvRmssd", "TrueHrvSdnn", "TrueHrvRhr")
+    )
+    hrv = d.get("TrueHrvRmssd" if custom else "hrv")
     if not isinstance(hrv, (int, float)) or float(hrv) <= 0.0:
         return None
     hrv_f = float(hrv)
     ln_rmssd = math.log(hrv_f)
-    sdnn_raw = d.get("hrvSDNN")
+    sdnn_raw = d.get("TrueHrvSdnn" if custom else "hrvSDNN")
     sdnn = float(sdnn_raw) if isinstance(sdnn_raw, (int, float)) and float(sdnn_raw) > 0.0 else 0.0
-    rhr_raw = d.get("restingHR")
+    rhr_raw = d.get("TrueHrvRhr" if custom else "restingHR")
     rhr = float(rhr_raw) if isinstance(rhr_raw, (int, float)) and float(rhr_raw) > 0.0 else 0.0
     readiness_raw = d.get("readiness")
     if isinstance(readiness_raw, (int, float)) and float(readiness_raw) > 0.0:
@@ -2851,6 +2854,14 @@ def run_algorithm_tests():
             "ortho": False,
         }
     ]
+
+    mixed = {"id": "2026-11-20", "hrv": 92, "restingHR": 46,
+             "comments": "TrueHRV | Custom HRV", "TrueHrvRmssd": 68,
+             "TrueHrvRhr": 51}
+    restored = ref_parse_wellness_entry(mixed)
+    assert (restored["rmssd"], restored["rhr"], restored["sdnn"]) == (68, 51, 0)
+    del mixed["TrueHrvRmssd"]
+    assert ref_parse_wellness_entry(mixed) is None
 
     fake_wellness_json = [
         # Unmarked Garmin Connect overnight HRV -> MUST be ignored
