@@ -52,6 +52,10 @@ instinct3solar45mm.excludeAnnotations = cloud;cloudtest;bigtest;nosolar
 # with the day-by-day read for watches that cannot read lists, release,
 # static: fr245 91652 -> 92973 bytes (+1321, 70.9%), instinct3solar45mm
 # 77357 -> 78463 (+1106). Heap minimum not re-measured.
+# Custom wellness check-in fields and built-in question toggles (issue #17),
+# release, static: fr245 116414 -> 121292 bytes (+4878, 92.54%),
+# instinct3solar45mm 96944 -> 100788 (+3844, 76.90%), fenix7pro 110638 ->
+# 117276 (+6638, 14.91%). Heap minimum not re-measured.
 
 # Cloud-only strings live in resources-cloud* so the 5 nocloud watches stay
 # under the fr245 254-string Rez.Strings limit.

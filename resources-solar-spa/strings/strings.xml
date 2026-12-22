@@ -28,6 +28,7 @@
         <string id="PoorSignalAction">Repite</string>
         <string id="QuestHint">UP/DN • SELECT</string>
         <string id="QuestSkip">BACK: saltar</string>
+        <string id="QuestBack">BACK: atrás</string>
         <string id="SummaryTitle">Resumen</string>
         <string id="PoorSignalTitle">Señal</string>
         <string id="SummaryDetailsTitle">Datos</string>

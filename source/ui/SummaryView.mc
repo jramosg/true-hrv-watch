@@ -153,8 +153,9 @@ class SummaryView extends WatchUi.View {
 
     // Today on the series the advice is decided on, in the units of the 7d and range rows.
     private function todayLabel() as String {
-        return WatchUi.loadResource((_status.metric == HrvModels.METRIC_NORMALISED)
-            ? Rez.Strings.SummaryRmssdRr : Rez.Strings.SummaryRmssd) as String;
+        return (_status.metric == HrvModels.METRIC_NORMALISED)
+            ? (WatchUi.loadResource(Rez.Strings.SummaryRmssdRr) as String)
+            : "rMSSD";
     }
 
     private function drawDetailsPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
@@ -182,11 +183,11 @@ class SummaryView extends WatchUi.View {
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms");
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.FitSdnnLabel) as String, _result.sdnn.format("%.1f") + " ms");
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%");
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.FitPnn50Label) as String, _result.pnn50.format("%.1f") + "%");
 
         if (_record.tags != 0) {
             Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
@@ -259,7 +260,7 @@ class SummaryView extends WatchUi.View {
         if (_syncState == 1) { return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
         if (_syncState == 2) { return WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
         if (_syncState == 3) { return IntervalsSync.errorLabel(_sync.lastError); }
-        return WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String;
+        return "Sync: Off";
     }
 
     private function drawContextPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
@@ -371,8 +372,8 @@ class SummaryView extends WatchUi.View {
             BaselineEngine.displayValue(_status.decBase7, _status.metric)]);
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String,
             BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric)]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms"]);
-        rows.add([WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.FitSdnnLabel) as String, _result.sdnn.format("%.1f") + " ms"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.FitPnn50Label) as String, _result.pnn50.format("%.1f") + "%"]);
         if (_record.tags != 0) {
             rows.add([WatchUi.loadResource(Rez.Strings.SummaryTags) as String, HrvModels.formatTagsShort(_record.tags)]);
         }
