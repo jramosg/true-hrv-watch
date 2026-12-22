@@ -168,7 +168,7 @@ describe compatibility.
 
 ---
 
-## What's new in v1.8.0
+## What's New in v1.8.0
 
 • Configurable morning check-in: turn individual built-in questions on or off and add up to 3 custom check-in fields synced from TrueHRV Cloud or configured in app settings.
 • Improved Optical Compare reliability: activates 1 Hz onboard sensor events, starts FIT recording before opening the optical window, and re-arms a silent listener without interrupting live callbacks or leaking sensor shutdown.
