@@ -1,4 +1,4 @@
-# TrueHRV v1.8.0 — Guía de usuario
+# TrueHRV v1.8.0 · Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -48,23 +48,23 @@ Antes de empezar:
 2. Humedece los electrodos de la banda y colócala bien ajustada bajo el
    pecho. Una mala piel-contacto produce artefactos.
 
-### Opción A — ANT+ (recomendada para el reloj)
+### Opción A. ANT+ (recomendada para el reloj)
 
 ANT+ no se "empareja" y no compite con el móvil.
 
-1. En Polar Beat, abre **Dispositivos → H10 → Ajustes**.
+1. En Polar Beat, abre **Dispositivos**, luego **H10**, luego **Ajustes**.
 2. Activa la transmisión **ANT+** si aparece (en algunos firmwares ya viene
    activa).
 3. Cierra Polar Beat o desconecta la H10 del móvil si quieres probar sin
    interferencias.
 4. En TrueHRV pon **Modo de sensor externo = ANT+ Only** (o Auto).
 
-### Opción B — Bluetooth LE con Dual-BLE
+### Opción B. Bluetooth LE con Dual-BLE
 
 Una H10 normal acepta una sola conexión BLE. Si el móvil (Polar Beat u otra
 app) ya está conectado, el reloj no podrá conectarse.
 
-1. En Polar Beat, abre **Dispositivos → H10 → Ajustes** y activa
+1. En Polar Beat, abre **Dispositivos**, luego **H10**, luego **Ajustes** y activa
    **Bluetooth dual** (Dual Bluetooth), si tu firmware lo ofrece. Así la H10
    admite dos conexiones BLE a la vez: móvil y reloj.
 2. Si no tienes esa opción, cierra Polar Beat por completo y desactiva el
@@ -330,7 +330,7 @@ de HRV que solo se debe a una FC más baja (y la bajada que solo se debe a una
 FC más alta; la regla de FC en reposo elevada sigue avisando). Las pantallas y
 gráficos siguen mostrando ln(rMSSD). Al cambiarla se vuelve a puntuar todo el
 historial del reloj y de TrueHRV Cloud; los días ya enviados a Intervals.icu
-conservan el valor con el que se subieron. En Lab (Mis datos → Métrica de
+conservan el valor con el que se subieron. En Lab (Mis datos, luego Métrica de
 readiness) puedes seguir al reloj o elegir otra métrica solo para Lab; el
 reloj mantiene su ajuste, así que ese día los dos pueden dar consejos
 distintos. La alerta de HRV alta con FC baja
@@ -384,7 +384,7 @@ La sincronización se hace **directamente desde el reloj**, a la API de
 Intervals.icu, con tu propia clave. No pasa por ningún servidor del
 desarrollador. Necesitas el móvil conectado al reloj por Bluetooth.
 
-1. En Intervals.icu abre **Settings → Developer Settings** y pulsa
+1. En Intervals.icu abre **Settings**, luego **Developer Settings**, y pulsa
    **Generate API Key**. Cópiala.
 2. En ese mismo lugar verás tu **Athlete ID** (empieza por "i", por ejemplo
    `i12345`). Con `0` TrueHRV usa tu propio usuario.
@@ -568,7 +568,7 @@ tagged days compared with untagged baseline-eligible days (requiring ≥ 3 tagge
 and ≥ 10 untagged days, with a `*` low-sample marker below 6 tagged days). These
 values reflect associations in your own historical data, not causal claims.
 
-**Orthostatic test:** Supine (90 or 120 s) → 15 s stand-up → Standing (90 or
+**Orthostatic test:** Supine (90 or 120 s), then 15 s stand-up, then Standing (90 or
 120 s). TrueHRV records supine and standing rMSSD and HR, peak HR and ΔHR.
 ΔHR ≥ 25 bpm gives Amber. ΔHR ≥ 28 bpm with low ln(rMSSD) gives Red. Stop if
 you feel dizzy or faint.
@@ -599,12 +599,12 @@ Metric** setting decides the advice on ln(rMSSD) (default) or on normalised
 ln(rMSSD/RR). The Home bar, the HRV Trend and the Details page follow it:
 the 7-day mean and the normal range read in ms under ln(rMSSD), or as
 rMSSD/RR in % under the normalised metric (the same value as Intervals.icu's
-HRV:HR). Switching re-scores the history on the watch and in TrueHRV Cloud. In Lab (My data → Readiness
+HRV:HR). Switching re-scores the history on the watch and in TrueHRV Cloud. In Lab (My data, then Readiness
 metric) you can follow the watch or pick a metric for Lab only. Poor-signal
 readings (>10% artifacts or <20 valid beats) are discarded without advice,
 FIT save, or sync so you can check the strap and repeat the measurement.
 
-**Intervals.icu:** in Intervals.icu go to Settings → Developer Settings and
+**Intervals.icu:** in Intervals.icu go to Settings, then Developer Settings, and
 create an API key. In the TrueHRV settings (Garmin Connect) enable Sync to
 Intervals.icu, paste the key and keep Athlete ID at 0 (or enter yours). Your
 phone must be connected to the watch. Unsynced days are sent in batch from
@@ -614,7 +614,7 @@ the day first and replaces only that line, so notes you write in
 Intervals.icu are kept, and a day it cannot read is left for a later retry.
 Before uploading, sync Intervals.icu in the Lab once. It sets up
 `TrueHrvRmssd`, `TrueHrvSdnn` and `TrueHrvRhr` automatically. Keep your
-device’s HRV and resting HR enabled for comparison in the Lab.
+device's HRV and resting HR enabled for comparison in the Lab.
 After a reinstall or
 on a new watch, use **Restore from Intervals** in the watch menu to fetch the
 last 75 days (in 15-day chunks, or automatically day-by-day on watches that
@@ -683,6 +683,6 @@ straps that also send ANT+ (Garmin HRM 600, HRM-Pro, HRM-Dual, Polar H9/H10
 with ANT+ on, Wahoo TICKR). A Bluetooth-only strap such as the Polar H7 needs
 Auto or BLE Only and must not be connected to the phone. If the saved ANT+
 strap does not answer within 30 s, TrueHRV searches for any ANT+ strap;
-"Forget Paired Sensor" does it at once. High artifacts → tighten
-the strap, stay still, try the Strict filter. Intervals pending → check the
+"Forget Paired Sensor" does it at once. For high artifacts, tighten
+the strap, stay still, and try the Strict filter. For pending Intervals, check the
 phone connection and the API key.

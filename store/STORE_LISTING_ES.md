@@ -1,4 +1,4 @@
-# TrueHRV — Ficha de Connect IQ Store (Español)
+# TrueHRV. Ficha de Connect IQ Store (Español)
 
 Versión: 1.8.0 · Tipo: Watch App · Idiomas: inglés, español
 
@@ -8,7 +8,7 @@ Versión: 1.8.0 · Tipo: Watch App · Idiomas: inglés, español
 
 TrueHRV
 
-## Lema corto (≤ 80 caracteres)
+## Lema corto (80 caracteres como máximo)
 
 HRV matutina y test ortostático con banda pectoral. Sin estimaciones de muñeca.
 
@@ -28,7 +28,7 @@ Desactívalo en Ajustes para no usar el sensor de muñeca.
 ### Dos protocolos de test
 
 - **HRV matutina**: una lectura en decúbito supino de 60, 90, 120 o 180 segundos.
-- **Test ortostático guiado**: Supino → 15 s de levantarse → De pie. El reloj
+- **Test ortostático guiado**: Supino, luego 15 s de levantarse, luego de pie. El reloj
   vibra en cada cambio de fase. Cada fase dura 90 s o 120 s. Registra rMSSD
   y frecuencia cardiaca en supino y de pie, la FC máxima al incorporarte y
   la variación de FC (ΔFC).
@@ -62,7 +62,7 @@ tras 20 s sin banda.
 > "¡Sin datos RR!" en lugar de inventar un número. Usa una banda que
 > transmita RR.
 
-### Señal limpia, números honestos
+### Tratamiento de la señal
 
 - Descarta latidos fuera de 30–200 lpm, latidos que se desvían de la mediana
   local (Estricto 15% / Normal 20% / Permisivo 25%) y saltos aislados tipo
@@ -78,7 +78,7 @@ tras 20 s sin banda.
   latidos válidos) se descarta: no se guarda ni se sincroniza nada, y el
   reloj te pide revisar la banda y repetir la medición.
 
-### Tu propia línea base, no una media poblacional
+### Tu propia línea base
 
 - **Rango normal de 60 días (SWC)**: media ± 0,5 DE de tu propio ln(rMSSD).
 - **Línea base móvil de 7 días** comparada con ese rango.
@@ -137,7 +137,7 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
   antiguos sin sincronizar se envían por lotes desde el menú.
 - **Restaurar desde Intervals.icu** desde el menú del reloj, por ejemplo tras
   reinstalar o en un reloj nuevo. Solo los días subidos por TrueHRV llevan la marca TrueHRV y se restauran; las entradas escritas a mano o por otras apps se ignoran. Los días que ya están en el reloj nunca se sobrescriben.
-- **Sincronización opcional con TrueHRV Cloud (Beta gratuita — TRUE LABS)**:
+- **Sincronización opcional con TrueHRV Cloud (Beta gratuita, TRUE LABS)**:
   empareja el reloj en segundos en `https://truehrv.jonramos.dev/link` (panel web
   en `https://truehrv.jonramos.dev`) para acceder a tendencias de 180 días,
   diagramas de Poincaré SD1/SD2, espectro Lomb-Scargle LF/HF y laboratorio de
