@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
+### Added
+- Configurable morning check-in questions: toggle built-in check-in sliders on or off and add up to 3 custom check-in fields synced from TrueHRV Cloud or configured in watch settings (#17).
+
+### Fixed
+- Optical Compare now keeps `Toybox.Sensor` 1 Hz events active while measuring, starts FIT recording before opening the optical window, and re-arms the optical listener only when no pre-record callbacks arrived without turning off onboard HR on teardown.
+
 ## [1.7.0] - 2026-12-21
 
 ### Added
@@ -172,7 +180,7 @@ First public release.
 - **Intervals.icu (optional, your own API key):**
   - Upload: `PUT /api/v1/athlete/{id}/wellness/{yyyy-MM-dd}` with Basic `API_KEY` auth, subjective scores, orthostatic summary, lifestyle tags and a comment that always starts with the `TrueHRV` marker. Unsynced days go in batches (at most 15 per pass, with `athleteId` sanitization and a loop guard) and each upload marks exactly the record it sent (`markSynced(date, ts)`).
   - Restore ("Restore from Intervals" / "Restaurar desde Intervals"): reads the last 75 days in five 15-day chunks (`GET .../wellness?oldest=...&newest=...&fields=...`), with a per-day `GET .../wellness/{yyyy-MM-dd}` fallback on watches that cannot read root JSON arrays. It imports only days whose comment carries the `TrueHRV` marker, never overwrites local records and never imports Garmin's overnight HRV.
-- **TrueHRV Cloud & Web Cockpit (optional, Free Beta — TRUE LABS):**
+- **TrueHRV Cloud & Web Cockpit (optional, Free Beta, TRUE LABS):**
   - Watch pairing & sync: optional `cloudApiBase` (defaults to `https://api.truehrv.jonramos.dev`, device-code pairing at `https://truehrv.jonramos.dev/link`).
   - Cloud analysis engine (`ALGO_VERSION = 2`, FastAPI + PostgreSQL): Poincaré SD1/SD2 ellipse area, Lomb-Scargle PSD spectral balance (`VLF`/`LF`/`HF`), PNS/SNS autonomic indices, Baevsky Stress Index & triangular index, SampEn, 15 s rolling stability windows, interactive Filter Sensitivity Replay (`10–35%`), and Beta Founder / `ENFORCE_PRO_PLAN` + `GRANDFATHER_BETA_FOUNDERS` plan controls.
   - Bilingual EN/ES Obsidian web dashboard (`https://truehrv.jonramos.dev`): 180-day recovery heatmap, Autonomic Quadrant, tag effect forest plot & Spearman check-in correlations, interactive 60-day offline Sample Lab, and GDPR JSON export & account deletion.

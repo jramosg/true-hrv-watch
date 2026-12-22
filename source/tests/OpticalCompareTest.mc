@@ -314,3 +314,74 @@ function cloudPayloadIncludesOpticalBlockWhenPresentAndOmitsNulls(logger as Test
     Storage.deleteValue(Cloud.OUTBOX_KEY);
     return cleanOk && flaggedOk && offOk;
 }
+
+(:test)
+function opticalPreRecordTrackingAndWarmupRearmBehavior(logger as Test.Logger) as Boolean {
+    var rec = new OpticalCompareRecorder(20);
+    var startZero = !rec.hasPreRecordCallbacks();
+
+    // 30 s warmup triggers once at 10 s, not at 9 s, 15 s, or 30 s.
+    var noEarly30 = !rec.checkWarmupRearm(9, 30);
+    var fireAt10 = rec.checkWarmupRearm(10, 30);
+    var noRepeat15 = !rec.checkWarmupRearm(15, 30);
+    var noAtEnd30 = !rec.checkWarmupRearm(30, 30);
+
+    // 15 s warmup triggers once at 5 s, not at 4 s or 15 s.
+    var recMid = new OpticalCompareRecorder(20);
+    var noEarly15 = !recMid.checkWarmupRearm(4, 15);
+    var fireAt5For15 = recMid.checkWarmupRearm(5, 15);
+    var noAtEnd15 = !recMid.checkWarmupRearm(15, 15);
+
+    // 10 s warmup triggers once at 5 s, not at 4 s or 10 s.
+    var recShort = new OpticalCompareRecorder(20);
+    var noEarly10 = !recShort.checkWarmupRearm(4, 10);
+    var fireAt5 = recShort.checkWarmupRearm(5, 10);
+    var noAtEnd10 = !recShort.checkWarmupRearm(10, 10);
+
+    // Any pre-record callback (even with empty/null intervals) skips warmup re-arm.
+    var recActive = new OpticalCompareRecorder(20);
+    recActive.onPreRecordCallback();
+    var sawCallback = recActive.hasPreRecordCallbacks();
+    var skipWhenFlowing = !recActive.checkWarmupRearm(10, 30);
+
+    // 0 s warmup never triggers.
+    var recZero = new OpticalCompareRecorder(20);
+    var skipZeroWarmup = !recZero.checkWarmupRearm(0, 0);
+
+    // resetWindow() clears pre-record callbacks and permits re-arm again.
+    recActive.resetWindow();
+    var resetClears = !recActive.hasPreRecordCallbacks();
+    var refiresAfterReset = recActive.checkWarmupRearm(10, 30);
+
+    logger.debug("preRecord start=" + startZero + " fire10=" + fireAt10 + " fire5=" + fireAt5
+        + " fire5For15=" + fireAt5For15 + " sawCb=" + sawCallback + " resetClears=" + resetClears);
+    return startZero && noEarly30 && fireAt10 && noRepeat15 && noAtEnd30
+        && noEarly15 && fireAt5For15 && noAtEnd15
+        && noEarly10 && fireAt5 && noAtEnd10 && sawCallback && skipWhenFlowing
+        && skipZeroWarmup && resetClears && refiresAfterReset;
+}
+
+(:test)
+function opticalStartRearmAndStopSensorLifecycle(logger as Test.Logger) as Boolean {
+    var rec = new OpticalCompareRecorder(20);
+    rec.start();
+    rec.beginWindow(60000, 0);
+    var setupBefore = rec.opticalSetup;
+    rec.endWindow();
+    var setupStart = rec.opticalSetup;
+
+    rec.resetWindow();
+    rec.rearmListener();
+    rec.beginWindow(60000, 0);
+    rec.endWindow();
+    var setupRearm = rec.opticalSetup;
+
+    rec.stop();
+    rec.stop();
+
+    logger.debug("sensorLifecycle start=" + setupStart + " rearm=" + setupRearm + " before=" + setupBefore);
+    var listenerPreserved = ((setupStart & OpticalCompareRecorder.ONBOARD) != 0)
+        && ((setupStart & OpticalCompareRecorder.LISTENER) != 0)
+        && ((setupRearm & OpticalCompareRecorder.LISTENER) != 0);
+    return listenerPreserved && !rec.hasPreRecordCallbacks();
+}

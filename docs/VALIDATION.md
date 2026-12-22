@@ -1,4 +1,4 @@
-# Validación y Verificación de TrueHRV
+# Validación y verificación de TrueHRV
 
 Este documento recoge la evidencia técnica de verificación y validación preliminar de **TrueHRV** (aplicación nativa Garmin Connect IQ en Monkey C, versión `1.0.0` en `manifest.xml`, dirigida a `94` familias de relojes, para monitorización matutina de HRV y test ortostático exclusivamente con bandas externas `ANT+`/`BLE`). El texto se redacta como soporte documental para una memoria de TFM/tesis y aplica una regla estricta de trazabilidad: cada cifra procede de los ficheros de código, registros de ejecución o resultados medidos del proyecto.
 
@@ -19,7 +19,7 @@ El estado actual de TrueHRV cubre de forma exhaustiva la **verificación técnic
 
 ## 2. Estrategia de verificación en capas
 
-Para evitar depender de una única técnica —y en particular del sesgo de circularidad cuando el mismo autor escribe código y pruebas—, el proyecto aplica una estrategia de verificación en siete capas. La tabla siguiente resume qué garantiza cada capa y qué **no** puede demostrar.
+Para evitar depender de una única técnica, y en particular del sesgo de circularidad cuando el mismo autor escribe código y pruebas, el proyecto aplica una estrategia de verificación en siete capas. La tabla siguiente resume qué garantiza cada capa y qué **no** puede demostrar.
 
 | Capa | Artefacto / mecanismo | Qué demuestra | Qué **no** demuestra |
 |---|---|---|---|
@@ -85,17 +85,17 @@ Se evaluaron dos bancos sintéticos independientes:
 
 En el umbral por defecto (`20%`), la ejecución determinista de `tests/hrv_filter_study.py` confirma la eliminación del problema motivador en respiración guiada a `6` resp/min:
 
-| Escenario (`thr = 20%`) | `GT_rMSSD` (ms) | `CleanRej%` (Legacy → Final) | `CleanBias%` (Legacy → Final) | `ArtTPR%` (Legacy → Final) | `ContamBias%` (Legacy → Final) |
+| Escenario (`thr = 20%`) | `GT_rMSSD` (ms) | `CleanRej%` (Legacy a Final) | `CleanBias%` (Legacy a Final) | `ArtTPR%` (Legacy a Final) | `ContamBias%` (Legacy a Final) |
 |---|---:|---:|---:|---:|---:|
-| `6/min RR=1000 amp=15%` | `66.7` | `27.99%` → `0.00%` | `-0.12%` → `-0.00%` | `80.0%` → `98.5%` | `+7.29%` → `+0.50%` |
-| `6/min RR=1200 amp=20%` | `124.9` | `33.82%` → `0.00%` | `-1.25%` → `-0.00%` | `79.3%` → `96.1%` | `+2.32%` → `+0.71%` |
-| `6/min RR=1400 amp=25%` | `208.1` | `38.99%` → `0.00%` | `-13.84%` → `-0.00%` | `76.2%` → `91.2%` | `-1.33%` → `+0.87%` |
-| `6/min RR=1400 amp=30%` | `247.9` | `44.61%` → `1.06%` | `-19.60%` → `-0.40%` | `68.8%` → `81.9%` | `-13.45%` → `-3.36%` |
-| `Spont 14/min RR=1050 amp=12%` | `124.4` | `0.30%` → `0.22%` | `-0.11%` → `-0.03%` | `97.9%` → `96.8%` | `-0.76%` → `+0.70%` |
-| `LowHRV RR=800 amp=1.5%` | `12.3` | `0.00%` → `0.00%` | `+0.00%` → `+0.00%` | `99.8%` → `100.0%` | `+3.05%` → `+0.55%` |
-| `60s HR-RSA 6/m RR=1350 25%` | `195.8` | `38.34%` → `0.00%` | `-9.75%` → `-0.00%` | `79.1%` → `91.9%` | `-6.84%` → `-0.62%` |
+| `6/min RR=1000 amp=15%` | `66.7` | `27.99%` a `0.00%` | `-0.12%` a `-0.00%` | `80.0%` a `98.5%` | `+7.29%` a `+0.50%` |
+| `6/min RR=1200 amp=20%` | `124.9` | `33.82%` a `0.00%` | `-1.25%` a `-0.00%` | `79.3%` a `96.1%` | `+2.32%` a `+0.71%` |
+| `6/min RR=1400 amp=25%` | `208.1` | `38.99%` a `0.00%` | `-13.84%` a `-0.00%` | `76.2%` a `91.2%` | `-1.33%` a `+0.87%` |
+| `6/min RR=1400 amp=30%` | `247.9` | `44.61%` a `1.06%` | `-19.60%` a `-0.40%` | `68.8%` a `81.9%` | `-13.45%` a `-3.36%` |
+| `Spont 14/min RR=1050 amp=12%` | `124.4` | `0.30%` a `0.22%` | `-0.11%` a `-0.03%` | `97.9%` a `96.8%` | `-0.76%` a `+0.70%` |
+| `LowHRV RR=800 amp=1.5%` | `12.3` | `0.00%` a `0.00%` | `+0.00%` a `+0.00%` | `99.8%` a `100.0%` | `+3.05%` a `+0.55%` |
+| `60s HR-RSA 6/m RR=1350 25%` | `195.8` | `38.34%` a `0.00%` | `-9.75%` a `-0.00%` | `79.1%` a `91.9%` | `-6.84%` a `-0.62%` |
 
-En el desglose por tipo de artefacto en `tests/hrv_filter_study.py` a `20%`, la sensibilidad (`TPR`) mejora en todas las clases: `missed` (`99.3% → 100.0%`), `burst2` (`91.0% → 99.3%`), `burst3` (`87.8% → 95.3%`), `ectopic_comp_full` (`80.5% → 96.7%`), `ectopic_comp_partial` (`72.9% → 92.9%`), `ectopic_premature` (`86.4% → 92.2%`) y `outlier` (`89.1% → 96.7%`). A `15%` y `25%` se observa el mismo patrón (en `6/min RR=1200 amp=20%`, `CleanRej%` pasa de `37.49%` a `0.00%` a `15%`, y de `31.23%` a `0.00%` a `25%`). Dado que este banco comparte autoría con el rediseño, la evaluación independiente se apoya en el estudio adversarial siguiente.
+En el desglose por tipo de artefacto en `tests/hrv_filter_study.py` a `20%`, la sensibilidad (`TPR`) mejora en todas las clases: `missed` (`99.3% a 100.0%`), `burst2` (`91.0% a 99.3%`), `burst3` (`87.8% a 95.3%`), `ectopic_comp_full` (`80.5% a 96.7%`), `ectopic_comp_partial` (`72.9% a 92.9%`), `ectopic_premature` (`86.4% a 92.2%`) y `outlier` (`89.1% a 96.7%`). A `15%` y `25%` se observa el mismo patrón (en `6/min RR=1200 amp=20%`, `CleanRej%` pasa de `37.49%` a `0.00%` a `15%`, y de `31.23%` a `0.00%` a `25%`). Dado que este banco comparte autoría con el rediseño, la evaluación independiente se apoya en el estudio adversarial siguiente.
 
 ### 3.3 Resultados del estudio adversarial independiente (`legacy` / `previous-NEW` / `PATCHED`)
 
@@ -177,7 +177,7 @@ Los diez grupos del conjunto `salt` en los tres umbrales replican con fidelidad 
 | `25%` | `HO orthostatic fall shapes` | `1000` | `0.05 / 0.00 / 0.03` | `0 / 0 / 0` | `77.7 / 81.6 / 83.2` | `119 / 86 / 70` | `4.7 / 3.9 / 3.6` |
 | `25%` | `HO premature/outlier 15-30%` | `2400` | `0.27 / 0.00 / 0.00` | `29 / 0 / 0` | `33.8 / 35.8 / 38.9` | `1806 / 1825 / 1797` | `129.3 / 124.2 / 119.9` |
 
-La evolución entre variantes explica la elección del parámetro `MAD_WIDEN_MIN_FRAC = 0.05`: a `20%`, `previous-NEW` regresionaba claramente respecto a `legacy` en `low HRV 10-25ms` (`rMSSD > +10%`: `451 → 478`), `orthostatic` (`55 → 74`), `RSA plausible` (`243 → 283`) y en *held-out* `HO premature/outlier 15-30%` (detección `60.9% → 49.4%`, fugas `>10%`: `1591 → 1769`) y `HO low HRV, RSA 1-3%` (`65.7% → 62.0%`, `mean |bias|`: `52.6% → 57.3%`). En el estudio exploratorio de variantes (`variants.py` / `summary_var.txt`), elevar la compuerta a `0.08` (`vA`) lograba la misma mejora en baja HRV (`325` fugas a `20%`), pero a `15%` disparaba `clean POOR` en `RSA plausible` de `10` a `132` (`clean wrong-rej %` `0.4% → 2.4%`). Fijar la compuerta en `0.05` (`PATCHED`) mantiene `clean POOR = 15` a `15%` (`0` a `20%`) y revierte por completo la regresión de `previous-NEW`.
+La evolución entre variantes explica la elección del parámetro `MAD_WIDEN_MIN_FRAC = 0.05`: a `20%`, `previous-NEW` regresionaba claramente respecto a `legacy` en `low HRV 10-25ms` (`rMSSD > +10%`: `451 a 478`), `orthostatic` (`55 a 74`), `RSA plausible` (`243 a 283`) y en *held-out* `HO premature/outlier 15-30%` (detección `60.9% a 49.4%`, fugas `>10%`: `1591 a 1769`) y `HO low HRV, RSA 1-3%` (`65.7% a 62.0%`, `mean |bias|`: `52.6% a 57.3%`). En el estudio exploratorio de variantes (`variants.py` / `summary_var.txt`), elevar la compuerta a `0.08` (`vA`) lograba la misma mejora en baja HRV (`325` fugas a `20%`), pero a `15%` disparaba `clean POOR` en `RSA plausible` de `10` a `132` (`clean wrong-rej %` `0.4% a 2.4%`). Fijar la compuerta en `0.05` (`PATCHED`) mantiene `clean POOR = 15` a `15%` (`0` a `20%`) y revierte por completo la regresión de `previous-NEW`.
 
 ### 3.4 Casos en los que el filtro final es peor que `legacy` (y compromiso frente a `previous-NEW`)
 
@@ -185,7 +185,7 @@ Aunque `PATCHED` domina en casi todos los agregados de grupo, el análisis por e
 
 - **Frente a `legacy` en el conjunto principal (`main_patched_worse_than_legacy.txt`):** `203` métricas por encima de epsilon, `56` de ellas `MATERIAL` en `35` celdas escenario×umbral (en `salt`: `229` filas, `83` materiales en `47` celdas).
 - **Frente a `legacy` en *held-out* (`ho_patched_worse_than_legacy.txt`):** `97` métricas, `59` de ellas `MATERIAL` en `23` celdas.
-- **Frente a `previous-NEW` (`main_patched_worse_than_new.txt` / `ho_patched_worse_than_new.txt`):** `323` filas (`75` materiales) en `main` y `123` (`32` materiales) en `ho`, casi todas debidas a un leve aumento del rechazo limpio a `15%` y en transiciones rápidas al cerrar el ensanchamiento por MAD cuando `madFrac < 0.05` (p. ej., `ortho_full` a `15%`: `fr_mean` `0.12% → 0.65%`; `legit_step2` a `20%`: `0.83% → 1.38%`), conservando `0` `clean POOR` a `20%` fuera de `RSA extreme`.
+- **Frente a `previous-NEW` (`main_patched_worse_than_new.txt` / `ho_patched_worse_than_new.txt`):** `323` filas (`75` materiales) en `main` y `123` (`32` materiales) en `ho`, casi todas debidas a un leve aumento del rechazo limpio a `15%` y en transiciones rápidas al cerrar el ensanchamiento por MAD cuando `madFrac < 0.05` (p. ej., `ortho_full` a `15%`: `fr_mean` `0.12% a 0.65%`; `legit_step2` a `20%`: `0.83% a 1.38%`), conservando `0` `clean POOR` a `20%` fuera de `RSA extreme`.
 
 La tabla siguiente recoge las regresiones materiales más representativas de `PATCHED` frente a `legacy`:
 
@@ -208,16 +208,16 @@ La tabla siguiente recoge las regresiones materiales más representativas de `PA
 
 | Posición | Régimen base | `thr` | `d50` (`legacy / prev / PATCHED`) | `offset` (`PATCHED`) | `d05` (`legacy / prev / PATCHED`) | `MAD >= 5%` (`thr=20`) |
 |---|---|---:|---:|---:|---:|---:|
-| `steady` | `normal` | `15%` | `15.7 / 19.7 / 17.0` | `+2.0 pp` | `22.5 / 25.0 / 25.0` | — |
+| `steady` | `normal` | `15%` | `15.7 / 19.7 / 17.0` | `+2.0 pp` | `22.5 / 25.0 / 25.0` | - |
 | `steady` | `normal` | `20%` | `20.5 / 24.8 / 22.2` | `+2.2 pp` | `25.0 / 31.0 / 31.0` | `44%` |
-| `steady` | `normal` | `25%` | `23.9 / 25.1 / 24.4` | `-0.6 pp` | `27.3 / 31.5 / 31.5` | — |
-| `steady` | `lowhrv` | `15%` | `15.1 / 17.2 / 15.0` | `0.0 pp` | `16.8 / 19.9 / 17.7` | — |
+| `steady` | `normal` | `25%` | `23.9 / 25.1 / 24.4` | `-0.6 pp` | `27.3 / 31.5 / 31.5` | - |
+| `steady` | `lowhrv` | `15%` | `15.1 / 17.2 / 15.0` | `0.0 pp` | `16.8 / 19.9 / 17.7` | - |
 | `steady` | `lowhrv` | `20%` | `20.1 / 22.2 / 20.0` | `0.0 pp` | `21.7 / 24.9 / 22.5` | `0%` |
-| `steady` | `lowhrv` | `25%` | `24.6 / 24.9 / 24.6` | `-0.4 pp` | `25.9 / 26.6 / 26.0` | — |
+| `steady` | `lowhrv` | `25%` | `24.6 / 24.9 / 24.6` | `-0.4 pp` | `25.9 / 26.6 / 26.0` | - |
 | `steady` | `verylow` | `20%` | `20.0 / 20.9 / 20.0` | `0.0 pp` | `20.9 / 22.5 / 21.0` | `0%` |
-| `steady` | `highrsa` | `15%` | `17.0 / 20.5 / 20.4` | `+5.4 pp` | `50.0 / 32.0 / 31.0` | — |
+| `steady` | `highrsa` | `15%` | `17.0 / 20.5 / 20.4` | `+5.4 pp` | `50.0 / 32.0 / 31.0` | - |
 | `steady` | `highrsa` | `20%` | `20.6 / 25.5 / 25.5` | `+5.5 pp` | `37.0 / 34.7 / 34.7` | `99%` |
-| `steady` | `highrsa` | `25%` | `23.3 / 25.6 / 25.6` | `+0.6 pp` | `27.5 / 34.7 / 34.7` | — |
+| `steady` | `highrsa` | `25%` | `23.3 / 25.6 / 25.6` | `+0.6 pp` | `27.5 / 34.7 / 34.7` | - |
 | `start4` | `normal` | `20%` | `19.5 / 23.2 / 23.2` | `+3.2 pp` | `23.7 / 36.0 / 36.0` | `0%` |
 | `start4` | `lowhrv` | `20%` | `19.8 / 24.5 / 24.5` | `+4.5 pp` | `21.5 / 27.8 / 27.8` | `0%` |
 | `start7` | `normal` | `20%` | `20.2 / 24.8 / 24.0` | `+4.0 pp` | `24.5 / 36.2 / 36.2` | `46%` |
@@ -284,7 +284,7 @@ El coste adicional del filtro rediseñado en *heap* es reducido (`+144 B` al ins
 
 ## 4. Validación del motor de preparación (`BaselineEngine`)
 
-`source/hrv/BaselineEngine.mc` excluye de la línea base (mediante `isBaselineEligible`) los registros con `rmssd <= 0`, `artPct > 10%`, `TAG_SICK` o `TAG_INJURY`. Una vez calibrado (`daysCollected >= 4`), aplica confirmación a dos días en las reglas agudas de HRV usando la última medición elegible previa (`priorValid`) siempre que no tenga más de `MAX_CONFIRM_GAP_DAYS = 3` días de antigüedad (`todayRecord.ts - lastPrior.ts <= 3 * 86400`, o `todayRecord.ts <= 0`). Con `effSd = max(sd60d, 0.08)`, `swcLow = mean60d - 0.5 * effSd`, `severeLow = mean60d - 1.0 * effSd`, `lowToday = (todayLn < swcLow)` y `severeToday = (todayLn < severeLow)`, evalúa en orden de prioridad: (1) `TAG_SICK` con `lowToday` o `RHR` alta → `RED`; (2) `confirmedSevere` (`severeToday` y día elegible previo `< severeLow`) con `daysCollected >= 7` (`SEVERE_DROP`) → `RED`; (3) `count7 >= 3` con `baseline7d < swcLow` y `lowToday` (`TREND_DROP`) → `RED`; (4) ortostático con `dHr >= 28` y `lowToday` → `RED`; (5) `TAG_SICK` o `TAG_INJURY` → `AMBER`; (6) `count7 >= 3` y `baseline7d < swcLow` (`TREND_DROP`) → `AMBER`; (7) `severeToday || confirmedLow` (hoy `< severeLow` en un solo día, o hoy y el día elegible previo `< swcLow`; `ACUTE_DROP`) → `AMBER`; (8) `todayRhr > rhrMean60d + 1.5 * max(rhrSd60d, 1.5)` (`ELEVATED_RHR`) → `AMBER`; (9) ortostático `dHr >= 25` → `AMBER`; (10) fatiga `>= 4`, sueño `1..2` y `todayLn < mean60d` → `AMBER`; en otro caso → `GREEN` (un único día moderadamente bajo permanece en `GREEN` con `BaselineStatus.rangePos = -1`, por lo que el resumen sigue indicando «Por debajo del rango normal»).
+`source/hrv/BaselineEngine.mc` excluye de la línea base (mediante `isBaselineEligible`) los registros con `rmssd <= 0`, `artPct > 10%`, `TAG_SICK` o `TAG_INJURY`. Una vez calibrado (`daysCollected >= 4`), aplica confirmación a dos días en las reglas agudas de HRV usando la última medición elegible previa (`priorValid`) siempre que no tenga más de `MAX_CONFIRM_GAP_DAYS = 3` días de antigüedad (`todayRecord.ts - lastPrior.ts <= 3 * 86400`, o `todayRecord.ts <= 0`). Con `effSd = max(sd60d, 0.08)`, `swcLow = mean60d - 0.5 * effSd`, `severeLow = mean60d - 1.0 * effSd`, `lowToday = (todayLn < swcLow)` y `severeToday = (todayLn < severeLow)`, evalúa en orden de prioridad: (1) `TAG_SICK` con `lowToday` o `RHR` alta a `RED`; (2) `confirmedSevere` (`severeToday` y día elegible previo `< severeLow`) con `daysCollected >= 7` (`SEVERE_DROP`) a `RED`; (3) `count7 >= 3` con `baseline7d < swcLow` y `lowToday` (`TREND_DROP`) a `RED`; (4) ortostático con `dHr >= 28` y `lowToday` a `RED`; (5) `TAG_SICK` o `TAG_INJURY` a `AMBER`; (6) `count7 >= 3` y `baseline7d < swcLow` (`TREND_DROP`) a `AMBER`; (7) `severeToday || confirmedLow` (hoy `< severeLow` en un solo día, o hoy y el día elegible previo `< swcLow`; `ACUTE_DROP`) a `AMBER`; (8) `todayRhr > rhrMean60d + 1.5 * max(rhrSd60d, 1.5)` (`ELEVATED_RHR`) a `AMBER`; (9) ortostático `dHr >= 25` a `AMBER`; (10) fatiga `>= 4`, sueño `1..2` y `todayLn < mean60d` a `AMBER`; en otro caso a `GREEN` (un único día moderadamente bajo permanece en `GREEN` con `BaselineStatus.rangePos = -1`, por lo que el resumen sigue indicando «Por debajo del rango normal»).
 
 ### 4.1 Calibración bajo hipótesis nula ($H_0$: atleta estacionario)
 
@@ -316,7 +316,7 @@ Antes de la confirmación, el motor emitía bajo $H_0$ entre **`38.3%` y `43.9%`
 
 ### 4.2 Compromiso entre falsas alarmas y sensibilidad (`tradeoff_output_*.txt`)
 
-`research/engine-calibration/rule_tradeoff.py` compara el motor completo `V0` —antes (`results/tradeoff_output_before_confirmation.txt`) y con confirmación a dos días (`results/tradeoff_output_with_confirmation.txt`), fijando `RHR = 52.0 bpm` para aislar las reglas de HRV y midiendo $H_0$ en días `31..69`— frente a tres alternativas simplificadas con la misma referencia de `60` días y suelo `effSd = 0.08`: `V1` (confirmación de `2` días: `RED` si dos días seguidos `< -1 SD`; `AMBER` si hoy `< -1 SD` o dos días seguidos `< -0.5 SD`), `V2` (media de `7` días frente a `-0.5 / -1.0 SD`) y `V3` (`1` día con umbrales `-1.0 / -1.5 SD`). Se simularon `150` ensayos por celda (`SD(ln) = 0.12`, `phi = 0.3`) con caídas reales de `5` días seguidas de `10` días de recuperación:
+`research/engine-calibration/rule_tradeoff.py` compara el motor completo `V0`, antes en `results/tradeoff_output_before_confirmation.txt` y con confirmación a dos días en `results/tradeoff_output_with_confirmation.txt`, fijando `RHR = 52.0 bpm` para aislar las reglas de HRV y midiendo $H_0$ en días `31..69`, frente a tres alternativas simplificadas con la misma referencia de `60` días y suelo `effSd = 0.08`: `V1` (confirmación de `2` días: `RED` si dos días seguidos `< -1 SD`; `AMBER` si hoy `< -1 SD` o dos días seguidos `< -0.5 SD`), `V2` (media de `7` días frente a `-0.5 / -1.0 SD`) y `V3` (`1` día con umbrales `-1.0 / -1.5 SD`). Se simularon `150` ensayos por celda (`SD(ln) = 0.12`, `phi = 0.3`) con caídas reales de `5` días seguidas de `10` días de recuperación:
 
 | Regla | $H_0$: no-verde (`RED`) | Detección $\le 2$ d (`-0.5 SD`) | Detección $\le 2$ d (`-1.0 SD`) | Detección $\le 2$ d (`-1.5 SD`) | Detección $\le 2$ d (`-2.0 SD`) | Latencia media (`-1.0 SD`) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -326,11 +326,11 @@ Antes de la confirmación, el motor emitía bajo $H_0$ entre **`38.3%` y `43.9%`
 | `V2` media `7d` vs banda SWC | `12.7%` (`1.1%`) | `26.7%` | `38.0%` | `45.3%` | `56.7%` | `2.63 d` |
 | `V3` umbrales `-1.0 / -1.5 SD`, `1` día | `15.7%` (`6.9%`) | `50.0%` | `73.3%` | `92.0%` | `97.3%` | `1.88 d` |
 
-La diferencia en $H_0$ del motor implementado entre `34.5%` no-verde / `10.9%` `RED` (`h0_output_with_confirmation.txt`, `sd_ln = 0.12, phi = 0.3`) y `27.5%` / `9.3%` (`tradeoff_output_with_confirmation.txt`) —al igual que `41.8%` frente a `35.7%` antes de la confirmación— se debe a que el primer experimento incluye variabilidad de `RHR` (`sd_rhr = 1.8 bpm`, que añade `5.2%` de `ELEVATED_RHR` tras la confirmación y `4.5%` antes) y contabiliza `170` días (`31..200`) frente a `39` (`31..69`).
+La diferencia en $H_0$ del motor implementado entre `34.5%` no-verde / `10.9%` `RED` (`h0_output_with_confirmation.txt`, `sd_ln = 0.12, phi = 0.3`) y `27.5%` / `9.3%` (`tradeoff_output_with_confirmation.txt`), al igual que `41.8%` frente a `35.7%` antes de la confirmación, se debe a que el primer experimento incluye variabilidad de `RHR` (`sd_rhr = 1.8 bpm`, que añade `5.2%` de `ELEVATED_RHR` tras la confirmación y `4.5%` antes) y contabiliza `170` días (`31..200`) frente a `39` (`31..69`).
 
 ### 4.3 Interpretación, decisión de diseño y fuentes remanentes de falsas alarmas
 
-- **Decisión adoptada (opción B, 2026-11-27):** tras comparar cuatro opciones (A–D) junto con el enfoque descrito para HRV4Training y Garmin, se eligió e implementó la **opción B (confirmación a dos días)** en `BaselineEngine.mc`. Esta elección reduce las falsas alertas en simulación (`35.7% → 27.5%` no verdes y `18.2% → 9.3%` `RED` sin ruido de `RHR`; `41.8% → 34.5%` y `19.7% → 10.9%` con ruido de `RHR`) manteniendo una sensibilidad en $\le 2$ días del `80.7%` ante caídas de `-1.0 SD` (`93.3%` a `-1.5 SD`, `98.0%` a `-2.0 SD`) a cambio de `+0.34 d` de latencia media (`1.39 d → 1.73 d`). Es una **decisión de diseño justificada por simulación**, no validada todavía sobre datos longitudinales reales.
+- **Decisión adoptada (opción B, 2026-11-27):** tras comparar cuatro opciones (A–D) junto con el enfoque descrito para HRV4Training y Garmin, se eligió e implementó la **opción B (confirmación a dos días)** en `BaselineEngine.mc`. Esta elección reduce las falsas alertas en simulación (`35.7% a 27.5%` no verdes y `18.2% a 9.3%` `RED` sin ruido de `RHR`; `41.8% a 34.5%` y `19.7% a 10.9%` con ruido de `RHR`) manteniendo una sensibilidad en $\le 2$ días del `80.7%` ante caídas de `-1.0 SD` (`93.3%` a `-1.5 SD`, `98.0%` a `-2.0 SD`) a cambio de `+0.34 d` de latencia media (`1.39 d a 1.73 d`). Es una **decisión de diseño justificada por simulación**, no validada todavía sobre datos longitudinales reales.
 - **Por qué el motor implementado (`27.5%` / `9.3%`) no alcanza las cifras de `V1` simplificada (`21.1%` / `4.4%`):** a diferencia de `V1`, `BaselineEngine.mc` mantiene activas reglas adicionales que disparan sobre un único punto o sobre una banda estrecha:
   1. **Regla de tendencia de 7 días (`TREND_DROP`):** evalúa `baseline7d < mean60d - 0.5 * effSd` (pasando a `RED` si hoy también `< swcLow` y a `AMBER` en otro caso). En las simulaciones $H_0$ con confirmación aporta entre **`6.8%` y `15.4%`** (~`7–15%`) de todos los días (`12.1%` con `sd_ln = 0.12, phi = 0.3`). Al dejar de quedar absorbida por el antiguo `SEVERE_DROP` de un día, su peso relativo en las falsas alertas resulta ahora explícito.
   2. **Regla de RHR elevada en un solo día (`ELEVATED_RHR`):** evalúa `todayRhr > rhrMean60d + 1.5 * effRhrSd` sin confirmación a dos días, aportando entre **`5.1%` y `5.6%`** (~`5%`) de los días en las ejecuciones $H_0$ con ruido de `RHR`.
@@ -410,8 +410,8 @@ Esta subsección y las tres siguientes (§5.4–§5.6) documentan la verificaci�
 | Registros guardados que soporta la compilación beta `1.0.2` | beta privada | `22` sobreviven; con `23`, *Out Of Memory* |
 | Memoria libre mínima con el tope `7`, ruta ortostática / matutina | depuración + *driver* | `6320 B` / `7536 B` (criterio ≥ 6 KB) |
 | Sesión de estrés de `4` arranques | depuración instrumentada | antes de la corrección de fugas: *Out Of Memory*; después: completa, con libre mínimo `12160 B` (`0` registros), `10592 B` (`2`) y `9008 B` (`7`) |
-| Libre mínimo con `7` registros, antes → después de la corrección de fugas (§5.4) | publicación | `12136 B` → `22984 B` |
-| Memoria en uso al arrancar tras el ajuste de interfaz (§5.5) | depuración / publicación | `96392 B` → `96888 B` / `82592 B` → `83112 B` |
+| Libre mínimo con `7` registros, antes y después de la corrección de fugas (§5.4) | publicación | `12136 B` a `22984 B` |
+| Memoria en uso al arrancar tras el ajuste de interfaz (§5.5) | depuración / publicación | `96392 B` a `96888 B` / `82592 B` a `83112 B` |
 | Libre mínimo en la ruta más pesada con el borrado de lecturas (§5.6), matutina / ortostática | publicación (`fr245`) | `19856 B` / `18584 B` |
 | Ídem | publicación (`enduro`) | `19824 B` / `18552 B` |
 | Ídem, con *driver* | depuración (`fr245`) | `5304 B` / `4032 B` (criterio ≥ `2000 B`) |
@@ -442,7 +442,7 @@ Esta subsección y las tres siguientes (§5.4–§5.6) documentan la verificaci�
 
 **Alcance.** `331` capturas del simulador sobre `fr245` (`240 px`), `fenix7pro` (`260 px`) y `venu3` (`454 px`), en inglés y en español. Se renderizaron las clases de vista reales con almacenamiento sintético y se recorrieron los flujos de la app; los flujos completos se condujeron en inglés y el español se capturó con las cadenas de `resources-spa` en las vistas reales. Un detector sobre las capturas no halló ninguna pantalla blanca de fallo `IQ!`.
 
-**Antes y después.** Antes del ajuste, `31` textos incumplían un margen de `4 px` frente a la cuerda del círculo, con `7` defectos de gravedad alta (la mayoría en `venu3`): textos recortados por el bisel o tocando el anillo. Tras acortar cadenas (EN/ES) y ajustar fracciones de maquetación, `28` de esos `31` textos cumplen el margen. En pantallas de `400 px` o más la cabecera de inicio muestra solo el protocolo, las filas de historial y ortostático usan todo el ancho, la línea de sincronización ocupa dos líneas y los puntos de página son mayores. El coste en memoria en el `fr245` es de unos `0.5 KB` al arrancar (`96392 B` → `96888 B` en depuración; `82592 B` → `83112 B` en publicación).
+**Antes y después.** Antes del ajuste, `31` textos incumplían un margen de `4 px` frente a la cuerda del círculo, con `7` defectos de gravedad alta (la mayoría en `venu3`): textos recortados por el bisel o tocando el anillo. Tras acortar cadenas (EN/ES) y ajustar fracciones de maquetación, `28` de esos `31` textos cumplen el margen. En pantallas de `400 px` o más la cabecera de inicio muestra solo el protocolo, las filas de historial y ortostático usan todo el ancho, la línea de sincronización ocupa dos líneas y los puntos de página son mayores. El coste en memoria en el `fr245` es de unos `0.5 KB` al arrancar (`96392 B` a `96888 B` en depuración; `82592 B` a `83112 B` en publicación).
 
 **Defectos que se dejaron.** Las filas del historial con ortostático, etiquetas, sincronizado y valores de tres cifras en ambos números pueden seguir tocándose en el `venu3`, y la insignia del sensor de la pantalla de medición toca el anillo allí; ambos se dejaron como estaban.
 
@@ -513,7 +513,7 @@ python3 -B tests/hrv_filter_study.py
 ./scripts/build.sh --export
 ```
 
-Los artefactos experimentales complementarios —estudio adversarial independiente del filtro (`84` escenarios + réplica `SEEDSALT` + `31` *held-out* + `sweep2` + *sawtooth* + contraste `float32`/`float64`), arnés de ejecución del Monkey C real en el simulador Connect IQ (`SDK 9.3.0`, `fenix7pro` y `fr245`), calibración $H_0$ y compromiso de reglas de `BaselineEngine`, así como las `4` grabaciones FIT piloto del autor (`research/real-data/fit/`)— se organizan bajo el directorio `research/`. Para las rutas exactas, dependencias y comandos de ejecución de cada experimento de investigación, consúltese `research/README.md`.
+Los artefactos experimentales complementarios se organizan bajo el directorio `research/`: el estudio adversarial independiente del filtro (`84` escenarios + réplica `SEEDSALT` + `31` *held-out* + `sweep2` + *sawtooth* + contraste `float32`/`float64`), el arnés de ejecución del Monkey C real en el simulador Connect IQ (`SDK 9.3.0`, `fenix7pro` y `fr245`), la calibración $H_0$ y el compromiso de reglas de `BaselineEngine`, y las `4` grabaciones FIT piloto del autor (`research/real-data/fit/`). Para las rutas exactas, dependencias y comandos de ejecución de cada experimento de investigación, consúltese `research/README.md`.
 
 ---
 
@@ -522,9 +522,9 @@ Los artefactos experimentales complementarios —estudio adversarial independien
 | Elemento pendiente | Estado actual | Qué se requiere para cerrarlo |
 |---|---|---|
 | **Guardado FIT al finalizar medición (`commit d83d6b2`)** | Implementado y verificado estáticamente (`tests/verify_project.py`); **la confirmación en dispositivo real está pendiente** (sin probar en reloj real) | Grabar nuevas sesiones matutinas y ortostáticas en reloj físico y verificar que `total_elapsed_time` coincide con la medición (~`60/120 s`), sin cola de RR repetidos. |
-| **Perfil deportivo FIT (`SPORT_GENERIC` → `sport=10` *training*)** | Observado en `fenix 7 Pro` fw `26.09`; sin resolver | Comprobar el comportamiento en otros modelos/firmwares y evaluar alternativas de `sport`/`subSport` que eviten la etiqueta *Strength Training* en Garmin Connect. |
+| **Perfil deportivo FIT (`SPORT_GENERIC` a `sport=10` *training*)** | Observado en `fenix 7 Pro` fw `26.09`; sin resolver | Comprobar el comportamiento en otros modelos/firmwares y evaluar alternativas de `sport`/`subSport` que eviten la etiqueta *Strength Training* en Garmin Connect. |
 | **Validación del filtro sobre RR brutos reales** | No iniciada (el FIT actual no guarda RR brutos) | Captura simultánea con referencia ECG/Kubios o registro de RR brutos + banderas de rechazo (ver `docs/RESEARCH.md`, RQ1 y §4.3). |
-| **Protocolo ortostático en dispositivo real** | Verificado solo en pruebas unitarias y código | Ejecución real en muñeca (supino → `15 s` transición → bipedestación), comprobando `addLap()`, `peakStandHr`, `orthoDeltaHr` y campos FIT `9..12`. |
+| **Protocolo ortostático en dispositivo real** | Verificado solo en pruebas unitarias y código | Ejecución real en muñeca (supino, luego `15 s` de transición, luego bipedestación), comprobando `addLap()`, `peakStandHr`, `orthoDeltaHr` y campos FIT `9..12`. |
 | **CPU, *watchdog* y *heap* en hardware de baja memoria (`fr245`)** | Solo medido en simulador (que no impone *watchdog* ni memoria real); no consta una medida de memoria de la restauración de `75` días en la clase de 128 KB | Pruebas de carga en un `fr245` (o equivalente `API 3.2`) físico durante sesiones de `180 s`, test ortostático y restauración completa de `75` días. |
 | **Restauración real de Intervals.icu (incluido *fallback* `-400`)** | Verificada solo en pruebas unitarias/estáticas | Prueba de extremo a extremo contra la API real de Intervals.icu desde reloj físico (modo bloque de `15` días y degradación día a día). |
 | **Memoria de la clase de 128 KB: tope de `7` registros, fuga por medición y borrado de lecturas (§5.3–§5.6)** | Medida **solo en el simulador** (`fr245`; `enduro` para el borrado), por un único autor y con historiales sintéticos. **Nada se probó en un reloj físico ni en pantallas táctiles.** | Repetir la matriz de §5.3 en relojes reales de la clase (`fr245`, `fenix6`/`fenix6s`, `enduro`) y repetir con la interacción táctil del historial en un reloj táctil real. |
@@ -532,5 +532,5 @@ Los artefactos experimentales complementarios —estudio adversarial independien
 | **Caso de depuración en `trimStoredToCap`** | Conocido y sin resolver: la compilación de depuración con `75` registros guardados por una versión anterior agota la memoria en la clase de 128 KB (la de publicación no) | Decidir si se acepta el caso (la compilación de publicación no se ve afectada) o se reduce el coste de memoria del recorte. |
 | **Capturas de `instinct3amoled45mm`** | Faltan: la pasada de QA visual (§5.5) cubrió `fr245`, `fenix7pro` y `venu3`, no este dispositivo | Capturar y revisar las pantallas del `instinct3amoled45mm` en el simulador (y, idealmente, en reloj). |
 | **Arneses de memoria, interfaz y fuga** | Los arneses (sondas de memoria, *driver*, arnés de capturas, scripts de la prueba de anulación de referencias) están en el área de trabajo del autor y **todavía no están empaquetados bajo `research/`**; las cifras de §5.3–§5.6 no son reproducibles desde el repositorio salvo por `tests/verify_project.py` | Empaquetar los arneses y sus salidas de referencia bajo `research/` con su `README`, como los de `research/simulator-harness/`. |
-| **Validación empírica del motor de preparación (`BaselineEngine`, confirmación a 2 días)** | Opción B (confirmación a `2` días) implementada el `2026-11-27` como decisión de diseño justificada por simulación (`35.7% → 27.5%` no-verde y `18.2% → 9.3%` `RED` sin `RHR`; `41.8% → 34.5%` y `19.7% → 10.9%` con `RHR`); **sin validar en datos reales** | Estudio longitudinal real con carga de entrenamiento y recuperación percibida para validar las reglas actuales y resolver los parámetros abiertos (`TREND_DROP` `0.5` vs `1.0 SD`, regla `ELEVATED_RHR` y opción de media `7d`; ver `docs/RESEARCH.md`, RQ4–RQ5). |
+| **Validación empírica del motor de preparación (`BaselineEngine`, confirmación a 2 días)** | Opción B (confirmación a `2` días) implementada el `2026-11-27` como decisión de diseño justificada por simulación (`35.7% a 27.5%` no-verde y `18.2% a 9.3%` `RED` sin `RHR`; `41.8% a 34.5%` y `19.7% a 10.9%` con `RHR`); **sin validar en datos reales** | Estudio longitudinal real con carga de entrenamiento y recuperación percibida para validar las reglas actuales y resolver los parámetros abiertos (`TREND_DROP` `0.5` vs `1.0 SD`, regla `ELEVATED_RHR` y opción de media `7d`; ver `docs/RESEARCH.md`, RQ4–RQ5). |
 | **Validación en campo de `InsightsEngine` y `PoorSignalView`** | Verificados en pruebas estáticas y unitarias | Evaluación en uso prolongado (`>= 30–60` días) y auditoría estadística de falsos descubrimientos (ver `docs/RESEARCH.md`, RQ6). |

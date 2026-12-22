@@ -1,13 +1,13 @@
-# TrueHRV — Privacy Policy / Política de Privacidad
+# TrueHRV privacy policy / Política de privacidad
 
-**Effective / Vigente desde:** 2026-11-27 · **App version / Versión:** 1.7.0
+**Effective / Vigente desde:** 2026-11-27 · **App version / Versión:** 1.8.0
 **Publisher / Editor:** Jon ("TrueHRV") · **Contact / Contacto:** jonurnieta@gmail.com
 
 English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))
 
 ---
 
-# Privacy Policy (English)
+# Privacy policy (English)
 
 ## 1. Summary
 
@@ -48,7 +48,7 @@ policies:
 
 TrueHRV Cloud is optional. To create an account, request a verification email
 and confirm the address before completing registration. Resend delivers that
-email on the developer’s behalf. Linking a watch at
+email on the developer's behalf. Linking a watch at
 https://truehrv.jonramos.dev/link also uploads up to 75 days of local
 summaries, without raw RR intervals.
 Open TrueHRV Cloud at https://truehrv.jonramos.dev. The Cloud API uses POST
@@ -209,7 +209,7 @@ app's Store "What's New". Questions: **jonurnieta@gmail.com**.
 
 ---
 
-# Política de Privacidad (Español)
+# Política de privacidad (Español)
 
 ## 1. Resumen
 
