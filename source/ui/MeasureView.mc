@@ -26,10 +26,12 @@ class MeasureView extends WatchUi.View {
     private var _supineCalc as HrvCalculator;
     private var _standCalc as HrvCalculator;
     private var _fitRecorder as FitRecorder;
+    private var _optical as OpticalCompareRecorder? = null;
     private var _timer as Timer.Timer? = null;
 
     private var _state as Number = STATE_SEARCHING;
     private var _isOrtho as Boolean = false;
+    private var _artPct as Number = 20;
     private var _warmupSec as Number = 10;
     private var _recordSec as Number = 60;
     private var _orthoPhaseSec as Number = 120;
@@ -58,6 +60,7 @@ class MeasureView extends WatchUi.View {
     public function initialize() {
         View.initialize();
         var artPct = AppConfig.getArtifactThresholdPct();
+        _artPct = artPct;
         _isOrtho = (AppConfig.getProtocolType() == HrvModels.PROTOCOL_ORTHO);
         _warmupSec = AppConfig.getWarmupSec();
         _recordSec = AppConfig.getMeasureDurationSec();
@@ -79,6 +82,15 @@ class MeasureView extends WatchUi.View {
             _dropAlerted = false;
             _hadBeat = false;
             _sensorMode = AppConfig.getSensorMode();
+            if (AppConfig.isOpticalCompareEnabled()) {
+                try {
+                    var opt = new OpticalCompareRecorder(_artPct);
+                    _optical = opt;
+                    opt.start();
+                } catch (ex) {
+                    _optical = null;
+                }
+            }
             _sensorMgr.start(_sensorMode);
             var t = new Timer.Timer();
             _timer = t;
@@ -160,6 +172,13 @@ class MeasureView extends WatchUi.View {
             _timer = null;
         }
         _sensorMgr.stop();
+        var opt = _optical;
+        if (opt != null) {
+            opt.stop();
+            if (discardFit) {
+                _optical = null;
+            }
+        }
         if (discardFit) {
             _fitRecorder.discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
@@ -177,6 +196,11 @@ class MeasureView extends WatchUi.View {
                 _fitRecorder.discard();
                 Cloud.go(Cloud.OP_DISCARD, null, null);
             }
+            var optErr = _optical;
+            if (optErr != null) {
+                optErr.stop();
+                _optical = null;
+            }
             _state = STATE_ERROR_NO_RR;
             _signalLost = false;
             _contactLost = false;
@@ -187,6 +211,10 @@ class MeasureView extends WatchUi.View {
             _fitRecorder.discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
             _supineCalc.reset();
+            var optReset = _optical;
+            if (optReset != null) {
+                optReset.resetWindow();
+            }
             _state = STATE_SEARCHING;
             _searchTicks = 0;
             _phaseElapsed = 0;
@@ -228,6 +256,10 @@ class MeasureView extends WatchUi.View {
 
         if (_state == STATE_RECORDING) {
             var kept = _supineCalc.addBeat(rrMs);
+            var optBeat = _optical;
+            if (optBeat != null) {
+                optBeat.observeStrapBeat(rrMs);
+            }
             Cloud.go(Cloud.OP_BEAT, rrMs, kept);
             if (kept) {
                 _fitRecorder.recordBeat(rrMs);
@@ -291,6 +323,13 @@ class MeasureView extends WatchUi.View {
         _state = STATE_RECORDING;
         _phaseElapsed = 0;
         _supineCalc.reset();
+        var opt = _optical;
+        if (opt != null) {
+            var cloudState = [0] as Array<Number>;
+            Cloud.go(Cloud.OP_STATUS, cloudState, null);
+            opt.setCaptureRr(cloudState[0] >= 2);
+            opt.beginRecording(_isOrtho ? _orthoPhaseSec : _recordSec);
+        }
         Cloud.go(Cloud.OP_BEGIN, null, null);
         _fitRecorder.start(_isOrtho);
         vibratePulse(70, 150);
@@ -344,6 +383,11 @@ class MeasureView extends WatchUi.View {
             var target = _isOrtho ? _orthoPhaseSec : _recordSec;
             if (_phaseElapsed >= target) {
                 if (_isOrtho) {
+                    var optSup = _optical;
+                    if (optSup != null) {
+                        optSup.endRecording();
+                        optSup.stop();
+                    }
                     _state = STATE_STAND_UP;
                     _phaseElapsed = 0;
                     _peakStandHr = _liveHr;
@@ -377,6 +421,10 @@ class MeasureView extends WatchUi.View {
 
     private function finishMeasurement() as Void {
         _completed = true;
+        var opt = _optical;
+        if (opt != null) {
+            opt.endRecording();
+        }
         stopHardware(false);
         _sensorMgr.dispose();
         _fitRecorder.stopRecording();
@@ -387,6 +435,10 @@ class MeasureView extends WatchUi.View {
         if (_isOrtho) {
             var standRes = _standCalc.computeResult(_orthoPhaseSec, _sensorSource, _sensorLabel);
             result = HrvCalculator.attachOrthostatic(result, standRes, _peakStandHr);
+        }
+        if (opt != null) {
+            opt.populateResult(result);
+            _optical = null;
         }
 
         if (result.quality == HrvModels.QUALITY_POOR) {
@@ -411,6 +463,9 @@ class MeasureView extends WatchUi.View {
         var qView = new QuestionnaireView(result);
         var qDelegate = new QuestionnaireDelegate(qView, result, fitSaved);
         WatchUi.switchToView(qView, qDelegate, WatchUi.SLIDE_LEFT);
+        if (!qDelegate.hasSteps()) {
+            qDelegate.openTagsMenu();
+        }
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
@@ -555,8 +610,7 @@ class MeasureView extends WatchUi.View {
         } else {
             var statsTxt = activeCalc.getValidBeats().toString() + " " +
                 (WatchUi.loadResource(Rez.Strings.MeasureBeats) as String) + " • " +
-                activeCalc.getArtifactCount().toString() + " " +
-                (WatchUi.loadResource(Rez.Strings.MeasureArtifacts) as String);
+                activeCalc.getArtifactCount().toString() + " art";
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, statsTxt, null);
         }
@@ -746,7 +800,7 @@ class MeasureView extends WatchUi.View {
                 : [Rez.Strings.TipPhoneBt, Rez.Strings.TipPhoneBtShort];
         }
         if (i == 2 && !antOnly) {
-            return [Rez.Strings.TipModeAnt, Rez.Strings.TipModeAntShort];
+            return [Rez.Strings.TipModeAnt, Rez.Strings.SetModeAnt];
         }
         if (i >= 2) {
             return [Rez.Strings.TipWetPads, Rez.Strings.TipWetPadsShort];

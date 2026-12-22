@@ -1171,3 +1171,273 @@ function cloudSettingsMenuRowsSyncOnLinkAndUnlink(logger as Test.Logger) as Bool
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
     return unlinkedOk && linkedOk && unlinkedAfterOk && detachedOk;
 }
+
+(:test, :cloudtest)
+function cloudSavesClearsAndUnlinksCheckinConfig(logger as Test.Logger) as Boolean {
+    Storage.deleteValue(AppConfig.CHECKIN_CONFIG_STORE);
+
+    // Absent key is ignored (old server)
+    Cloud.saveCheckinConfig({ "intervals_pushed" => "queued" });
+    var absentIgnored = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) == null;
+
+    // Valid checkin_config is sanitized and saved
+    Cloud.saveCheckinConfig({
+        "checkin_config" => {
+            "ask" => 5,
+            "slots" => [
+                ["Legs", "Leg Feel", [["Heavy", 1], ["Fresh", 4]]],
+                ["TrueHrvRmssd", "Reserved", [["A", 1], ["B", 2]]]
+            ]
+        }
+    });
+    var saved = AppConfig.getCheckinAskMask() == 5
+        && AppConfig.getCustomSlots().size() == 1
+        && ((AppConfig.getCustomSlots()[0] as Array)[0] as String).equals("Legs");
+
+    // Absent key does not overwrite existing saved config
+    Cloud.saveCheckinConfig({ "ok" => true });
+    var keptOnAbsent = AppConfig.getCheckinAskMask() == 5 && AppConfig.getCustomSlots().size() == 1;
+
+    // Explicit null deletes CHECKIN_CONFIG_STORE so local Properties apply
+    Cloud.saveCheckinConfig({ "checkin_config" => null });
+    var clearedOnNull = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) == null;
+
+    // Unlink (clearToken) deletes CHECKIN_CONFIG_STORE
+    Cloud.saveCheckinConfig({
+        "checkin_config" => {
+            "ask" => 3,
+            "slots" => []
+        }
+    });
+    var beforeUnlink = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) != null;
+    Cloud.clearToken();
+    var clearedOnUnlink = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) == null;
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+
+    logger.debug("absent=" + absentIgnored + " saved=" + saved + " kept=" + keptOnAbsent
+        + " null=" + clearedOnNull + " unlink=" + clearedOnUnlink);
+    return absentIgnored && saved && keptOnAbsent && clearedOnNull && beforeUnlink && clearedOnUnlink;
+}
+
+(:test, :cloudtest)
+function cloudPayloadsIncludeCustomFieldsOnlyWhenNonEmpty(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue("cloud_token_v1", "token");
+    Cloud._phasesOut = [0] as Array<Number>;
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-04-01";
+    rec.ts = 1775001600;
+    rec.rmssd = 52.0f;
+    rec.lnRmssd = 3.95f;
+    rec.rhr = 51.0f;
+    rec.sdnn = 42.0f;
+    rec.pnn50 = 22.0f;
+    rec.artPct = 1.0f;
+    rec.score = 7.0f;
+    rec.dur = 60;
+    rec.src = "BLE";
+    var res = new HrvModels.HrvMeasurementResult();
+    res.quality = HrvModels.QUALITY_GOOD;
+
+    var pNo = Cloud.buildPayload(rec, res, "AAAA");
+    var sNo = Cloud.buildSummaryPayloadWithConfig(rec, Cloud.readSummaryConfig());
+    var omitted = !pNo.hasKey("custom_fields") && !sNo.hasKey("custom_fields");
+
+    rec.customFields = { "Legs" => 4, "Note" => "good" } as Dictionary<String, Object>;
+    var pYes = Cloud.buildPayload(rec, res, "AAAA");
+    var sYes = Cloud.buildSummaryPayloadWithConfig(rec, Cloud.readSummaryConfig());
+    var included = pYes.hasKey("custom_fields") && sYes.hasKey("custom_fields")
+        && ((pYes["custom_fields"] as Dictionary)["Legs"] == 4)
+        && (((sYes["custom_fields"] as Dictionary)["Note"] as String).equals("good"));
+
+    Cloud.clearToken();
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    return omitted && included;
+}
+
+(:test, :cloudtest)
+function cloudSync422StripsCustomFieldsOnceBeforeDropping(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue(Cloud.TOKEN_KEY, "token");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.setOutboxOverflow(false);
+    Cloud.setPlanLimit(false);
+    Cloud._forbidden = false;
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-04-03";
+    rec.ts = 1775174400;
+    rec.rmssd = 54.0f;
+    rec.lnRmssd = 3.99f;
+    rec.rhr = 50.0f;
+    rec.customFields = { "Legs" => 3 } as Dictionary<String, Object>;
+    Cloud._rr = null;
+    Cloud.go(Cloud.OP_ENQUEUE, rec, new HrvModels.HrvMeasurementResult());
+
+    var sync = new CloudSyncWithScriptedResponses();
+    Cloud._sync = sync;
+
+    // First 422 strips custom_fields and keeps the reading queued for retry
+    sync.onUploadResponse(422, null);
+    var afterFirst = Cloud.readOutbox();
+    var keptStripped = afterFirst.size() == 1
+        && !((afterFirst[0] as Dictionary).hasKey("custom_fields"));
+
+    // Second 422 (with no custom_fields left) drops the reading
+    sync.onUploadResponse(422, null);
+    var droppedSecond = Cloud.readOutbox().size() == 0;
+
+    Cloud.clearToken();
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    logger.debug("keptStripped=" + keptStripped + " droppedSecond=" + droppedSecond);
+    return keptStripped && droppedSecond;
+}
+
+(:test, :cloudtest)
+class CloudBackfillWithScriptedResponses extends CloudBackfill {
+    public function initialize(pending as Array) {
+        CloudBackfill.initialize(pending);
+    }
+
+    public function resume() as Void {
+        if (nextDays().size() == 0) {
+            _records = null;
+        }
+    }
+}
+
+(:test, :cloudtest)
+function cloudBackfill422StripsCustomFieldsOnceBeforeAdvancing(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue(Cloud.TOKEN_KEY, "bf-custom-token");
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-04-04";
+    rec.ts = 1775260800;
+    rec.rmssd = 53.0f;
+    rec.lnRmssd = 3.97f;
+    rec.dur = 60;
+    rec.src = "BLE";
+    rec.customFields = { "Legs" => 3 } as Dictionary<String, Object>;
+    HistoryStore.saveHistoryOnly([rec] as Array<HrvModels.DailyRecord>);
+
+    var pending = ["bf-custom-token", Cloud.baseUrl(), 1775347200, 0];
+    Storage.setValue(Cloud.BACKFILL_KEY, pending);
+    var worker = new CloudBackfillWithScriptedResponses(pending);
+    Cloud._backfill = worker;
+
+    var d1 = worker.nextDays();
+    var sentWithCustom = d1.size() == 1 && d1[0].hasKey("custom_fields");
+
+    worker._singleDay = true;
+    worker.onResponse(422, null);
+    var strippedOnce = worker._stripCustom && worker._records != null
+        && !worker.nextDays()[0].hasKey("custom_fields");
+
+    worker.onResponse(422, null);
+    var advancedSecond = worker._records == null && !worker._stripCustom && !worker._singleDay;
+
+    Cloud._backfill = null;
+    Storage.deleteValue(Cloud.BACKFILL_KEY);
+    Storage.deleteValue(Cloud.TOKEN_KEY);
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Storage.deleteValue(HistoryStore.STORAGE_KEY);
+    logger.debug("sentWithCustom=" + sentWithCustom + " strippedOnce=" + strippedOnce
+        + " advancedSecond=" + advancedSecond);
+    return sentWithCustom && strippedOnce && advancedSecond;
+}
+
+(:test, :cloudtest)
+function cloudSkipCustomBlocksLocalSlotsAndRestoresCustomFields(logger as Test.Logger) as Boolean {
+    Storage.deleteValue(AppConfig.CUSTOM_SKIP_STORE);
+    Properties.setValue("customSlot1Code", "MorningHrv");
+    Properties.setValue("customSlot1Label", "Morning HRV");
+    Properties.setValue("customSlot1Options", "Low=1, High=2");
+    Properties.setValue("customSlot2Code", "Bloat");
+    Properties.setValue("customSlot2Label", "Bloat");
+    Properties.setValue("customSlot2Options", "None=1, High=2");
+
+    // Save intervals_skip_custom -> colliding local slot skipped case-insensitively
+    Cloud.saveSkip({
+        "intervals_skip" => ["restingHR"],
+        "intervals_skip_custom" => ["morninghrv", "1bad"]
+    });
+    var skipped = AppConfig.isCustomCodeSkipped("MorningHrv")
+        && !AppConfig.isCustomCodeSkipped("Bloat")
+        && AppConfig.localSlots().size() == 1
+        && ((AppConfig.localSlots()[0] as Array)[0] as String).equals("Bloat");
+
+    // Empty array persists "|" sentinel (distinct from null / never fetched)
+    Cloud.saveSkip({
+        "intervals_skip" => [],
+        "intervals_skip_custom" => []
+    });
+    var emptySentinel = Storage.getValue(AppConfig.CUSTOM_SKIP_STORE);
+    var clearedEmpty = (emptySentinel instanceof String)
+        && (emptySentinel as String).equals("|")
+        && !AppConfig.isCustomCodeSkipped("MorningHrv")
+        && AppConfig.localSlots().size() == 2;
+
+    // Upgrade probe: already has INTERVALS_SKIP_STORE=0; "|" sentinel skips probe, null probes
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue(Cloud.TOKEN_KEY, "probe-token");
+    Storage.setValue(Cloud.TOKEN_BASE_KEY, "https://api.example.test");
+    Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, 0);
+    Cloud._probed = false;
+    Cloud._restore = null;
+    Cloud.flush();
+    var skippedProbeOnSentinel = Cloud._probed && Cloud._restore == null;
+
+    Storage.deleteValue(AppConfig.CUSTOM_SKIP_STORE);
+    Cloud._probed = false;
+    Cloud._restore = null;
+    Cloud.flush();
+    var probedOnMissing = (Cloud._restore != null) || !Cloud._probed;
+    Cloud._restore = null;
+    Cloud._probed = false;
+
+    // clearToken removes CUSTOM_SKIP_STORE
+    Cloud.saveSkip({
+        "intervals_skip" => [],
+        "intervals_skip_custom" => ["MorningHrv"]
+    });
+    Cloud.clearToken();
+    var clearedUnlink = Storage.getValue(AppConfig.CUSTOM_SKIP_STORE) == null;
+
+    // CloudRestore.parseDays preserves customFields through DailyRecord.fromDict and compact round-trip
+    var restore = new CloudRestore(null, true);
+    var parsed = restore.parseDays([
+        {
+            "date" => "2026-04-05",
+            "ts" => 1775347200,
+            "rmssd" => 54.0f,
+            "customFields" => { "Bloat" => 2, "Note" => "ok", "hrv" => 99 }
+        }
+    ] as Array);
+    var restoredOk = false;
+    if (parsed.size() == 1) {
+        var r2 = HrvModels.DailyRecord.fromCompact(parsed[0].toCompact());
+        var cf = r2.customFields;
+        restoredOk = cf != null && cf.size() == 2
+            && cf.get("Bloat") == 2
+            && (cf.get("Note") as String).equals("ok")
+            && !cf.hasKey("hrv");
+    }
+
+    Properties.setValue("customSlot1Code", "");
+    Properties.setValue("customSlot1Label", "");
+    Properties.setValue("customSlot1Options", "");
+    Properties.setValue("customSlot2Code", "");
+    Properties.setValue("customSlot2Label", "");
+    Properties.setValue("customSlot2Options", "");
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
+    logger.debug("skipped=" + skipped + " clearedEmpty=" + clearedEmpty
+        + " skippedProbeOnSentinel=" + skippedProbeOnSentinel
+        + " probedOnMissing=" + probedOnMissing
+        + " clearedUnlink=" + clearedUnlink + " restoredOk=" + restoredOk);
+    return skipped && clearedEmpty && skippedProbeOnSentinel && probedOnMissing
+        && clearedUnlink && restoredOk;
+}
