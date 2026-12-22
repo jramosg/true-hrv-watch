@@ -9,6 +9,9 @@ class QuestionnaireView extends WatchUi.View {
     private var _values as Array<Number> = [3, 2, 2, 2, 3] as Array<Number>;
     private var _visible as Boolean = false;
     private var _pendingSkip as Method? = null;
+    public var steps as Array<Number> = [0, 1, 2, 3, 4] as Array<Number>;
+    public var customSlots as Array = [] as Array;
+    public var customSel as Array<Number> = [] as Array<Number>;
 
     public function initialize(result as HrvModels.HrvMeasurementResult) {
         View.initialize();
@@ -36,12 +39,24 @@ class QuestionnaireView extends WatchUi.View {
         }
     }
 
+    public function configureSteps(
+        s as Array<Number>,
+        slots as Array,
+        cSel as Array<Number>,
+        values as Array<Number>
+    ) as Void {
+        steps = s;
+        customSlots = slots;
+        customSel = cSel;
+        _step = 0;
+        _values = values;
+    }
+
     public function setStepAndValue(step as Number, values as Array<Number>) as Void {
         _step = step;
         _values = values;
         WatchUi.requestUpdate();
     }
-
     public function onUpdate(dc as Graphics.Dc) as Void {
         Theme.enableAA(dc);
 
@@ -53,30 +68,61 @@ class QuestionnaireView extends WatchUi.View {
 
         dc.setColor(Theme.BG, Theme.BG);
         dc.clear();
+        var total = steps.size();
+        if (total == 0 || _step >= total) {
+            return;
+        }
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
+        var stepId = steps[_step];
+        var stepFrac = (_step + 1).toString() + "/" + total.toString();
         var header = (Application.loadResource(Rez.Strings.QuestTitle) as String) +
-            " " + (_step + 1).toString() + "/5 • " + _result.rmssd.format("%.0f") + "ms";
+            " " + stepFrac + " • " + _result.rmssd.format("%.0f") + "ms";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
         if (Theme.compact(dc)) {
-            // Left of the subscreen: just the step, and the BACK action hint.
-            Theme.drawFitted(dc, Theme.slot(dc, 0), Graphics.FONT_XTINY, (_step + 1).toString() + "/5", null);
+            Theme.drawFitted(dc, Theme.slot(dc, 0), Graphics.FONT_XTINY, stepFrac, null);
         } else {
             Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, header, null);
         }
 
-        var qLabel = getQuestionLabel(_step);
+        var isCustom = (stepId >= 5);
+        var qLabel = "";
+        var segCount = 5;
+        var sel = 0;
+        var valColor = Theme.CYAN;
+        var desc = "";
+
+        if (!isCustom) {
+            qLabel = getQuestionLabel(stepId);
+            sel = _values[stepId];
+            valColor = getBarColor(stepId, sel);
+            desc = sel.toString() + "/5  •  " + getScaleLabel(stepId, sel);
+        } else {
+            var slot = customSlots[stepId - 5] as Array;
+            var opts = slot[2] as Array;
+            qLabel = slot[1] as String;
+            segCount = opts.size();
+            sel = customSel[stepId - 5];
+            if (sel == 0) {
+                valColor = Theme.MUTED;
+                desc = Application.loadResource(Rez.Strings.QuestSlotSkip) as String;
+            } else {
+                valColor = Theme.CYAN;
+                desc = sel.toString() + "/" + segCount.toString() + " • " + ((opts[sel - 1] as Array)[0] as String);
+                var maxW = (w * 0.84f).toNumber() - 28;
+                var len = desc.length();
+                while (len > 3 && dc.getTextWidthInPixels(desc, Graphics.FONT_XTINY) > maxW) {
+                    len -= 1;
+                    desc = (desc.substring(0, len - 1) as String) + "..";
+                }
+            }
+        }
+
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 3) : (h * 0.28f).toNumber(), Graphics.FONT_SMALL, qLabel, null);
 
-        var val = _values[_step];
-        var valColor = getBarColor(_step, val);
-
-        // 5-segment horizontal picker bar with rounded corners & crisp borders
-        var segCount = 5;
-        var gap = 6;
-        var totalW = (w * 0.72f).toNumber();
-        var segW = (totalW - (gap * (segCount - 1))) / segCount;
+        var gap = (segCount > 6) ? 3 : 6;
+        var segW = ((w * 0.72f).toNumber() - (gap * (segCount - 1))) / segCount;
         var startX = (w - (segW * segCount + gap * (segCount - 1))) / 2;
         var barH = (minDim * 0.095f).toNumber();
         if (barH < 20) { barH = 20; }
@@ -84,7 +130,7 @@ class QuestionnaireView extends WatchUi.View {
 
         for (var i = 0; i < segCount; i++) {
             var x = startX + i * (segW + gap);
-            var active = ((i + 1) <= val);
+            var active = isCustom ? (sel > 0 && i == sel - 1) : ((i + 1) <= sel);
             dc.setColor(active ? valColor : Theme.SURFACE, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(x, barY, segW, barH, 5);
             dc.setPenWidth(1);
@@ -92,14 +138,11 @@ class QuestionnaireView extends WatchUi.View {
             dc.drawRoundedRectangle(x, barY, segW, barH, 5);
         }
 
-        // Numeric + descriptive label pill
-        var desc = val.toString() + "/5  •  " + getScaleLabel(_step, val);
         Theme.drawPillBadge(
             dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 5) + 2) : (h * 0.62f).toNumber(),
             desc, Theme.SURFACE, valColor, valColor, Graphics.FONT_XTINY
         );
 
-        // Footer hints
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.QuestHint) as String, null);
         var backRes = (_step == 0) ? Rez.Strings.QuestSkip : Rez.Strings.QuestBack;
