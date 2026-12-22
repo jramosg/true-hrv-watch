@@ -207,6 +207,7 @@ module HrvModels {
         public var sHr as Float = 0.0f;
         public var pHr as Number = 0;
         public var dHr as Float = 0.0f;
+        public var customFields as Dictionary<String, Object>? = null;
 
         public function initialize() {
         }
@@ -233,11 +234,15 @@ module HrvModels {
         }
 
         public function toCompact() as Array {
-            return [
+            var a = [
                 date, ts, rmssd, lnRmssd, score, rhr, sdnn, pnn50,
                 artPct, dur, src, sleep, fatigue, soreness, stress, cond,
                 tags, advice, synced, ortho, sRmssd, sHr, pHr, dHr
-            ];
+            ] as Array<Object?>;
+            if (customFields != null && customFields.size() > 0) {
+                a.add(customFields);
+            }
+            return a;
         }
 
         public static function fromCompact(a as Array<Object?>) as DailyRecord {
@@ -271,6 +276,9 @@ module HrvModels {
                 r.pHr = asNum(a[22], 0);
                 r.dHr = asFloat(a[23], 0.0f);
             }
+            if (a.size() >= 25 && a[24] instanceof Dictionary) {
+                r.customFields = a[24] as Dictionary<String, Object>;
+            }
             return r;
         }
 
@@ -300,6 +308,25 @@ module HrvModels {
             r.sHr = asFloat(d.get("sHr"), 0.0f);
             r.pHr = asNum(d.get("pHr"), 0);
             r.dHr = asFloat(d.get("dHr"), 0.0f);
+            var rawCf = d.get("customFields");
+            if (rawCf instanceof Dictionary) {
+                var cfDict = rawCf as Dictionary;
+                var cfKeys = cfDict.keys();
+                var cleanCf = {} as Dictionary<String, Object>;
+                for (var i = 0; i < cfKeys.size() && cleanCf.size() < 12; i++) {
+                    var ck = cfKeys[i];
+                    if (!(ck instanceof String) || !AppConfig.isValidCustomCode(ck as String)) {
+                        continue;
+                    }
+                    var cv = cfDict.get(ck);
+                    if (cv instanceof Number || cv instanceof Float || cv instanceof String) {
+                        cleanCf.put(ck as String, cv as Object);
+                    }
+                }
+                if (cleanCf.size() > 0) {
+                    r.customFields = cleanCf;
+                }
+            }
             return r;
         }
 

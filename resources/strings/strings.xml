@@ -46,16 +46,13 @@
         <string id="SetWarmup15">15 seconds</string>
         <string id="SetWarmup30">30 seconds</string>
         <string id="SetWarmup45">45 seconds</string>
-        <string id="SetWarmup60">60 seconds</string>
         <string id="SetSensorMode">External Sensor Mode</string>
         <string id="SetModeAuto">Auto (ANT+ &amp; BLE)</string>
         <string id="SetModeAnt">ANT+ Only</string>
         <string id="SetModeBle">BLE Only</string>
-        <string id="SetArtifactFilter">Artifact Filter</string>
         <string id="SetArtStrict">Strict (15%)</string>
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Lenient (25%)</string>
-        <string id="SetWatchCheckin">Check-in on Watch</string>
         <string id="SetGuidedBreathing">Guided Breathing (6/min)</string>
         <string id="SetSaveFit">Save FIT Activity</string>
         <string id="SetOpticalCompare">Optical Compare</string>
@@ -65,6 +62,12 @@
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
         <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
         <string id="SetCloudApiBase">TrueHRV Cloud server URL (optional)</string>
+        <string id="SetCustomSlot1">Custom Slot 1</string>
+        <string id="SetCustomSlot2">Custom Slot 2</string>
+        <string id="SetCustomSlot3">Custom Slot 3</string>
+        <string id="SetSlotCode">Intervals.icu Field Code</string>
+        <string id="SetSlotLabel">Watch Label</string>
+        <string id="SetSlotOptions">Options (comma-separated)</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">BUILDING</string>
@@ -165,6 +168,7 @@
         <string id="QuestSkip">BACK skip</string>
         <string id="QuestBack">BACK prev</string>
         <string id="QuestSkipConfirm">Skip check-in?</string>
+        <string id="QuestSlotSkip">Skip</string>
         <string id="ScaleVeryLow">Very Low</string>
         <string id="ScaleLow">Low</string>
         <string id="ScaleModerate">Moderate</string>
@@ -175,7 +179,6 @@
         <string id="SleepOk">Average</string>
         <string id="SleepGood">Good</string>
         <string id="SleepGreat">Great</string>
-        <string id="TagAlcohol">Alcohol</string>
         <string id="TagTravel">Travel</string>
         <string id="TagSick">Sick / Unwell</string>
         <string id="TagHardTrain">Hard Session Yesterday</string>
@@ -189,7 +192,6 @@
         <!-- Summary -->
         <string id="SummaryTitle">Morning Summary</string>
         <string id="SummaryDetailsTitle">Details</string>
-        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">7d Baseline</string>
         <string id="SummaryNormal60d">60d Range</string>
         <string id="SummaryQuality">Quality</string>
@@ -197,7 +199,6 @@
         <string id="SummaryFitSaved">FIT: Saved</string>
         <string id="SummaryFitOff">FIT: Off</string>
         <string id="SummarySynced">Sync: OK</string>
-        <string id="SummaryNotSynced">Sync: Off</string>
         <string id="SummarySyncPending">Sync: Pending</string>
         <string id="SummaryOrthoTitle">Orthostatic</string>
         <string id="SummarySupine">Supine</string>
@@ -255,7 +256,6 @@
         <string id="MenuSyncNow">Sync Intervals.icu</string>
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
-        <string id="MenuCloud">TrueHRV Cloud</string>
         <string id="MenuSyncCloud">Sync Cloud now</string>
         <string id="MenuRestoreCloud">Restore from Cloud</string>
         <string id="CloudNoServer">Set URL in app settings</string>

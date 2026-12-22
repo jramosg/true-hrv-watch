@@ -3295,7 +3295,7 @@ def check_intervals_notes_merge():
         fail("IntervalsSync.onCheckResponse must read the day itself on watches that cannot read lists")
     if "var held = _batchMode && holdsReading(days, rec);" not in check:
         fail("IntervalsSync must always write a new measurement (only a retry may skip)")
-    if "sendPut(rec, existing)" not in check:
+    if "sendPut(rec, existing, true)" not in check:
         fail("IntervalsSync.onCheckResponse must pass the day's notes to sendPut")
     if "IntervalsNotes.ownLine(comments as String) != null" not in mc_function_body(src, "holdsReading"):
         fail("IntervalsSync.holdsReading must match TrueHRV's own line only")
@@ -3451,8 +3451,9 @@ def check_warmup_options():
         strings = open(os.path.join(ROOT, d, "strings/strings.xml"),
                        "r", encoding="utf-8").read()
         for v in expected:
-            if f'id="SetWarmup{v}"' not in strings:
-                fail(f"{d}/strings/strings.xml missing SetWarmup{v}")
+            key = "SetDur60" if v == 60 else f"SetWarmup{v}"
+            if f'id="{key}"' not in strings:
+                fail(f"{d}/strings/strings.xml missing {key}")
 
     if len(ERRORS) == errors_before:
         ok("Warmup options 0/10/15/30/45/60 s match in settings, menu "
@@ -6043,6 +6044,34 @@ def run_backfill_perf_and_cache_tests():
     )
 
 
+def check_reserved_codes_parity():
+    expected = {
+        "id", "date", "created", "updated", "comments", "locked",
+        "ctl", "atl", "ramprate", "ctlload", "atlload", "sportinfo",
+        "weight", "tempweight", "temprestinghr", "restinghr", "hrv",
+        "hrvsdnn", "truehrvrmssd", "truehrvsdnn", "truehrvrhr",
+        "readiness", "sleepsecs", "sleepscore", "sleepquality",
+        "avgsleepinghr", "soreness", "fatigue", "stress", "mood",
+        "motivation", "injury", "spo2", "systolic", "diastolic",
+        "hydration", "hydrationvolume", "baevskysi", "bloodglucose",
+        "lactate", "bodyfat", "abdomen", "vo2max", "steps",
+        "respiration", "kcalconsumed", "menstrualphase",
+        "menstrualphasepredicted",
+    }
+    src = open(os.path.join(ROOT, "source/storage/AppConfig.mc"), "r", encoding="utf-8").read()
+    m = re.search(r'const\s+RESERVED_CODES\s*=\s*"([^"]+)"', src)
+    if not m:
+        fail("AppConfig.mc missing RESERVED_CODES constant")
+        return
+    actual = {tok for tok in m.group(1).split("|") if tok}
+    missing = sorted(expected - actual)
+    extra = sorted(actual - expected)
+    if missing or extra:
+        fail(f"AppConfig.RESERVED_CODES drift: missing={missing} extra={extra}")
+    else:
+        ok(f"AppConfig.RESERVED_CODES parity verified ({len(actual)} codes)")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -6055,6 +6084,7 @@ if __name__ == "__main__":
     check_fit_save_at_measurement_end()
     check_watch_checkin_toggle()
     check_questionnaire_navigation()
+    check_reserved_codes_parity()
     check_intervals_notes_merge()
     check_warmup_options()
     check_warmup_beat_gate()
