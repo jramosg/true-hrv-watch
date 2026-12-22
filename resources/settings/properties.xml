@@ -15,5 +15,19 @@
         <property id="intervalsAthleteId" type="string">0</property>
         <property id="intervalsApiKey" type="string"></property>
         <property id="cloudApiBase" type="string">https://api.truehrv.jonramos.dev</property>
+        <property id="askSleep" type="boolean">true</property>
+        <property id="askFatigue" type="boolean">true</property>
+        <property id="askSoreness" type="boolean">true</property>
+        <property id="askStress" type="boolean">true</property>
+        <property id="askCondition" type="boolean">true</property>
+        <property id="customSlot1Code" type="string"></property>
+        <property id="customSlot1Label" type="string"></property>
+        <property id="customSlot1Options" type="string"></property>
+        <property id="customSlot2Code" type="string"></property>
+        <property id="customSlot2Label" type="string"></property>
+        <property id="customSlot2Options" type="string"></property>
+        <property id="customSlot3Code" type="string"></property>
+        <property id="customSlot3Label" type="string"></property>
+        <property id="customSlot3Options" type="string"></property>
     </properties>
 </resources>

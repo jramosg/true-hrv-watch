@@ -142,8 +142,9 @@ class SummaryView extends WatchUi.View {
 
     // Today on the series the advice is decided on, in the units of the 7d and range rows.
     private function todayLabel() as String {
-        return WatchUi.loadResource((_status.metric == HrvModels.METRIC_NORMALISED)
-            ? Rez.Strings.SummaryRmssdRr : Rez.Strings.SummaryRmssd) as String;
+        return (_status.metric == HrvModels.METRIC_NORMALISED)
+            ? (WatchUi.loadResource(Rez.Strings.SummaryRmssdRr) as String)
+            : "rMSSD";
     }
 
     private function drawDetailsPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
@@ -232,7 +233,7 @@ class SummaryView extends WatchUi.View {
         if (_syncState == 1) { return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
         if (_syncState == 2) { return WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
         if (_syncState == 3) { return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
-        return WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String;
+        return "Sync: Off";
     }
 
     private function drawContextPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {

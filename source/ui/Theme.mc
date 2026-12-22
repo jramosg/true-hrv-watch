@@ -272,7 +272,7 @@ module Theme {
     }
 
     function insightTagLabel(mask as Number) as String {
-        if (mask == HrvModels.TAG_ALCOHOL) { return WatchUi.loadResource(Rez.Strings.TagAlcohol) as String; }
+        if (mask == HrvModels.TAG_ALCOHOL) { return "Alcohol"; }
         if (mask == HrvModels.TAG_TRAVEL) { return WatchUi.loadResource(Rez.Strings.TagTravel) as String; }
         if (mask == HrvModels.TAG_HARD_TRAIN) { return WatchUi.loadResource(Rez.Strings.InsightsTagHard) as String; }
         if (mask == HrvModels.TAG_LATE_MEAL) { return WatchUi.loadResource(Rez.Strings.TagLateMeal) as String; }

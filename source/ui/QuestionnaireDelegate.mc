@@ -9,6 +9,7 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
 
     private var _step as Number = 0;
     private var _values as Array<Number> = [3, 2, 2, 2, 3] as Array<Number>;
+    private var _askMask as Number = AppConfig.ASK_ALL;
     private var _tagsMask as Number = 0;
     private var _finalized as Boolean = false;
 
@@ -21,26 +22,51 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         _view = view;
         _result = result;
         _fitSaved = fitSaved;
+
+        _askMask = AppConfig.getCheckinAskMask();
+        var slots = AppConfig.getCustomSlots();
+        var steps = [] as Array<Number>;
+        for (var i = 0; i < 5; i++) {
+            if ((_askMask & (1 << i)) != 0) { steps.add(i); }
+        }
+        var cSel = [] as Array<Number>;
+        for (var i = 0; i < slots.size(); i++) {
+            steps.add(5 + i);
+            cSel.add(0);
+        }
+        _view.configureSteps(steps, slots, cSel, _values);
     }
 
-    public function onPreviousPage() as Boolean {
-        if (_values[_step] < 5) {
-            _values[_step] += 1;
-            _view.setStepAndValue(_step, _values);
+    public function hasSteps() as Boolean {
+        return _view.steps.size() > 0;
+    }
+
+    private function adjust(delta as Number) as Boolean {
+        if (_view.steps.size() == 0) { return true; }
+        var stepId = _view.steps[_step];
+        if (stepId < 5) {
+            var nv = _values[stepId] + delta;
+            if (nv >= 1 && nv <= 5) {
+                _values[stepId] = nv;
+                WatchUi.requestUpdate();
+            }
+        } else {
+            var si = stepId - 5;
+            var maxSel = ((_view.customSlots[si] as Array)[2] as Array).size();
+            var nv = _view.customSel[si] + delta;
+            if (nv >= 0 && nv <= maxSel) {
+                _view.customSel[si] = nv;
+                WatchUi.requestUpdate();
+            }
         }
         return true;
     }
 
-    public function onNextPage() as Boolean {
-        if (_values[_step] > 1) {
-            _values[_step] -= 1;
-            _view.setStepAndValue(_step, _values);
-        }
-        return true;
-    }
+    public function onPreviousPage() as Boolean { return adjust(1); }
+    public function onNextPage() as Boolean { return adjust(-1); }
 
     public function onSelect() as Boolean {
-        if (_step < 4) {
+        if (_step + 1 < _view.steps.size()) {
             _step += 1;
             _view.setStepAndValue(_step, _values);
         } else {
@@ -82,6 +108,12 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         finalizeAndOpenSummary(0, false);
     }
 
+    public function onTagsBack() as Void {
+        if (!hasSteps()) {
+            _view.runWhenVisible(method(:finishSkip));
+        }
+    }
+
     public function getStep() as Number {
         return _step;
     }
@@ -90,10 +122,10 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         return _values;
     }
 
-    private function openTagsMenu() as Void {
+    public function openTagsMenu() as Void {
         var menu = new WatchUi.Menu2({ :title => WatchUi.loadResource(Rez.Strings.QuestTagsTitle) as String });
         menu.addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.TagDone) as String, null, :save_top, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagAlcohol) as String, null, :tag_alc, (_tagsMask & HrvModels.TAG_ALCOHOL) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem("Alcohol", null, :tag_alc, (_tagsMask & HrvModels.TAG_ALCOHOL) != 0, null));
         menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagSick) as String, null, :tag_sick, (_tagsMask & HrvModels.TAG_SICK) != 0, null));
         menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagTravel) as String, null, :tag_trv, (_tagsMask & HrvModels.TAG_TRAVEL) != 0, null));
         menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagHardTrain) as String, null, :tag_hard, (_tagsMask & HrvModels.TAG_HARD_TRAIN) != 0, null));
@@ -147,11 +179,26 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         var rec = HrvModels.DailyRecord.fromResult(_result, now);
 
         if (includeSubjective) {
-            rec.sleep = _values[0];
-            rec.fatigue = _values[1];
-            rec.soreness = _values[2];
-            rec.stress = _values[3];
-            rec.cond = _values[4];
+            if ((_askMask & AppConfig.ASK_SLEEP) != 0) { rec.sleep = _values[0]; }
+            if ((_askMask & AppConfig.ASK_FATIGUE) != 0) { rec.fatigue = _values[1]; }
+            if ((_askMask & AppConfig.ASK_SORENESS) != 0) { rec.soreness = _values[2]; }
+            if ((_askMask & AppConfig.ASK_STRESS) != 0) { rec.stress = _values[3]; }
+            if ((_askMask & AppConfig.ASK_COND) != 0) { rec.cond = _values[4]; }
+            var cf = {} as Dictionary<String, Object>;
+            var slots = _view.customSlots;
+            for (var i = 0; i < slots.size(); i++) {
+                var sel = _view.customSel[i];
+                if (sel > 0) {
+                    var slot = slots[i] as Array;
+                    var opts = slot[2] as Array;
+                    if (sel <= opts.size()) {
+                        cf.put(slot[0] as String, (opts[sel - 1] as Array)[1] as Object);
+                    }
+                }
+            }
+            if (cf.size() > 0) {
+                rec.customFields = cf;
+            }
         }
         rec.tags = tagsMask;
 
@@ -202,6 +249,7 @@ class TagsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     public function onBack() as Void {
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        _parent.onTagsBack();
     }
 
     private function bitForId(id as Object?) as Number {

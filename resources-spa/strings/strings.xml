@@ -46,16 +46,13 @@
         <string id="SetWarmup15">15 segundos</string>
         <string id="SetWarmup30">30 segundos</string>
         <string id="SetWarmup45">45 segundos</string>
-        <string id="SetWarmup60">60 segundos</string>
         <string id="SetSensorMode">Modo de sensor externo</string>
         <string id="SetModeAuto">Auto (ANT+ y BLE)</string>
         <string id="SetModeAnt">Solo ANT+</string>
         <string id="SetModeBle">Solo BLE</string>
-        <string id="SetArtifactFilter">Filtro de artefactos</string>
         <string id="SetArtStrict">Estricto (15%)</string>
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Permisivo (25%)</string>
-        <string id="SetWatchCheckin">Check-in en el reloj</string>
         <string id="SetGuidedBreathing">Respiración guiada (6/min)</string>
         <string id="SetSaveFit">Guardar actividad FIT</string>
         <string id="SetOpticalCompare">Comparar óptico</string>
@@ -65,6 +62,12 @@
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
         <string id="SetIntervalsApiKey">API Key de Intervals.icu</string>
         <string id="SetCloudApiBase">URL del servidor TrueHRV Cloud (opcional)</string>
+        <string id="SetCustomSlot1">Campo extra 1</string>
+        <string id="SetCustomSlot2">Campo extra 2</string>
+        <string id="SetCustomSlot3">Campo extra 3</string>
+        <string id="SetSlotCode">Código campo Intervals.icu</string>
+        <string id="SetSlotLabel">Etiqueta reloj</string>
+        <string id="SetSlotOptions">Opciones (separadas por coma)</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">CALIBRANDO</string>
@@ -165,6 +168,7 @@
         <string id="QuestSkip">BACK saltar</string>
         <string id="QuestBack">BACK anterior</string>
         <string id="QuestSkipConfirm">¿Omitir check-in?</string>
+        <string id="QuestSlotSkip">Omitir</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
         <string id="ScaleModerate">Moderado</string>
@@ -175,7 +179,6 @@
         <string id="SleepOk">Regular</string>
         <string id="SleepGood">Bueno</string>
         <string id="SleepGreat">Excelente</string>
-        <string id="TagAlcohol">Alcohol</string>
         <string id="TagTravel">Viaje</string>
         <string id="TagSick">Enfermo / Resfriado</string>
         <string id="TagHardTrain">Entreno duro ayer</string>
@@ -189,7 +192,6 @@
         <!-- Summary -->
         <string id="SummaryTitle">Resumen Matutino</string>
         <string id="SummaryDetailsTitle">Detalles</string>
-        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
         <string id="SummaryQuality">Calidad</string>
@@ -197,7 +199,6 @@
         <string id="SummaryFitSaved">FIT: Guardado</string>
         <string id="SummaryFitOff">FIT: No</string>
         <string id="SummarySynced">Sync: OK</string>
-        <string id="SummaryNotSynced">Sync: Off</string>
         <string id="SummarySyncPending">Sync: Pend.</string>
         <string id="SummaryOrthoTitle">Ortostático</string>
         <string id="SummarySupine">Tumbado</string>
@@ -255,7 +256,6 @@
         <string id="MenuSyncNow">Sincronizar Intervals</string>
         <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>
         <string id="MenuForgetSensor">Olvidar Sensor</string>
-        <string id="MenuCloud">TrueHRV Cloud</string>
         <string id="MenuSyncCloud">Sincronizar Cloud</string>
         <string id="MenuRestoreCloud">Restaurar de la nube</string>
         <string id="CloudNoServer">Pon la URL en ajustes</string>
