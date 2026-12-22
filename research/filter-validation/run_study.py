@@ -2,7 +2,6 @@
 Usage: python3 -B run_study.py [n_trials] [f32|f64] [outname] [main|ho]
 Set FAST=1 in the environment to default n_trials to 5 for quick verification."""
 import json
-import math
 import multiprocessing as mp
 import os
 import random
@@ -321,7 +320,7 @@ def evaluate(spec):
                 by = {}
                 for i in a_beats:
                     by.setdefault(eids[i], []).append(i)
-                for eid, idxs in by.items():
+                for _eid, idxs in by.items():
                     ev_n += 1
                     ev_ok += all(not acc[i] for i in idxs)
                 m["det_ev"] = 100.0 * ev_ok / ev_n if ev_n else None

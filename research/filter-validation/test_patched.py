@@ -1,8 +1,7 @@
 """Hand-derived cases for the PATCHED filter (read from the .mc, not run)."""
-import os, sys, random
+import os, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mc_port
 from mc_port import NewCalc, LegacyCalc
 from mc_port_patched import PatchedCalc
 bad = []

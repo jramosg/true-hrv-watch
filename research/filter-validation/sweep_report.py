@@ -13,5 +13,5 @@ for where in ("steady","start4","start7","gap"):
     for base in ("normal","highrsa","lowhrv","verylow"):
       for thr in (15,20,25):
         L = row(where,mode,base,thr,0); N = row(where,mode,base,thr,1)
-        flag = "  <-- NEW accepts more" if any(n > l + 0.05 for n,l in zip(N,L)) else ""
+        flag = "  <-- NEW accepts more" if any(n > l + 0.05 for n,l in zip(N,L, strict=False)) else ""
         print(f"{where:6s} {mode:13s} {base:8s} thr{thr} L {fmt(L)}\n{'':37s} N {fmt(N)}{flag}")

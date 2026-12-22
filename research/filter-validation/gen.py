@@ -8,7 +8,6 @@ Stream representation (what the app would see): list of items
     ("g",)                        addGap() call before the next beat
 """
 import math
-import random
 
 TICK = 1000.0 / 1024.0  # ANT/BLE RR resolution (1/1024 s)
 
@@ -82,7 +81,7 @@ def gen_clean(rng, dur_s=180.0, mean_rr=1000.0, br=12.0, rsa_amp=0.10,
         fb = br / 60.0 * (1.0 + 0.04 * math.sin(2 * math.pi * t / 41.0 + fm_ph))
         amp_mod = 1.0 + 0.15 * math.sin(2 * math.pi * t / 57.0 + am_ph)
         drift = sum(a * math.sin(2 * math.pi * fq * t + p)
-                    for a, fq, p in zip(lf_a, lf_f, lf_ph))
+                    for a, fq, p in zip(lf_a, lf_f, lf_ph, strict=False))
         scale = 1.0
         rsa_scale = 1.0
         if ortho is not None:
@@ -106,7 +105,7 @@ def gen_clean(rng, dur_s=180.0, mean_rr=1000.0, br=12.0, rsa_amp=0.10,
     if target_rmssd is not None:
         cur = rmssd(out)
         s = target_rmssd / cur if cur > 0 else 1.0
-        out = [l + s * (r - l) for r, l in zip(out, lows)]
+        out = [l + s * (r - l) for r, l in zip(out, lows, strict=False)]
     for _ in range(sighs):
         # legit deep-breath / sigh transient: fast shortening then rebound
         i = rng.randint(8, max(9, len(out) - 12))
@@ -120,7 +119,7 @@ def gen_clean(rng, dur_s=180.0, mean_rr=1000.0, br=12.0, rsa_amp=0.10,
 def rmssd(rr):
     if len(rr) < 2:
         return 0.0
-    s = sum((b - a) ** 2 for a, b in zip(rr, rr[1:]))
+    s = sum((b - a) ** 2 for a, b in zip(rr, rr[1:], strict=False))
     return math.sqrt(s / (len(rr) - 1))
 
 

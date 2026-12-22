@@ -246,7 +246,7 @@ def write_mc(seqs, path):
         lines.append("    function %s() as Array<Float> {" % s["name"])
         lines.append("        return [")
         row = []
-        for i, v in enumerate(s["rr"]):
+        for _i, v in enumerate(s["rr"]):
             row.append(fmt(v))
             if len(row) == 8:
                 lines.append("            " + ", ".join(row) + ",")

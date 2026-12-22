@@ -1,5 +1,18 @@
 # Repository Instructions (`true-hrv-watch`)
 
+## Local Python Checks (CI Parity)
+
+Run the same Ruff checks enforced by `.github/workflows/ci.yml` before opening a pull request:
+
+```bash
+# Strict cloud-parity lint and formatting on tests and scripts
+ruff check tests scripts
+ruff format --check tests scripts
+
+# Bug-only lint (F, B, E9) on exploratory research scripts
+ruff check --select F,B,E9 research
+```
+
 ## Cutting Releases
 
 Follow SemVer (`vMAJOR.MINOR.PATCH`) on `main` for every Connect IQ Store release:

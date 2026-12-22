@@ -13,7 +13,7 @@ def grp(sc):
     if sc.startswith('legit'): return 'legit fast changes'
     return 'other'
 G = {}
-for sc, trials in res.items():
+for sc, _trials in res.items():
     G.setdefault(grp(sc), []).append(sc)
 def m(xs):
     xs = [x for x in xs if x is not None]; return st.fmean(xs) if xs else float('nan')
