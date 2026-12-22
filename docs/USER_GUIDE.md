@@ -1,4 +1,4 @@
-# TrueHRV v1.7.0 — Guía de usuario
+# TrueHRV v1.8.0 — Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 

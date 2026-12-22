@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
+### Added
+- Configurable morning check-in questions: toggle built-in check-in sliders on or off and add up to 3 custom check-in fields synced from TrueHRV Cloud or configured in watch settings (#17).
+
+### Fixed
+- Optical Compare now keeps `Toybox.Sensor` 1 Hz events active while measuring, starts FIT recording before opening the optical window, and re-arms the optical listener only when no pre-record callbacks arrived without turning off onboard HR on teardown.
+
 ## [1.7.0] - 2026-12-21
 
 ### Added

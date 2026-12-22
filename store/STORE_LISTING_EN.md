@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.7.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.8.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -168,12 +168,10 @@ describe compatibility.
 
 ---
 
-## What's New in v1.7.0
+## What's New in v1.8.0
 
-• Optical Compare records the wrist optical sensor during the same supine minute as the chest strap, so TrueHRV Cloud can later show how far optical rMSSD sits from the strap. Readiness, baseline and history stay strap-only.
-• Optical Compare is on by default. Turn it off in Settings if you do not want the wrist sensor used.
-• Duplicate streams that copy the strap are discarded. FIT fields 13–16 store the optical summary when the comparison is valid.
-• Privacy text now covers the Sensor permission and Optical Compare.
+• Configurable morning check-in: turn individual built-in questions on or off and add up to 3 custom check-in fields synced from TrueHRV Cloud or configured in app settings.
+• Improved Optical Compare reliability: activates 1 Hz onboard sensor events, starts FIT recording before opening the optical window, and re-arms a silent listener without interrupting live callbacks or leaking sensor shutdown.
 
 ## Keywords / tags
 

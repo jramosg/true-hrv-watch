@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.7.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.8.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -171,12 +171,10 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.7.0
+## Novedades de la v1.8.0
 
-• Comparar óptico registra el sensor óptico de muñeca durante el mismo minuto en decúbito que la banda, para que TrueHRV Cloud pueda mostrar después cuánto se aleja el rMSSD óptico de la banda. La disposición, la línea base y el historial siguen usando solo la banda.
-• Comparar óptico está activado por defecto. Desactívalo en Ajustes si no quieres usar el sensor de muñeca.
-• Los flujos duplicados que copian la banda se descartan. Los campos FIT 13–16 guardan el resumen óptico cuando la comparación es válida.
-• El texto de privacidad cubre ahora el permiso Sensor y Comparar óptico.
+• Check-in matinal configurable: activa o desactiva cada pregunta integrada y añade hasta 3 campos personalizados sincronizados desde TrueHRV Cloud o configurados en los ajustes de la app.
+• Mejora de fiabilidad en Comparar óptico: activa eventos del sensor interno a 1 Hz, inicia la grabación FIT antes de abrir la ventana óptica y rearma el listener solo si permanece en silencio, sin interrumpir callbacks activos ni dejar el sensor encendido al terminar.
 
 ## Palabras clave
 
