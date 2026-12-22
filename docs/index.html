@@ -109,7 +109,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 
 <div class="hero">
   <div class="wrap">
-    <p><span class="pill">Garmin Connect IQ · v1.5.3</span></p>
+    <p><span class="pill">Garmin Connect IQ · v1.7.0</span></p>
     <h1>Know when to push.<br><span>Know when to rest.</span></h1>
     <p class="lead">TrueHRV turns a 1–2 minute chest-strap reading into a clear daily
       readiness signal: morning HRV or orthostatic test, right on your Garmin watch.
@@ -141,8 +141,8 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
     </div>
     <h3>Sensors</h3>
     <p class="meta">Works with ANT+ and Bluetooth LE heart-rate straps and armbands that
-      broadcast RR intervals. It does not use the optical sensor on your wrist.
-      English and Spanish.</p>
+      broadcast RR intervals. Readiness uses only that strap. Optical Compare
+      can also record the wrist sensor for comparison. English and Spanish.</p>
   </div>
 </section>
 
@@ -178,7 +178,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 <section id="privacy-en" class="alt">
   <div class="wrap">
     <h2>Privacy Policy</h2>
-    <p class="meta">Effective 2026-11-27 · App version 1.5.3 · Publisher: Jon (“TrueHRV”)
+    <p class="meta">Effective 2026-11-27 · App version 1.7.0 · Publisher: Jon (“TrueHRV”)
       · Contact: <a href="mailto:jonurnieta@gmail.com">jonurnieta@gmail.com</a></p>
     <div class="langbar">
       <a class="btn ghost" href="#privacy-es">Leer en español</a>
@@ -201,8 +201,12 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <li><strong>Optional (TrueHRV Cloud):</strong> if you create a TrueHRV Cloud account and
           link your watch, synced readings and account data are stored on TrueHRV Cloud so you can
           view analytics on the web. You can export or delete your Cloud data and account at any time.</li>
-        <li>TrueHRV never reads the optical heart-rate sensor on your wrist. It only uses an
-          external chest strap or armband you connect over ANT+ or Bluetooth LE.</li>
+        <li>Readiness, baseline and history use only an external chest strap or armband you
+          connect over ANT+ or Bluetooth LE. Optical Compare is on by default: during the
+          supine window TrueHRV also records the watch's wrist optical sensor so the FIT file
+          and, if you link TrueHRV Cloud, the Lab can compare it with the strap. Optical
+          readings never change readiness. Turn Optical Compare off in Settings to skip the
+          wrist sensor.</li>
       </ul>
 
       <h3>2. Who is responsible</h3>
@@ -239,9 +243,9 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 
       <p><strong>3.2 Garmin Connect (FIT activity).</strong> If <em>Save FIT Activity</em> is on
         (default), each measurement is saved as a short “Morning HRV” or “Ortho HRV” activity.
-        It includes the HRV metrics above as custom fields numbered 0 to 12 (fields 0-8 always;
-        fields 9-12, the standing metrics, only for the Orthostatic Test) and RR-interval
-        samples. Your watch uploads it to Garmin Connect with your other activities
+        It includes the HRV metrics above as custom fields numbered 0 to 16 (fields 0-8 always;
+        fields 9-12, the standing metrics, only for the Orthostatic Test; fields 13-16, the
+        optical comparison, only when Optical Compare is on) and RR-interval samples. Your watch uploads it to Garmin Connect with your other activities
         under <a href="https://www.garmin.com/privacy/" rel="noopener">Garmin's privacy policy</a>.
         Garmin may add its own device data to the file; TrueHRV does not control that. You can turn
         the option off and delete the activity in Garmin Connect.</p>
@@ -273,7 +277,9 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
       <p><strong>3.4 What TrueHRV does not do.</strong></p>
       <ul>
         <li>No access to your location, contacts, photos, microphone or camera.</li>
-        <li>No use of the watch's optical (wrist) heart-rate sensor.</li>
+        <li>Optical Compare may read the watch's optical (wrist) heart-rate sensor during a
+          measurement. Those readings are used only to compare the strap with the wrist and
+          never for readiness. Turn Optical Compare off in Settings to skip that sensor.</li>
         <li>No analytics, crash reporting, advertising IDs or third-party SDKs.</li>
         <li>No sale or sharing of data. No profiling or automated decisions with legal effect;
           the Green/Amber/Red hint is a simple calculation shown only to you.</li>
@@ -287,6 +293,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <tr><td><code>BluetoothLowEnergy</code></td><td>Receive RR intervals from BLE Heart Rate sensors (service 0x180D)</td></tr>
         <tr><td><code>Communications</code></td><td>Optional Intervals.icu upload/restore and optional TrueHRV Cloud sync</td></tr>
         <tr><td><code>Fit</code>, <code>FitContributor</code></td><td>Save the optional activity file to Garmin Connect</td></tr>
+        <tr><td><code>Sensor</code></td><td>Record wrist optical intervals for Optical Compare (on by default; can be turned off)</td></tr>
       </table></div>
 
       <h3>5. Legal basis and your rights (GDPR / UK GDPR / LOPDGDD)</h3>
@@ -331,7 +338,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 <section id="privacy-es">
   <div class="wrap" lang="es">
     <h2>Política de Privacidad</h2>
-    <p class="meta">Vigente desde 2026-11-27 · Versión de la app 1.5.3 · Editor: Jon («TrueHRV»)
+    <p class="meta">Vigente desde 2026-11-27 · Versión de la app 1.7.0 · Editor: Jon («TrueHRV»)
       · Contacto: <a href="mailto:jonurnieta@gmail.com">jonurnieta@gmail.com</a></p>
     <div class="langbar">
       <a class="btn ghost" href="#privacy-en" hreflang="en" lang="en">Read in English</a>
@@ -353,8 +360,13 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <li><strong>Opcional (TrueHRV Cloud):</strong> si creas una cuenta en TrueHRV Cloud y vinculas
           tu reloj, las lecturas sincronizadas y los datos de tu cuenta se guardan en TrueHRV Cloud
           para el análisis web. Puedes exportar o eliminar tus datos y tu cuenta Cloud en cualquier momento.</li>
-        <li>TrueHRV nunca lee el sensor óptico de la muñeca. Solo usa una banda de pecho o
-          brazalete externo que conectes por ANT+ o Bluetooth LE.</li>
+        <li>La disposición, la línea base y el historial usan solo una banda de pecho o
+          brazalete externo que conectes por ANT+ o Bluetooth LE. Comparar óptico está
+          activado por defecto: durante la ventana en supino TrueHRV también registra el
+          sensor óptico de la muñeca para compararlo con la banda en el archivo FIT y, si
+          vinculas TrueHRV Cloud, en el Lab. Las lecturas ópticas nunca cambian la
+          disposición. Desactiva Comparar óptico en Ajustes para no usar el sensor de
+          muñeca.</li>
       </ul>
 
       <h3>2. Responsable</h3>
@@ -391,8 +403,9 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 
       <p><strong>3.2 Garmin Connect (actividad FIT).</strong> Si <em>Guardar actividad FIT</em> está
         activado (por defecto), cada medición se guarda como una breve actividad «Morning HRV» u
-        «Ortho HRV» con las métricas HRV anteriores como campos personalizados numerados del 0 al 12
-        (los campos 0-8 siempre; los campos 9-12, de pie, solo en el Test Ortostático) y muestras
+        «Ortho HRV» con las métricas HRV anteriores como campos personalizados numerados del 0 al 16
+        (los campos 0-8 siempre; los campos 9-12, de pie, solo en el Test Ortostático; los campos
+        13-16, de comparación óptica, solo con Comparar óptico activado) y muestras
         del intervalo RR. El reloj la sube a Garmin Connect junto con tus demás
         actividades, bajo la
         <a href="https://www.garmin.com/privacy/" rel="noopener">política de privacidad de Garmin</a>.
@@ -428,7 +441,10 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
       <p><strong>3.4 Lo que TrueHRV no hace.</strong></p>
       <ul>
         <li>No accede a tu ubicación, contactos, fotos, micrófono ni cámara.</li>
-        <li>No usa el sensor óptico de pulso de la muñeca.</li>
+        <li>Comparar óptico puede leer el sensor óptico de pulso de la muñeca durante una
+          medición. Esas lecturas solo sirven para comparar la banda con la muñeca y nunca
+          para la disposición. Desactiva Comparar óptico en Ajustes para no usar ese
+          sensor.</li>
         <li>Sin analítica, informes de errores, identificadores publicitarios ni SDK de terceros.</li>
         <li>No vende ni comparte datos. No elabora perfiles ni toma decisiones automatizadas con
           efectos legales; el aviso Verde/Ámbar/Rojo es un cálculo sencillo que solo ves tú.</li>
@@ -442,6 +458,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <tr><td><code>BluetoothLowEnergy</code></td><td>Recibir intervalos RR de sensores BLE de FC (servicio 0x180D)</td></tr>
         <tr><td><code>Communications</code></td><td>Subida y restauración opcionales con Intervals.icu y sincronización opcional con TrueHRV Cloud</td></tr>
         <tr><td><code>Fit</code>, <code>FitContributor</code></td><td>Guardar la actividad opcional en Garmin Connect</td></tr>
+        <tr><td><code>Sensor</code></td><td>Registrar intervalos ópticos de muñeca para Comparar óptico (activado por defecto; se puede desactivar)</td></tr>
       </table></div>
 
       <h3>5. Base jurídica y tus derechos (RGPD / LOPDGDD)</h3>

@@ -89,7 +89,7 @@ module IntervalsNotes {
     }
 
     function isBlank(c as Char) as Boolean {
-        return c == ' ' || c == '\t' || c == '\r';
+        return c == ' ' || c == '\t' || c == '\r' || c == '\n';
     }
 }
 
@@ -111,6 +111,8 @@ class IntervalsSync {
     private var _sinceTs as Number = 0;
     private var _pendingRec as HrvModels.DailyRecord? = null;
     private var _dayCheck as Boolean = false;
+    private var _retryRec as HrvModels.DailyRecord? = null;
+    private var _retryExisting as String? = null;
     private var _batchQueue as Array<HrvModels.DailyRecord?> = [] as Array<HrvModels.DailyRecord?>;
     private var _batchIdx as Number = 0;
     private var _batchSynced as Array<Array<Object> > = [] as Array<Array<Object> >;
@@ -311,6 +313,7 @@ class IntervalsSync {
         // dozen bytes rather than the whole day.
         _pendingRec = rec;
         _dayCheck = false;
+        clearCustomRetry();
         return readDay(wellnessQueryUrl(rec.date, rec.date, "TrueHrvRmssd,comments"))
             || abortUpload();
     }
@@ -390,7 +393,7 @@ class IntervalsSync {
             return;
         }
         var cb = _callback;
-        if (!sendPut(rec, existing)) {
+        if (!sendPut(rec, existing, true)) {
             _callback = cb;
             onWebResponse(-1, null);
         }
@@ -406,6 +409,11 @@ class IntervalsSync {
             && toIntVal(d.get("TrueHrvRmssd"), -1) == Math.round(rec.rmssd).toNumber();
     }
 
+    private function clearCustomRetry() as Void {
+        _retryRec = null;
+        _retryExisting = null;
+    }
+
     private function abortUpload() as Boolean {
         if (_batchMode || _batchSynced.size() > 0) {
             flushBatch();
@@ -416,11 +424,12 @@ class IntervalsSync {
         _pendingDate = "";
         _pendingTs = 0;
         _pendingRec = null;
+        clearCustomRetry();
         _callback = null;
         return false;
     }
 
-    private function sendPut(rec as HrvModels.DailyRecord, existing as String?) as Boolean {
+    private function sendPut(rec as HrvModels.DailyRecord, existing as String?, withCustom as Boolean) as Boolean {
         var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
 
         var readiness = Math.round(rec.score * 10.0f).toNumber();
@@ -463,6 +472,21 @@ class IntervalsSync {
         }
         payload.put("comments", IntervalsNotes.merge(existing, comments));
 
+        _retryRec = null;
+        _retryExisting = null;
+        if (withCustom && rec.customFields != null) {
+            var cf = rec.customFields as Dictionary<String, Object>;
+            var keys = cf.keys();
+            for (var i = 0; i < keys.size(); i++) {
+                var k = keys[i];
+                if (AppConfig.isValidCustomCode(k) && !AppConfig.isCustomCodeSkipped(k) && !payload.hasKey(k)) {
+                    payload.put(k, cf.get(k) as Object);
+                    _retryRec = rec;
+                    _retryExisting = existing;
+                }
+            }
+        }
+
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_PUT,
             :headers => {
@@ -487,6 +511,21 @@ class IntervalsSync {
         _pendingDate = "";
         _pendingTs = 0;
         _inFlight = false;
+
+        if ((responseCode == 400 || responseCode == 422) && _retryRec != null) {
+            var retryRec = _retryRec as HrvModels.DailyRecord;
+            var retryExisting = _retryExisting;
+            var cb = _callback;
+            _pendingDate = pendingDate;
+            _pendingTs = pendingTs;
+            if (sendPut(retryRec, retryExisting, false)) {
+                return;
+            }
+            _callback = cb;
+            _pendingDate = "";
+            _pendingTs = 0;
+        }
+        clearCustomRetry();
 
         var ok = (responseCode == 200 || responseCode == 201 || responseCode == 204);
         var marked = true;

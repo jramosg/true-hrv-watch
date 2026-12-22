@@ -99,14 +99,14 @@ def check_xml_and_resources():
             fail(f"settings.xml references undefined @Properties.{ref}")
     ok(f"XML @Strings and @Properties references verified ({len(prop_ids)} properties)")
 
-    # Check FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc
+    # Check FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc
     fit_ids_xml = sorted(int(el.attrib["id"]) for el in parsed["resources/fitcontributions/fitcontributions.xml"].findall(".//fitField"))
     fit_rec_src = open(os.path.join(ROOT, "source/export/FitRecorder.mc"), "r", encoding="utf-8").read()
     fit_ids_mc = sorted(int(m) for m in re.findall(r"createField\([^,]+,\s*(\d+),", fit_rec_src))
-    if fit_ids_xml != list(range(13)) or fit_ids_mc != list(range(13)):
+    if fit_ids_xml != list(range(17)) or fit_ids_mc != list(range(17)):
         fail(f"FIT field ID mismatch: XML={fit_ids_xml}, FitRecorder={fit_ids_mc}")
     else:
-        ok("FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc")
+        ok("FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc")
 
     # Check 40x40 default PNG icon + 60x60 round icons
     icon_checks = [("resources/drawables/launcher_icon.png", 40, 40)]
@@ -299,7 +299,7 @@ def check_monkeyc_hygiene(en_ids):
         if stack:
             fail(f"Unclosed delimiter(s) in {rel}: {stack}")
 
-        if "Toybox.Sensor" in src or "registerSensorDataListener" in src:
+        if ("Toybox.Sensor" in src or "registerSensorDataListener" in src) and rel != "source/sensors/OpticalCompareRecorder.mc":
             fail(f"Forbidden internal OHR API usage in {rel}")
         if "startDeviceScan" in src:
             fail(f"Invalid Connect IQ BLE API startDeviceScan in {rel}")
@@ -3295,7 +3295,7 @@ def check_intervals_notes_merge():
         fail("IntervalsSync.onCheckResponse must read the day itself on watches that cannot read lists")
     if "var held = _batchMode && holdsReading(days, rec);" not in check:
         fail("IntervalsSync must always write a new measurement (only a retry may skip)")
-    if "sendPut(rec, existing)" not in check:
+    if "sendPut(rec, existing, true)" not in check:
         fail("IntervalsSync.onCheckResponse must pass the day's notes to sendPut")
     if "IntervalsNotes.ownLine(comments as String) != null" not in mc_function_body(src, "holdsReading"):
         fail("IntervalsSync.holdsReading must match TrueHRV's own line only")
@@ -3451,8 +3451,9 @@ def check_warmup_options():
         strings = open(os.path.join(ROOT, d, "strings/strings.xml"),
                        "r", encoding="utf-8").read()
         for v in expected:
-            if f'id="SetWarmup{v}"' not in strings:
-                fail(f"{d}/strings/strings.xml missing SetWarmup{v}")
+            key = "SetDur60" if v == 60 else f"SetWarmup{v}"
+            if f'id="{key}"' not in strings:
+                fail(f"{d}/strings/strings.xml missing {key}")
 
     if len(ERRORS) == errors_before:
         ok("Warmup options 0/10/15/30/45/60 s match in settings, menu "
@@ -6043,6 +6044,34 @@ def run_backfill_perf_and_cache_tests():
     )
 
 
+def check_reserved_codes_parity():
+    expected = {
+        "id", "date", "created", "updated", "comments", "locked",
+        "ctl", "atl", "ramprate", "ctlload", "atlload", "sportinfo",
+        "weight", "tempweight", "temprestinghr", "restinghr", "hrv",
+        "hrvsdnn", "truehrvrmssd", "truehrvsdnn", "truehrvrhr",
+        "readiness", "sleepsecs", "sleepscore", "sleepquality",
+        "avgsleepinghr", "soreness", "fatigue", "stress", "mood",
+        "motivation", "injury", "spo2", "systolic", "diastolic",
+        "hydration", "hydrationvolume", "baevskysi", "bloodglucose",
+        "lactate", "bodyfat", "abdomen", "vo2max", "steps",
+        "respiration", "kcalconsumed", "menstrualphase",
+        "menstrualphasepredicted",
+    }
+    src = open(os.path.join(ROOT, "source/storage/AppConfig.mc"), "r", encoding="utf-8").read()
+    m = re.search(r'const\s+RESERVED_CODES\s*=\s*"([^"]+)"', src)
+    if not m:
+        fail("AppConfig.mc missing RESERVED_CODES constant")
+        return
+    actual = {tok for tok in m.group(1).split("|") if tok}
+    missing = sorted(expected - actual)
+    extra = sorted(actual - expected)
+    if missing or extra:
+        fail(f"AppConfig.RESERVED_CODES drift: missing={missing} extra={extra}")
+    else:
+        ok(f"AppConfig.RESERVED_CODES parity verified ({len(actual)} codes)")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -6055,6 +6084,7 @@ if __name__ == "__main__":
     check_fit_save_at_measurement_end()
     check_watch_checkin_toggle()
     check_questionnaire_navigation()
+    check_reserved_codes_parity()
     check_intervals_notes_merge()
     check_warmup_options()
     check_warmup_beat_gate()
