@@ -36,33 +36,34 @@
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
         <string id="SetMeasureDuration">Duración de medición</string>
+        <string id="SetDur60">60 segundos</string>
         <string id="SetDur90">90 segundos</string>
         <string id="SetDur120">120 segundos</string>
         <string id="SetDur180">180 segundos</string>
-        <string id="SetWarmup">Estabilización previa</string>
         <string id="SetWarmup0">Sin espera (0 s)</string>
         <string id="SetWarmup10">10 segundos</string>
         <string id="SetWarmup15">15 segundos</string>
         <string id="SetWarmup30">30 segundos</string>
         <string id="SetWarmup45">45 segundos</string>
-        <string id="SetWarmup60">60 segundos</string>
         <string id="SetSensorMode">Modo de sensor externo</string>
         <string id="SetModeAuto">Auto (ANT+ y BLE)</string>
         <string id="SetModeAnt">Solo ANT+</string>
         <string id="SetModeBle">Solo BLE</string>
-        <string id="SetArtifactFilter">Filtro de artefactos</string>
         <string id="SetArtStrict">Estricto (15%)</string>
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Permisivo (25%)</string>
-        <string id="SetWatchCheckin">Check-in en el reloj</string>
         <string id="SetGuidedBreathing">Respiración guiada (6/min)</string>
-        <string id="SetSaveFit">Guardar actividad FIT</string>
         <string id="SetOpticalCompare">Comparar óptico</string>
         <string id="SetReadinessMetric">Métrica de disposición</string>
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>
-        <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
         <string id="SetIntervalsApiKey">API Key de Intervals.icu</string>
+        <string id="SetCustomSlot1">Campo extra 1</string>
+        <string id="SetCustomSlot2">Campo extra 2</string>
+        <string id="SetCustomSlot3">Campo extra 3</string>
+        <string id="SetSlotCode">Código campo Intervals.icu</string>
+        <string id="SetSlotLabel">Etiqueta reloj</string>
+        <string id="SetSlotOptions">Opciones (separadas por coma)</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">CALIBRANDO</string>
@@ -165,6 +166,7 @@
         <string id="QuestSkip">BACK saltar</string>
         <string id="QuestBack">BACK anterior</string>
         <string id="QuestSkipConfirm">¿Omitir check-in?</string>
+        <string id="QuestSlotSkip">Omitir</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
         <string id="ScaleModerate">Moderado</string>
@@ -175,7 +177,6 @@
         <string id="SleepOk">Regular</string>
         <string id="SleepGood">Bueno</string>
         <string id="SleepGreat">Excelente</string>
-        <string id="TagAlcohol">Alcohol</string>
         <string id="TagTravel">Viaje</string>
         <string id="TagSick">Enfermo / Resfriado</string>
         <string id="TagHardTrain">Entreno duro ayer</string>
@@ -190,7 +191,6 @@
         <!-- Summary -->
         <string id="SummaryTitle">Resumen Matutino</string>
         <string id="SummaryDetailsTitle">Detalles</string>
-        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
         <string id="SummaryQuality">Calidad</string>

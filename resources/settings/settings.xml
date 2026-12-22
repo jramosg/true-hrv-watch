@@ -8,7 +8,7 @@
         </setting>
         <setting propertyKey="@Properties.measureDurationSec" title="@Strings.SetMeasureDuration">
             <settingConfig type="list">
-                <listEntry value="60">@Strings.SetWarmup60</listEntry>
+                <listEntry value="60">@Strings.SetDur60</listEntry>
                 <listEntry value="90">@Strings.SetDur90</listEntry>
                 <listEntry value="120">@Strings.SetDur120</listEntry>
                 <listEntry value="180">@Strings.SetDur180</listEntry>
@@ -20,14 +20,14 @@
                 <listEntry value="120">@Strings.SetOrtho120</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.warmupSec" title="@Strings.SetWarmup">
+        <setting propertyKey="@Properties.warmupSec" title="@Strings.MenuWarmup">
             <settingConfig type="list">
                 <listEntry value="0">@Strings.SetWarmup0</listEntry>
                 <listEntry value="10">@Strings.SetWarmup10</listEntry>
                 <listEntry value="15">@Strings.SetWarmup15</listEntry>
                 <listEntry value="30">@Strings.SetWarmup30</listEntry>
                 <listEntry value="45">@Strings.SetWarmup45</listEntry>
-                <listEntry value="60">@Strings.SetWarmup60</listEntry>
+                <listEntry value="60">@Strings.SetDur60</listEntry>
             </settingConfig>
         </setting>
         <setting propertyKey="@Properties.sensorMode" title="@Strings.SetSensorMode">
@@ -37,7 +37,7 @@
                 <listEntry value="2">@Strings.SetModeBle</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.artifactThresholdPct" title="@Strings.SetArtifactFilter">
+        <setting propertyKey="@Properties.artifactThresholdPct" title="@Strings.MenuArtifact">
             <settingConfig type="list">
                 <listEntry value="15">@Strings.SetArtStrict</listEntry>
                 <listEntry value="20">@Strings.SetArtNormal</listEntry>
@@ -53,16 +53,16 @@
         <setting propertyKey="@Properties.guidedBreathing" title="@Strings.SetGuidedBreathing">
             <settingConfig type="boolean"/>
         </setting>
-        <setting propertyKey="@Properties.saveFitActivity" title="@Strings.SetSaveFit">
+        <setting propertyKey="@Properties.saveFitActivity" title="@Strings.MenuSaveFit">
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.recordOpticalCompare" title="@Strings.SetOpticalCompare">
             <settingConfig type="boolean"/>
         </setting>
-        <setting propertyKey="@Properties.watchCheckin" title="@Strings.SetWatchCheckin">
+        <setting propertyKey="@Properties.watchCheckin" title="@Strings.MenuWatchCheckin">
             <settingConfig type="boolean"/>
         </setting>
-        <setting propertyKey="@Properties.intervalsEnabled" title="@Strings.SetIntervalsEnabled">
+        <setting propertyKey="@Properties.intervalsEnabled" title="@Strings.MenuSyncNow">
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.intervalsAthleteId" title="@Strings.SetIntervalsAthleteId">
@@ -71,5 +71,55 @@
         <setting propertyKey="@Properties.intervalsApiKey" title="@Strings.SetIntervalsApiKey">
             <settingConfig type="alphaNumeric"/>
         </setting>
+        <group id="checkinQuestions" title="@Strings.QuestTitle">
+            <setting propertyKey="@Properties.askSleep" title="@Strings.QuestSleep">
+                <settingConfig type="boolean"/>
+            </setting>
+            <setting propertyKey="@Properties.askFatigue" title="@Strings.QuestFatigue">
+                <settingConfig type="boolean"/>
+            </setting>
+            <setting propertyKey="@Properties.askSoreness" title="@Strings.QuestSoreness">
+                <settingConfig type="boolean"/>
+            </setting>
+            <setting propertyKey="@Properties.askStress" title="@Strings.QuestStress">
+                <settingConfig type="boolean"/>
+            </setting>
+            <setting propertyKey="@Properties.askCondition" title="@Strings.QuestCondition">
+                <settingConfig type="boolean"/>
+            </setting>
+        </group>
+        <group id="customSlot1" title="@Strings.SetCustomSlot1">
+            <setting propertyKey="@Properties.customSlot1Code" title="@Strings.SetSlotCode">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+            <setting propertyKey="@Properties.customSlot1Label" title="@Strings.SetSlotLabel">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+            <setting propertyKey="@Properties.customSlot1Options" title="@Strings.SetSlotOptions">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+        </group>
+        <group id="customSlot2" title="@Strings.SetCustomSlot2">
+            <setting propertyKey="@Properties.customSlot2Code" title="@Strings.SetSlotCode">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+            <setting propertyKey="@Properties.customSlot2Label" title="@Strings.SetSlotLabel">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+            <setting propertyKey="@Properties.customSlot2Options" title="@Strings.SetSlotOptions">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+        </group>
+        <group id="customSlot3" title="@Strings.SetCustomSlot3">
+            <setting propertyKey="@Properties.customSlot3Code" title="@Strings.SetSlotCode">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+            <setting propertyKey="@Properties.customSlot3Label" title="@Strings.SetSlotLabel">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+            <setting propertyKey="@Properties.customSlot3Options" title="@Strings.SetSlotOptions">
+                <settingConfig type="alphaNumeric"/>
+            </setting>
+        </group>
     </settings>
 </resources>

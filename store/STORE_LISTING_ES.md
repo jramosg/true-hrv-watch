@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.6.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.7.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -171,13 +171,12 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.6.0
+## Novedades de la v1.7.0
 
-• La sincronización con Intervals.icu ahora envía rMSSD, SDNN y FC en reposo matutinas a campos propios de TrueHRV creados por el Lab, conservando intactas la HRV y la FC en reposo de tu dispositivo.
-• Nuevo acceso de sincronización manual con TrueHRV Cloud con contador de lecturas pendientes, y envío reanudable del historial (hasta 75 días) aislado por cuenta al emparejar el reloj.
-• En el check-in del reloj, BACK vuelve a la pregunta anterior (también desde el menú de etiquetas). BACK en la primera pregunta o MENU pide confirmación antes de saltar.
-• Mayor fiabilidad con bandas Bluetooth: la banda se guarda solo tras recibir intervalos RR válidos, la verificación de prefijo vence a los 20 s, las bandas verificadas se reintentan con seguridad, la pérdida de contacto avisa en vivo y corta el RR una sola vez por corte, y las conexiones tardías se liberan al salir.
-• Política de privacidad actualizada para el emparejamiento opcional con TrueHRV Cloud.
+• Comparar óptico registra el sensor óptico de muñeca durante el mismo minuto en decúbito que la banda, para que TrueHRV Cloud pueda mostrar después cuánto se aleja el rMSSD óptico de la banda. La disposición, la línea base y el historial siguen usando solo la banda.
+• Comparar óptico está activado por defecto. Desactívalo en Ajustes si no quieres usar el sensor de muñeca.
+• Los flujos duplicados que copian la banda se descartan. Los campos FIT 13–16 guardan el resumen óptico cuando la comparación es válida.
+• El texto de privacidad cubre ahora el permiso Sensor y Comparar óptico.
 
 ## Palabras clave
 

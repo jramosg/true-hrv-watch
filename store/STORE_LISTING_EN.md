@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.6.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.7.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -168,13 +168,12 @@ describe compatibility.
 
 ---
 
-## What's New in v1.6.0
+## What's New in v1.7.0
 
-• Intervals.icu sync now sends morning rMSSD, SDNN and resting HR to dedicated TrueHRV fields set up by the Lab, keeping your device's overnight HRV and resting HR intact.
-• Added a manual TrueHRV Cloud sync menu item with pending queue counts, plus resumable, account-isolated history backfill (up to 75 days) when pairing a watch.
-• In the watch check-in, BACK steps to the previous question (including from the tags menu). BACK on the first question or MENU asks for confirmation before skipping.
-• Improved Bluetooth strap reliability: strap preferences are saved only after valid RR intervals arrive, prefix checks time out cleanly at 20 s, verified straps retry safely, contact loss shows live feedback and cuts RR once per outage, and late links release on exit.
-• Updated privacy text to cover optional TrueHRV Cloud pairing.
+• Optical Compare records the wrist optical sensor during the same supine minute as the chest strap, so TrueHRV Cloud can later show how far optical rMSSD sits from the strap. Readiness, baseline and history stay strap-only.
+• Optical Compare is on by default. Turn it off in Settings if you do not want the wrist sensor used.
+• Duplicate streams that copy the strap are discarded. FIT fields 13–16 store the optical summary when the comparison is valid.
+• Privacy text now covers the Sensor permission and Optical Compare.
 
 ## Keywords / tags
 

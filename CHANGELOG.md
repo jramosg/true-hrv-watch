@@ -15,12 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
 ### Added
 - Optical Compare records wrist optical intervals during the supine window
   (on by default, can be turned off). Readiness, baseline and history stay
   strap-only. Duplicate streams that copy the strap are discarded. FIT
   fields 13–16 store the optical summary, and a Cloud-linked watch can
-  upload raw optical intervals for Lab comparison.
+  upload raw optical intervals for Lab comparison (#61).
 
 ## [1.6.0] - 2026-12-21
 

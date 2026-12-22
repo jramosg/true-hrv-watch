@@ -142,8 +142,9 @@ class SummaryView extends WatchUi.View {
 
     // Today on the series the advice is decided on, in the units of the 7d and range rows.
     private function todayLabel() as String {
-        return WatchUi.loadResource((_status.metric == HrvModels.METRIC_NORMALISED)
-            ? Rez.Strings.SummaryRmssdRr : Rez.Strings.SummaryRmssd) as String;
+        return (_status.metric == HrvModels.METRIC_NORMALISED)
+            ? (WatchUi.loadResource(Rez.Strings.SummaryRmssdRr) as String)
+            : "rMSSD";
     }
 
     private function drawDetailsPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
