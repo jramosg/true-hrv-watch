@@ -51,7 +51,13 @@ class OpticalCompareRecorder {
     static const DUPLICATE = 32;
 
     private const MAX_SILENCE_MS = 3000;
-    private const MAX_CALLBACK_GAP_MS = 2500;
+    // 1 Hz heartBeatIntervals plus one delayed/skipped tick can exceed 2500 ms
+    // without a true optical dropout. 3500 ms still flags the 4000 ms holes
+    // used by the 60 s gap tests.
+    private const MAX_CALLBACK_GAP_MS = 3500;
+    private const MAX_BEAT_SILENCE_MS = 5000;
+    private const MAX_UNEXPLAINED_MS = 2500;
+    private const MAX_COVER_RR_MS = 2000;
     private const MAX_RR_EVENTS = 320;
     private const RR_MS_MASK = 0x7FFF;
     private const RR_REJECTED_BIT = 0x8000;
@@ -332,9 +338,32 @@ class OpticalCompareRecorder {
         if (batch == null) {
             return;
         }
+        // All intervals in a 1 Hz batch share this callback's atMs. Judge
+        // silence from elapsed callback time minus the batch RR coverage so a
+        // long RSA beat plus one late tick is not treated as a dropout.
+        if (_lastBeatAt >= 0 && batch.size() > 0) {
+            var coverMs = 0;
+            for (var j = 0; j < batch.size(); j++) {
+                var interval = batch[j];
+                if (interval > 0 && interval <= MAX_COVER_RR_MS) {
+                    coverMs += interval;
+                }
+            }
+            var elapsed = atMs - _lastBeatAt;
+            if (elapsed > MAX_BEAT_SILENCE_MS
+                    || (elapsed - coverMs) > MAX_UNEXPLAINED_MS) {
+                _break = true;
+                _problems |= GAP;
+            }
+        }
         for (var i = 0; i < batch.size(); i++) {
             addOpticalBeat(batch[i], atMs);
         }
+    }
+
+    private function durationTolMs() as Number {
+        var scaled = _durationMs / 20;
+        return (scaled > MAX_SILENCE_MS) ? scaled : MAX_SILENCE_MS;
     }
 
     private function putRrWord(word as Number) as Void {
@@ -355,7 +384,7 @@ class OpticalCompareRecorder {
         if (_firstBeatAt < 0) {
             _firstBeatAt = atMs;
         }
-        if (_break || (_lastBeatAt >= 0 && atMs - _lastBeatAt > MAX_SILENCE_MS)) {
+        if (_break) {
             _calc.addGap();
             putRrWord(0);
             _problems |= GAP;
@@ -410,10 +439,11 @@ class OpticalCompareRecorder {
         }
         var res = _calc.computeResult(_durationMs / 1000, "", "");
         var iss = _problems;
+        var durTol = durationTolMs();
         if (_firstBeatAt < 0 || _firstBeatAt > MAX_SILENCE_MS
                 || (_durationMs - _lastBeatAt) > MAX_SILENCE_MS
-                || _coveredMs < (_durationMs - MAX_SILENCE_MS).toFloat()
-                || _coveredMs > (_durationMs + MAX_SILENCE_MS).toFloat()) {
+                || _coveredMs < (_durationMs - durTol).toFloat()
+                || _coveredMs > (_durationMs + durTol).toFloat()) {
             iss |= INCOMPLETE;
         }
         if (res.validBeats < 20 || res.artifactPct > 10.0f) {

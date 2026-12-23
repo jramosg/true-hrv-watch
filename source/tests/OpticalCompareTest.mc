@@ -27,6 +27,10 @@ module OpticalCompareFixtures {
         var d = a - b;
         return d >= -tol && d <= tol;
     }
+
+    function lowHrRr(beatIdx as Number) as Number {
+        return ((beatIdx % 2) == 0) ? 1250 : 1320;
+    }
 }
 
 (:test)
@@ -239,6 +243,83 @@ function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.
         && (recBad.opticalIssues & OpticalCompareRecorder.BAD_VALUE) != 0
         && (recBad.opticalIssues & OpticalCompareRecorder.DUPLICATE) == 0 && recBad.opticalRmssd == null
         && (recPoor.opticalIssues & OpticalCompareRecorder.POOR) != 0 && recPoor.opticalRmssd == null;
+}
+
+(:test)
+function opticalLowHr120sCapturePassesWithoutIssues(logger as Test.Logger) as Boolean {
+    // 90 beats of 1250/1320 ms cover 115650 ms (~4.35 s short of 120 s).
+    // Old ±3000 ms duration gate would mark INCOMPLETE. Three delayed 1 Hz
+    // batches after 1320 ms peaks exceed the old 3000 ms beat-silence gate.
+    var rec = new OpticalCompareRecorder(20);
+    rec.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
+    rec.beginWindow(120000, 0);
+
+    var at = 1000;
+    var delayedPeaks = 0;
+    for (var i = 0; i < 90; i++) {
+        var rr = OpticalCompareFixtures.lowHrRr(i);
+        rec.observeStrapBeat((rr + 18).toFloat());
+        rec.recordOpticalCallback([rr] as Array<Number>, at);
+        var step = 1250;
+        if (rr == 1320 && delayedPeaks < 3 && i > 8 && i < 80) {
+            // 3200 ms after a 1320 ms peak: old beat-silence gate was 3000 ms.
+            step = 3200;
+            delayedPeaks += 1;
+        }
+        at += step;
+    }
+    rec.endWindow();
+
+    logger.debug("lowHr120 issues=" + rec.opticalIssues
+        + " beats=" + rec.opticalTotalBeats
+        + " delayed=" + delayedPeaks
+        + " lastAt=" + (at - 1250)
+        + " rmssd=" + rec.opticalRmssd);
+    return rec.opticalIssues == 0
+        && rec.opticalTotalBeats == 90
+        && rec.opticalValidBeats == 90
+        && delayedPeaks == 3
+        && rec.opticalRmssd != null
+        && rec.opticalRhr != null;
+}
+
+(:test)
+function optical120sDropoutAndShortfallStillFlagIssues(logger as Test.Logger) as Boolean {
+    // Genuine 6 s mid-window dropout on a 120 s capture still sets GAP.
+    var recGap = new OpticalCompareRecorder(20);
+    recGap.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
+    recGap.beginWindow(120000, 0);
+    var t = 1000;
+    while (t < 119000) {
+        if (t >= 40000 && t < 46000) {
+            t += 1000;
+            continue;
+        }
+        recGap.observeStrapBeat(1118.0f);
+        recGap.recordOpticalCallback([1100] as Array<Number>, t);
+        t += 1100;
+    }
+    recGap.endWindow();
+
+    // Edges covered, but raw RR sum is only 94500 ms on a 120 s window.
+    var recShort = new OpticalCompareRecorder(20);
+    recShort.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
+    recShort.beginWindow(120000, 0);
+    for (var i = 0; i < 105; i++) {
+        recShort.observeStrapBeat(918.0f);
+        recShort.recordOpticalCallback([900] as Array<Number>, 1000 + i * 1120);
+    }
+    recShort.endWindow();
+
+    logger.debug("drop120 gap=" + recGap.opticalIssues
+        + " short=" + recShort.opticalIssues
+        + " lastShortBeats=" + recShort.opticalTotalBeats);
+    return (recGap.opticalIssues & OpticalCompareRecorder.GAP) != 0
+        && recGap.opticalRmssd == null
+        && recGap.opticalRhr == null
+        && (recShort.opticalIssues & OpticalCompareRecorder.INCOMPLETE) != 0
+        && recShort.opticalRmssd == null
+        && recShort.opticalRhr == null;
 }
 
 (:test, :cloudtest)
