@@ -362,7 +362,9 @@ class OpticalCompareRecorder {
     }
 
     private function durationTolMs() as Number {
-        var scaled = _durationMs / 20;
+        // 10% dropout tolerance: ±6 s at 60 s and ±12 s at 120 s.
+        // MAX_SILENCE_MS remains the floor for windows under 30 s.
+        var scaled = _durationMs / 10;
         return (scaled > MAX_SILENCE_MS) ? scaled : MAX_SILENCE_MS;
     }
 

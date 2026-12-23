@@ -203,7 +203,7 @@ function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.
     }
     recLate.endWindow();
 
-    // 3. Regular callbacks covering edges, but total raw duration too short (50 s < 57 s) -> INCOMPLETE = 2.
+    // 3. Regular callbacks covering edges, but total raw duration too short (50 s < 54 s) -> INCOMPLETE = 2.
     var recShort = new OpticalCompareRecorder(20);
     recShort.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
     recShort.beginWindow(60000, 0);
