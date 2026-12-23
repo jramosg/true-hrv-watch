@@ -344,11 +344,13 @@ pectoral durante la fase supina para comparar ambas fuentes en Garmin Connect y
 TrueHRV Cloud (incluidos los intervalos ópticos crudos `optical.rr` cuando el reloj está vinculado a Cloud). Si lo desactivas en Ajustes, el sensor óptico no se activa.
 
 - **Requisito en el reloj Garmin:** antes de medir, abre **Sensores y
-  accesorios** en el reloj y desactiva la banda pectoral externa emparejada de
-  forma nativa, manteniendo la banda puesta en el pecho. TrueHRV conecta con la
-  banda directamente por su propio canal ANT+/BLE. Si la banda sigue activa en
-  **Sensores y accesorios**, Garmin puede reenviar los intervalos de la banda
-  por el callback óptico del sistema en lugar de los de la muñeca.
+  accesorios** y pon cada banda pectoral guardada (ANT+ y Bluetooth) en
+  Estado Desactivado. Una banda en Estado Activado sigue contando aunque
+  esté apagada, no se lleve puesta o no esté conectada. Mantén la banda
+  puesta en el pecho. TrueHRV conecta con la banda directamente por su
+  propio canal ANT+/BLE. Si la banda sigue en Estado Activado, Garmin
+  puede reenviar los intervalos de la banda por el callback óptico del
+  sistema en lugar de los de la muñeca.
 - **Exclusión de duplicados y calidad:** TrueHRV comprueba los sensores nativos
   activos y compara 1 a 1 toda la secuencia bruta de intervalos ópticos frente
   a la banda en supino (incluidos los latidos rechazados). Si ambas secuencias
@@ -651,15 +653,16 @@ were already stored, the 7 most recent are kept when the app starts.
 **Optical Compare:** **Optical Compare** (enabled by default, toggleable off in Settings) records
 wrist optical intervals during the exact same supine window as your chest strap
 for benchmarking in FIT files and TrueHRV Cloud (including raw optical intervals `optical.rr` when linked to Cloud). Before measuring, open Garmin
-**Sensors & Accessories** on the watch and disable any natively paired external
-HRM while keeping the chest strap worn, because TrueHRV connects directly to the
-strap and native pairing can route strap intervals into Garmin's optical
-callback. TrueHRV verifies native pairing (`setup`) and compares the complete
-raw beat sequence 1-for-1 against the supine chest strap, including rejected
-beats. If the streams match identically (`issues & 32`), pairing is unverified
-(`setup != 3`, `issues & 16`), or coverage has gaps, optical rMSSD and RHR are
-excluded (`null`). Readiness, baseline, score, and watch history stay 100%
-chest-strap only.
+**Sensors & Accessories** and set every saved chest strap (ANT+ and Bluetooth)
+to Status Off. A saved strap left at Status On still counts when it is powered
+off, not worn, or not connected. Keep the strap worn: TrueHRV connects directly
+to the strap, and a native Status On entry can route strap intervals into
+Garmin's optical callback. TrueHRV verifies native pairing (`setup`) and
+compares the complete raw beat sequence 1-for-1 against the supine chest strap,
+including rejected beats. If the streams match identically (`issues & 32`),
+pairing is unverified (`setup != 3`, `issues & 16`), or coverage has gaps,
+optical rMSSD and RHR are excluded (`null`). Readiness, baseline, score, and
+watch history stay 100% chest-strap only.
 
 **FIT:** up to 17 fields (0–16) are saved per test as a generic-sport activity.
 Fields 13–16 (`optical_rmssd`, `optical_rhr`, `optical_setup`, `optical_issues`)
