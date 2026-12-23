@@ -1,6 +1,6 @@
 # TrueHRV Connect IQ Store listing (English)
 
-Version: 1.8.1 · Type: Watch App · Languages: English, Spanish
+Version: 1.9.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -168,11 +168,9 @@ describe compatibility.
 
 ---
 
-## What's New in v1.8.1
+## What's New in v1.9.0
 
-• Optical Compare keeps valid 120 s low-HR captures. It flags a callback gap after 3500 ms and requires 90% duration coverage.
-• Pairing checks rescan saved sensors each time. A strap switched to Status Off no longer leaves setup 7. Status On still counts when the strap is off, not worn, or not connected.
-• If the optical listener fails to turn back on, the watch binds it again.
+• Custom check-in questions can belong to yesterday. The watch marks that question as previous day, and Garmin Connect settings include a Previous day toggle for each local slot.
 
 ## Keywords / tags
 

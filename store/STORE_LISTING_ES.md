@@ -1,6 +1,6 @@
 # TrueHRV. Ficha de Connect IQ Store (Español)
 
-Versión: 1.8.1 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.9.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -171,11 +171,9 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.8.1
+## Novedades de la v1.9.0
 
-• Comparar óptico conserva capturas válidas de 120 s con FC baja. Marca un hueco de callbacks a partir de 3500 ms y pide un 90% de cobertura de duración.
-• El chequeo de emparejamiento vuelve a leer los sensores guardados. Una banda pasada a Estado Desactivado ya no deja el setup 7. Estado Activado sigue contando aunque la banda esté apagada, no se lleve puesta o no esté conectada.
-• Si el listener óptico no se reactiva, el reloj lo vuelve a enlazar.
+• Las preguntas propias del check-in pueden ser de ayer. El reloj marca esa pregunta como día anterior, y los ajustes de Garmin Connect incluyen un interruptor Día anterior en cada hueco local.
 
 ## Palabras clave
 
