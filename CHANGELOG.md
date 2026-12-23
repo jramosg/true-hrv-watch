@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-23
+
+### Fixed
+- Optical Compare keeps 120 s low-HR captures: a callback gap flags after 3500 ms, beat silence uses the batch RR coverage, and duration coverage allows 10% (90% min coverage).
+- `checkPairing()` clears previous native-HRM and unknown bits before each scan, and counts only enabled non-onboard heart-rate sensors. A saved strap left at Status On still sets setup 7 when it is powered off, not worn, or not connected.
+- If `enableSensorType()` returns false while re-arming, Optical Compare binds the listener again instead of leaving it off.
+
 ## [1.8.0] - 2026-12-22
 
 ### Added

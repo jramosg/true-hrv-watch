@@ -1,6 +1,6 @@
 # TrueHRV Connect IQ Store listing (English)
 
-Version: 1.8.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.8.1 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -168,10 +168,11 @@ describe compatibility.
 
 ---
 
-## What's New in v1.8.0
+## What's New in v1.8.1
 
-• Configurable morning check-in: turn individual built-in questions on or off and add up to 3 custom check-in fields synced from TrueHRV Cloud or configured in app settings.
-• Improved Optical Compare reliability: activates 1 Hz onboard sensor events, starts FIT recording before opening the optical window, and re-arms a silent listener without interrupting live callbacks or leaking sensor shutdown.
+• Optical Compare keeps valid 120 s low-HR captures. It flags a callback gap after 3500 ms and requires 90% duration coverage.
+• Pairing checks rescan saved sensors each time. A strap switched to Status Off no longer leaves setup 7. Status On still counts when the strap is off, not worn, or not connected.
+• If the optical listener fails to turn back on, the watch binds it again.
 
 ## Keywords / tags
 

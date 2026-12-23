@@ -1,6 +1,6 @@
 # TrueHRV. Ficha de Connect IQ Store (Español)
 
-Versión: 1.8.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.8.1 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -171,10 +171,11 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.8.0
+## Novedades de la v1.8.1
 
-• Check-in matinal configurable: activa o desactiva cada pregunta integrada y añade hasta 3 campos personalizados sincronizados desde TrueHRV Cloud o configurados en los ajustes de la app.
-• Mejora de fiabilidad en Comparar óptico: activa eventos del sensor interno a 1 Hz, inicia la grabación FIT antes de abrir la ventana óptica y rearma el listener solo si permanece en silencio, sin interrumpir callbacks activos ni dejar el sensor encendido al terminar.
+• Comparar óptico conserva capturas válidas de 120 s con FC baja. Marca un hueco de callbacks a partir de 3500 ms y pide un 90% de cobertura de duración.
+• El chequeo de emparejamiento vuelve a leer los sensores guardados. Una banda pasada a Estado Desactivado ya no deja el setup 7. Estado Activado sigue contando aunque la banda esté apagada, no se lleve puesta o no esté conectada.
+• Si el listener óptico no se reactiva, el reloj lo vuelve a enlazar.
 
 ## Palabras clave
 
