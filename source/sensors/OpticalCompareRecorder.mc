@@ -103,6 +103,7 @@ class OpticalCompareRecorder {
     }
 
     public function checkPairing() as Void {
+        _setup &= ~(NATIVE_HRM | UNKNOWN);
         if (!(Sensor has :getRegisteredSensors) || !(Sensor has :SENSOR_HEARTRATE)) {
             _setup |= UNKNOWN;
             return;
@@ -113,7 +114,10 @@ class OpticalCompareRecorder {
             while (hrm != null) {
                 var isOnboard = (Sensor has :SENSOR_TECHNOLOGY_ONBOARD)
                     && (hrm.technology == Sensor.SENSOR_TECHNOLOGY_ONBOARD);
-                if (hrm.enabled && !isOnboard) {
+                var isHeartRate = !(hrm has :type)
+                    || !(Sensor has :SENSOR_HEARTRATE)
+                    || (hrm.type == Sensor.SENSOR_HEARTRATE);
+                if (hrm.enabled && !isOnboard && isHeartRate) {
                     _setup |= NATIVE_HRM;
                 }
                 hrm = it.next();
@@ -183,6 +187,9 @@ class OpticalCompareRecorder {
         if ((Sensor has :enableSensorType) && (Sensor has :SENSOR_ONBOARD_HEARTRATE)) {
             try {
                 if (!Sensor.enableSensorType(Sensor.SENSOR_ONBOARD_HEARTRATE)) {
+                    if (hadListener && (_setup & LISTENER) == 0) {
+                        bindListener();
+                    }
                     return;
                 }
             } catch (ex) {

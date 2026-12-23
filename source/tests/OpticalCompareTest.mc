@@ -173,7 +173,7 @@ function opticalPartialMatchOrSameRmssdDifferentBeatsIsNotDuplicate(logger as Te
 
 (:test)
 function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.Logger) as Boolean {
-    // 1. Callback gap > 2500 ms mid-window -> GAP = 1.
+    // 1. Callback gap > 3500 ms mid-window -> GAP = 1.
     var recGap = new OpticalCompareRecorder(20);
     recGap.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
     recGap.beginWindow(60000, 0);
@@ -182,7 +182,7 @@ function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.
         recGap.observeStrapBeat(1023.4375f);
         var at = 1500 + i * 2000;
         if (i == 15) {
-            // Skip callback 15 so gap between 14 (29500) and 16 (33500) is 4000 ms > 2500 ms.
+            // Skip callback 15 so gap between 14 (29500) and 16 (33500) is 4000 ms > 3500 ms.
             continue;
         }
         var batch = (i == 16)
