@@ -132,7 +132,8 @@ function customCheckinConfigPrecedenceCloudOverProperties(logger as Test.Logger)
     var propOk = propMask == (AppConfig.ASK_SLEEP | AppConfig.ASK_SORENESS | AppConfig.ASK_COND)
         && propSlots.size() == 1
         && ((propSlots[0] as Array)[0] as String).equals("Legs")
-        && ((propSlots[0] as Array)[1] as String).equals("Leg Feel");
+        && ((propSlots[0] as Array)[1] as String).equals("Leg Feel")
+        && (propSlots[0] as Array)[3] == 0;
 
     // Cloud storage takes precedence over Properties
     Storage.setValue(AppConfig.CHECKIN_CONFIG_STORE, {

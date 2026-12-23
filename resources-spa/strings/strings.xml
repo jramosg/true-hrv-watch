@@ -68,6 +68,7 @@
         <string id="SetSlotCode">Código campo Intervals.icu</string>
         <string id="SetSlotLabel">Etiqueta reloj</string>
         <string id="SetSlotOptions">Opciones (separadas por coma)</string>
+        <string id="SetSlotPrevDay">Día anterior</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">CALIBRANDO</string>
@@ -169,6 +170,7 @@
         <string id="QuestBack">BACK anterior</string>
         <string id="QuestSkipConfirm">¿Omitir check-in?</string>
         <string id="QuestSlotSkip">Omitir</string>
+        <string id="QuestPrevDay">ayer</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
         <string id="ScaleModerate">Moderado</string>

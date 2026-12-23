@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Custom check-in slots can mark a previous-day answer. The watch shows yesterday on that question, and Garmin Connect settings include a Previous day toggle for each local slot.
+
 ## [1.8.1] - 2026-12-23
 
 ### Fixed

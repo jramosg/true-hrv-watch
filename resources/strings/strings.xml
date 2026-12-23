@@ -68,6 +68,7 @@
         <string id="SetSlotCode">Intervals.icu Field Code</string>
         <string id="SetSlotLabel">Watch Label</string>
         <string id="SetSlotOptions">Options (comma-separated)</string>
+        <string id="SetSlotPrevDay">Previous day</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">BUILDING</string>
@@ -169,6 +170,7 @@
         <string id="QuestBack">BACK prev</string>
         <string id="QuestSkipConfirm">Skip check-in?</string>
         <string id="QuestSlotSkip">Skip</string>
+        <string id="QuestPrevDay">yesterday</string>
         <string id="ScaleVeryLow">Very Low</string>
         <string id="ScaleLow">Low</string>
         <string id="ScaleModerate">Moderate</string>

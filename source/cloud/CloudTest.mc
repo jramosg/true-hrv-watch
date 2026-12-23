@@ -1036,14 +1036,15 @@ function cloudSavesClearsAndUnlinksCheckinConfig(logger as Test.Logger) as Boole
         "checkin_config" => {
             "ask" => 5,
             "slots" => [
-                ["Legs", "Leg Feel", [["Heavy", 1], ["Fresh", 4]]],
+                ["Legs", "Leg Feel", [["Heavy", 1], ["Fresh", 4]], 1],
                 ["TrueHrvRmssd", "Reserved", [["A", 1], ["B", 2]]]
             ]
         }
     });
     var saved = AppConfig.getCheckinAskMask() == 5
         && AppConfig.getCustomSlots().size() == 1
-        && ((AppConfig.getCustomSlots()[0] as Array)[0] as String).equals("Legs");
+        && ((AppConfig.getCustomSlots()[0] as Array)[0] as String).equals("Legs")
+        && (AppConfig.getCustomSlots()[0] as Array)[3] == 1;
 
     // Absent key does not overwrite existing saved config
     Cloud.saveCheckinConfig({ "ok" => true });

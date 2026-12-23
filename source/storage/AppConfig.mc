@@ -297,8 +297,12 @@ module AppConfig {
             var label = (sa[1] instanceof String) ? IntervalsNotes.trimText(sa[1] as String) : "";
             if (label.length() == 0) { label = code; }
             if (label.length() > 24) { label = label.substring(0, 24) as String; }
+            var offset = 0;
+            if (sa.size() >= 4 && (sa[3] instanceof Number) && (sa[3] as Number) == 1) {
+                offset = 1;
+            }
             seen += tag;
-            out.add([code, label, opts] as Array<Object>);
+            out.add([code, label, opts, offset] as Array<Object>);
         }
         return out;
     }
@@ -352,8 +356,9 @@ module AppConfig {
             var label = IntervalsNotes.trimText(getStringProp(pfx + "Label", ""));
             if (label.length() == 0) { label = code; }
             if (label.length() > 24) { label = label.substring(0, 24) as String; }
+            var offset = getBooleanProp(pfx + "PrevDay", false) ? 1 : 0;
             seen += tag;
-            out.add([code, label, opts] as Array<Object>);
+            out.add([code, label, opts, offset] as Array<Object>);
         }
         return out;
     }

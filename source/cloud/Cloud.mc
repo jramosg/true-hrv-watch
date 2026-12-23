@@ -238,6 +238,9 @@ module Cloud {
             var fa = ea as Array;
             if (!(fa[0] instanceof String) || !(fa[1] instanceof String) || !(fa[2] instanceof Array)) { return false; }
             if (!(fa[0] as String).equals(eb[0] as String) || !(fa[1] as String).equals(eb[1] as String)) { return false; }
+            var offA = (fa.size() >= 4 && (fa[3] instanceof Number)) ? fa[3] : 0;
+            var offB = (eb.size() >= 4 && (eb[3] instanceof Number)) ? eb[3] : 0;
+            if (offA != offB) { return false; }
             var oa = fa[2] as Array;
             var ob = eb[2] as Array;
             if (oa.size() != ob.size()) { return false; }
