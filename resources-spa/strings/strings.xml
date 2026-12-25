@@ -35,7 +35,6 @@
         <string id="SetOrthoPhase">Fase Ortostático</string>
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
-        <string id="SetMeasureDuration">Duración de medición</string>
         <string id="SetDur60">60 segundos</string>
         <string id="SetDur90">90 segundos</string>
         <string id="SetDur120">120 segundos</string>
@@ -54,7 +53,6 @@
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Permisivo (25%)</string>
         <string id="SetGuidedBreathing">Respiración guiada (6/min)</string>
-        <string id="SetSaveFit">Guardar actividad FIT</string>
         <string id="SetOpticalCompare">Comparar óptico</string>
         <string id="SetReadinessMetric">Métrica de disposición</string>
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>

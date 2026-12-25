@@ -6,7 +6,7 @@
                 <listEntry value="1">@Strings.SetProtoOrtho</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.measureDurationSec" title="@Strings.SetMeasureDuration">
+        <setting propertyKey="@Properties.measureDurationSec" title="@Strings.MenuDuration">
             <settingConfig type="list">
                 <listEntry value="60">@Strings.SetDur60</listEntry>
                 <listEntry value="90">@Strings.SetDur90</listEntry>
@@ -53,7 +53,7 @@
         <setting propertyKey="@Properties.guidedBreathing" title="@Strings.SetGuidedBreathing">
             <settingConfig type="boolean"/>
         </setting>
-        <setting propertyKey="@Properties.saveFitActivity" title="@Strings.SetSaveFit">
+        <setting propertyKey="@Properties.saveFitActivity" title="@Strings.MenuSaveFit">
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.recordOpticalCompare" title="@Strings.SetOpticalCompare">
