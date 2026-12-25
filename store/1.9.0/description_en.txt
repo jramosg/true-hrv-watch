@@ -1,4 +1,4 @@
-TrueHRV turns your Garmin watch and a chest strap into an honest daily HRV check. Wear the strap, press START, and get a clear Green / Amber / Red readiness call in about a minute.
+TrueHRV turns your Garmin watch and a chest strap into a daily chest-strap HRV check. Wear the strap, press START, and get a clear Green / Amber / Red readiness call in about a minute.
 
 Readiness uses only RR intervals from an ANT+ or Bluetooth LE chest strap. If no strap is found, the app waits. Optical Compare is on by default and may record the wrist sensor in the same minute; those readings never change readiness. Turn it off in Settings to skip the wrist sensor.
 
@@ -10,7 +10,7 @@ TWO TEST PROTOCOLS
 DIRECT STRAP SUPPORT (ANT+ AND BLE)
 Pairs straight to the strap with no phone needed: Polar H10 / H9, Garmin HRM-Pro / HRM-Dual, Wahoo TICKR, or standard ANT+ / BLE straps transmitting RR intervals. Armbands that send BPM only (such as COROS HRM) are rejected with "No RR Intervals!" rather than inventing HRV.
 
-CLEAN SIGNAL, HONEST NUMBERS
+CLEAN SIGNAL, FILTERED NUMBERS
 • Rejects beats outside 30-200 bpm, beats deviating from a local median (Strict 15% / Normal 20% / Lenient 25%) and ectopic jumps, while preserving natural 6 breaths/min respiratory sinus arrhythmia swings.
 • Rejected beats and radio gaps are never bridged, so fake intervals never enter rMSSD.
 • Poor-signal readings (above 10% artifacts or fewer than 20 valid beats) are discarded cleanly so you can fix the strap and re-test.

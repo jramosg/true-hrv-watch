@@ -1,4 +1,4 @@
-TrueHRV convierte tu reloj Garmin y una banda pectoral en un control diario honesto de tu HRV. Colócate la banda, pulsa START y obtén una recomendación clara Verde / Ámbar / Rojo en alrededor de un minuto.
+TrueHRV convierte tu reloj Garmin y una banda pectoral en un control diario de HRV con banda pectoral. Colócate la banda, pulsa START y obtén una recomendación clara Verde / Ámbar / Rojo en alrededor de un minuto.
 
 La disposición usa solo intervalos RR de una banda ANT+ o Bluetooth LE. Si no encuentra banda, espera. Comparar óptico está activado por defecto y puede registrar el sensor de muñeca en el mismo minuto; esas lecturas nunca cambian la disposición. Desactívalo en Ajustes para no usar el sensor de muñeca.
 
@@ -10,7 +10,7 @@ DOS PROTOCOLOS DE TEST
 BANDAS COMPATIBLES (ANT+ Y BLE DIRECTOS)
 Se conecta directo a la banda sin necesitar el móvil: Polar H10 / H9, Garmin HRM-Pro / HRM-Dual, Wahoo TICKR u otras bandas ANT+ / BLE que transmitan intervalos RR. Brazaletes que solo envían BPM (como COROS HRM) muestran "¡Sin datos RR!" en lugar de inventar cifras.
 
-SEÑAL LIMPIA, NÚMEROS HONESTOS
+SEÑAL LIMPIA, DATOS FILTRADOS
 • Descarta latidos fuera de 30-200 lpm, desviaciones respecto a la mediana local (Estricto 15% / Normal 20% / Permisivo 25%) y saltos ectópicos, conservando la arritmia sinusal respiratoria natural (incluida respiración guiada a 6/min).
 • Nunca puentea huecos ni latidos rechazados, evitando falsos intervalos en el rMSSD.
 • Las lecturas de señal pobre (más de 10% de artefactos o menos de 20 latidos válidos) se descartan para que revises la banda y repitas.

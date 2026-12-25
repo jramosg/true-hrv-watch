@@ -245,24 +245,50 @@ def check_release_metadata(manifest_root):
             fail(f"{rel}: expected to contain {needle!r} (manifest version {version})")
             bad += 1
 
-    # Also validate Connect IQ Developer Portal limits on plain-text store bundles.
+    # Also validate Connect IQ Developer Portal limits and prose punctuation on plain-text store bundles.
     for rel in sv.portal_text_files(version):
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path):
             continue
         text = open(path, "r", encoding="utf-8").read().strip()
-        if not text:
-            fail(f"{rel}: Connect IQ portal field must not be empty")
+        try:
+            sv.validate_portal_field(rel, text)
+        except ValueError as exc:
+            fail(str(exc))
             bad += 1
-        if "<" in text or ">" in text:
-            fail(f"{rel}: Connect IQ portal rejects angle brackets (< or >)")
+
+    # Verify validate_portal_field rejects em dashes, en dashes, and Unicode arrows.
+    for sample, desc in (
+        ("range 30\u2013200 bpm", "en dash"),
+        ("clean\u2014signal", "em dash"),
+        ("A \u2194 B", "Unicode bidirectional arrow"),
+        ("A \u2192 B", "Unicode right arrow"),
+    ):
+        try:
+            sv.validate_portal_field("test-sample", sample)
+        except ValueError:
+            pass
+        else:
+            fail(f"validate_portal_field failed to reject {desc} ({sample!r})")
             bad += 1
-        if len(text) > sv.PORTAL_CHAR_LIMIT:
-            fail(f"{rel}: {len(text)} chars exceeds Connect IQ {sv.PORTAL_CHAR_LIMIT}-char limit")
-            bad += 1
+
+    # Reject em dashes, en dashes, and Unicode arrows in all active documentation and store files.
+    prose_bad = 0
+    for rel in sv.active_doc_files(version):
+        path = os.path.join(ROOT, rel)
+        if not os.path.exists(path):
+            fail(f"Active documentation file missing: {rel}")
+            prose_bad += 1
+            continue
+        text = open(path, "r", encoding="utf-8").read()
+        for line_no, ch, desc in sv.find_forbidden_prose_chars(text):
+            fail(f"{rel}:{line_no}: forbidden {desc} ({ch!r}) in active documentation")
+            prose_bad += 1
 
     if not bad:
         ok(f"App version {version} consistent across manifest, store/<version> portal bundles, privacy, docs, and CHANGELOG")
+    if not prose_bad:
+        ok(f"Prose punctuation check passed (0 em dashes, en dashes, or Unicode arrows across {len(sv.active_doc_files(version))} active docs and store portal fields)")
 
 
 def check_monkeyc_hygiene(en_ids):
