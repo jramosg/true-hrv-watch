@@ -1031,27 +1031,75 @@ function cloudSavesClearsAndUnlinksCheckinConfig(logger as Test.Logger) as Boole
     Cloud.saveCheckinConfig({ "intervals_pushed" => "queued" });
     var absentIgnored = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) == null;
 
-    // Valid checkin_config is sanitized and saved
+    // Valid checkin_config with slots and toggles is sanitized and saved
     Cloud.saveCheckinConfig({
         "checkin_config" => {
             "ask" => 5,
             "slots" => [
-                ["Legs", "Leg Feel", [["Heavy", 1], ["Fresh", 4]]],
+                ["Legs", "Leg Feel", [["Heavy", 1], ["Fresh", 4]], 1],
                 ["TrueHrvRmssd", "Reserved", [["A", 1], ["B", 2]]]
+            ],
+            "toggles" => [
+                ["SaunaYesterday", "Sauna", 1, 1],
+                ["ColdPlunge", "Cold", "Yes", 0],
+                ["TempHigh", "Temp", 37.5f, 0],
+                ["legs", "DupSlot", 1, 0],
+                ["hrv", "ReservedToggle", 1, 0],
+                ["T4", "T4", 4, 0],
+                ["T5", "T5", 5, 0],
+                ["T6", "T6", 6, 0],
+                ["T7", "T7", 7, 0]
             ]
         }
     });
+    var savedToggles = AppConfig.getCustomToggles();
     var saved = AppConfig.getCheckinAskMask() == 5
         && AppConfig.getCustomSlots().size() == 1
-        && ((AppConfig.getCustomSlots()[0] as Array)[0] as String).equals("Legs");
+        && ((AppConfig.getCustomSlots()[0] as Array)[0] as String).equals("Legs")
+        && (AppConfig.getCustomSlots()[0] as Array)[3] == 1
+        && savedToggles.size() == 6
+        && ((savedToggles[0] as Array)[0] as String).equals("SaunaYesterday")
+        && (savedToggles[0] as Array)[2] == 1
+        && (savedToggles[0] as Array)[3] == 1
+        && ((savedToggles[1] as Array)[2] as String).equals("Yes")
+        && (savedToggles[2] as Array)[2] == 37.5f
+        && ((savedToggles[5] as Array)[0] as String).equals("T6");
+
+    // checkinConfigEquals detects toggle changes (absent vs present, value, offset)
+    var savedCfg = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE);
+    var sameEq = Cloud.checkinConfigEquals(savedCfg, {
+        "ask" => 5,
+        "slots" => AppConfig.getCustomSlots(),
+        "toggles" => savedToggles
+    });
+    var diffAbsent = !Cloud.checkinConfigEquals(savedCfg, {
+        "ask" => 5,
+        "slots" => AppConfig.getCustomSlots()
+    });
+    var diffOffset = !Cloud.checkinConfigEquals(savedCfg, {
+        "ask" => 5,
+        "slots" => AppConfig.getCustomSlots(),
+        "toggles" => [
+            ["SaunaYesterday", "Sauna", 1, 0],
+            savedToggles[1],
+            savedToggles[2],
+            savedToggles[3],
+            savedToggles[4],
+            savedToggles[5]
+        ]
+    });
+    var eqOk = sameEq && diffAbsent && diffOffset;
 
     // Absent key does not overwrite existing saved config
     Cloud.saveCheckinConfig({ "ok" => true });
-    var keptOnAbsent = AppConfig.getCheckinAskMask() == 5 && AppConfig.getCustomSlots().size() == 1;
+    var keptOnAbsent = AppConfig.getCheckinAskMask() == 5
+        && AppConfig.getCustomSlots().size() == 1
+        && AppConfig.getCustomToggles().size() == 6;
 
     // Explicit null deletes CHECKIN_CONFIG_STORE so local Properties apply
     Cloud.saveCheckinConfig({ "checkin_config" => null });
-    var clearedOnNull = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) == null;
+    var clearedOnNull = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) == null
+        && AppConfig.getCustomToggles().size() == 0;
 
     // Unlink (clearToken) deletes CHECKIN_CONFIG_STORE
     Cloud.saveCheckinConfig({
@@ -1065,9 +1113,9 @@ function cloudSavesClearsAndUnlinksCheckinConfig(logger as Test.Logger) as Boole
     var clearedOnUnlink = Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) == null;
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
 
-    logger.debug("absent=" + absentIgnored + " saved=" + saved + " kept=" + keptOnAbsent
+    logger.debug("absent=" + absentIgnored + " saved=" + saved + " eq=" + eqOk + " kept=" + keptOnAbsent
         + " null=" + clearedOnNull + " unlink=" + clearedOnUnlink);
-    return absentIgnored && saved && keptOnAbsent && clearedOnNull && beforeUnlink && clearedOnUnlink;
+    return absentIgnored && saved && eqOk && keptOnAbsent && clearedOnNull && beforeUnlink && clearedOnUnlink;
 }
 
 (:test, :cloudtest)
@@ -1231,23 +1279,41 @@ function cloudSkipCustomBlocksLocalSlotsAndRestoresCustomFields(logger as Test.L
         && !AppConfig.isCustomCodeSkipped("MorningHrv")
         && AppConfig.localSlots().size() == 2;
 
-    // Upgrade probe: already has INTERVALS_SKIP_STORE=0; "|" sentinel skips probe, null probes
+    // Upgrade probe: even when both skip stores exist, empty outbox probes once per launch.
+    // When _probed is already true, a subsequent flush does not probe again.
+    // With a non-empty outbox and existing skip keys, no redundant probe runs.
+    // With a missing skip key, flush probes even if outbox is non-empty.
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "probe-token");
     Storage.setValue(Cloud.TOKEN_BASE_KEY, "https://api.example.test");
     Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, 0);
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
     Cloud._probed = false;
     Cloud._restore = null;
     Cloud.flush();
-    var skippedProbeOnSentinel = Cloud._probed && Cloud._restore == null;
+    var probedOnEmptyOutbox = (Cloud._restore != null) || !Cloud._probed;
+    var firstRestore = Cloud._restore;
+    Cloud._restore = null;
+    Cloud._probed = true;
+    Cloud.flush();
+    var skippedWhenAlreadyProbed = Cloud._probed && Cloud._restore == null;
+
+    Storage.setValue(Cloud.OUTBOX_KEY, [{ "dummy" => 1 }]);
+    Cloud._probed = false;
+    Cloud._restore = null;
+    Cloud.flush();
+    var skippedProbeOnNonEmptyOutbox = !Cloud._probed && Cloud._restore == null;
 
     Storage.deleteValue(AppConfig.CUSTOM_SKIP_STORE);
     Cloud._probed = false;
     Cloud._restore = null;
     Cloud.flush();
     var probedOnMissing = (Cloud._restore != null) || !Cloud._probed;
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
     Cloud._restore = null;
     Cloud._probed = false;
+    firstRestore = null;
+    var skippedProbeOnSentinel = probedOnEmptyOutbox && skippedWhenAlreadyProbed && skippedProbeOnNonEmptyOutbox;
 
     // clearToken removes CUSTOM_SKIP_STORE
     Cloud.saveSkip({

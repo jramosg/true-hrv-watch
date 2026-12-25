@@ -1,6 +1,6 @@
-# TrueHRV — Connect IQ Store Listing (English)
+# TrueHRV Connect IQ Store listing (English)
 
-Version: 1.7.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.9.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -8,7 +8,7 @@ Version: 1.7.0 · Type: Watch App · Languages: English, Spanish
 
 TrueHRV
 
-## Short tagline (≤ 80 chars)
+## Short tagline (80 chars max)
 
 Morning HRV & orthostatic test from your chest strap. No wrist guesswork.
 
@@ -27,8 +27,8 @@ sensor.
 
 ### Two test protocols
 
-- **Morning HRV** — a single supine reading of 60, 90, 120 or 180 seconds.
-- **Guided Orthostatic Test** — Supine → 15 s Stand-up → Standing. The watch
+- **Morning HRV.** A single supine reading of 60, 90, 120 or 180 seconds.
+- **Guided Orthostatic Test.** Supine, then 15 s stand-up, then standing. The watch
   vibrates at each phase change. Each phase is 90 s or 120 s. It records
   supine and standing rMSSD, heart rate, peak heart rate after standing and
   the heart-rate change (ΔHR).
@@ -56,12 +56,12 @@ or turn off the phone's Bluetooth, or choose ANT+ only if the strap also
 sends ANT+ (Garmin HRM 600, HRM-Pro, Polar H10). The watch shows these tips
 after 20 s without a strap.
 
-> **Warning — armbands that send BPM only.** Some devices, such as the COROS
+> **Warning for armbands that send BPM only.** Some devices, such as the COROS
 > HRM armband, send heart rate without RR intervals. HRV cannot be computed
 > from BPM alone. TrueHRV detects this and shows "No RR Intervals!" instead
 > of a made-up number. Use a strap that transmits RR.
 
-### Clean signal, honest numbers
+### Signal handling
 
 - Rejects beats outside 30–200 bpm, beats that deviate from a local median
   (Strict 15% / Normal 20% / Lenient 25%) and isolated ectopic-style jumps.
@@ -76,7 +76,7 @@ after 20 s without a strap.
   is discarded: nothing is saved or synced, and the watch asks you to
   check the strap and repeat the measurement.
 
-### Personal baseline, not a population average
+### Personal baseline
 
 - **60-day normal range (SWC):** mean ± 0.5 SD of your own ln(rMSSD).
 - **7-day rolling baseline** compared against that range.
@@ -135,9 +135,9 @@ screen adds a 14-day consistency line, for example 11/14 days.
 - **Restore from Intervals.icu** from the watch menu, for example after a
   reinstall or on a new watch. Only days uploaded by TrueHRV carry the TrueHRV marker and are restored; entries written by hand or by other apps are ignored. Days
   already on the watch are never overwritten.
-- **Optional TrueHRV Cloud sync (Free Beta — TRUE LABS)**: pair your watch in
+- **Optional TrueHRV Cloud sync (Free Beta, TRUE LABS).** Pair your watch in
   seconds at `https://truehrv.jonramos.dev/link` (dashboard at
-  `https://truehrv.jonramos.dev`) to unlock 180-day recovery trends, Poincaré
+  `https://truehrv.jonramos.dev`) to view 180-day recovery trends, Poincaré
   SD1/SD2 plots, Lomb-Scargle PSD spectral balance, and Filter Sensitivity
   Replay (`10–35%`). Works 100% offline on the watch too if you prefer not
   to connect.
@@ -168,12 +168,9 @@ describe compatibility.
 
 ---
 
-## What's New in v1.7.0
+## What's New in v1.9.0
 
-• Optical Compare records the wrist optical sensor during the same supine minute as the chest strap, so TrueHRV Cloud can later show how far optical rMSSD sits from the strap. Readiness, baseline and history stay strap-only.
-• Optical Compare is on by default. Turn it off in Settings if you do not want the wrist sensor used.
-• Duplicate streams that copy the strap are discarded. FIT fields 13–16 store the optical summary when the comparison is valid.
-• Privacy text now covers the Sensor permission and Optical Compare.
+• Custom check-in questions can belong to yesterday. The watch marks that question as previous day, and Garmin Connect settings include a Previous day toggle for each local slot.
 
 ## Keywords / tags
 
@@ -188,7 +185,7 @@ Contact: jonurnieta@gmail.com
 Privacy policy: https://truehrv.jonramos.dev/en/privacy/ (also `PRIVACY.md`)
 Tips / Support development: https://buymeacoffee.com/jramosg
 
-## Store Images
+## Store images
 
 | Portal Slot | File | Dimensions | File Size | Garmin Limit |
 |---|---|---|---|---|

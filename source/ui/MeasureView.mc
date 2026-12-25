@@ -323,15 +323,18 @@ class MeasureView extends WatchUi.View {
         _state = STATE_RECORDING;
         _phaseElapsed = 0;
         _supineCalc.reset();
+        Cloud.go(Cloud.OP_BEGIN, null, null);
+        _fitRecorder.start(_isOrtho);
         var opt = _optical;
         if (opt != null) {
+            if (!opt.hasPreRecordCallbacks()) {
+                opt.rearmListener();
+            }
             var cloudState = [0] as Array<Number>;
             Cloud.go(Cloud.OP_STATUS, cloudState, null);
             opt.setCaptureRr(cloudState[0] >= 2);
             opt.beginRecording(_isOrtho ? _orthoPhaseSec : _recordSec);
         }
-        Cloud.go(Cloud.OP_BEGIN, null, null);
-        _fitRecorder.start(_isOrtho);
         vibratePulse(70, 150);
     }
 
@@ -375,6 +378,10 @@ class MeasureView extends WatchUi.View {
             }
         } else if (_state == STATE_WARMUP) {
             _phaseElapsed += 1;
+            var optWarm = _optical;
+            if (optWarm != null) {
+                optWarm.checkWarmupRearm(_phaseElapsed, _warmupSec);
+            }
             if (_phaseElapsed >= _warmupSec) {
                 startSupineRecording();
             }

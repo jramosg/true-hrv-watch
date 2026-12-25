@@ -51,7 +51,13 @@ class OpticalCompareRecorder {
     static const DUPLICATE = 32;
 
     private const MAX_SILENCE_MS = 3000;
-    private const MAX_CALLBACK_GAP_MS = 2500;
+    // 1 Hz heartBeatIntervals plus one delayed/skipped tick can exceed 2500 ms
+    // without a true optical dropout. 3500 ms still flags the 4000 ms holes
+    // used by the 60 s gap tests.
+    private const MAX_CALLBACK_GAP_MS = 3500;
+    private const MAX_BEAT_SILENCE_MS = 5000;
+    private const MAX_UNEXPLAINED_MS = 2500;
+    private const MAX_COVER_RR_MS = 2000;
     private const MAX_RR_EVENTS = 320;
     private const RR_MS_MASK = 0x7FFF;
     private const RR_REJECTED_BIT = 0x8000;
@@ -60,6 +66,9 @@ class OpticalCompareRecorder {
     private var _match as OpticalIntervalMatch = new OpticalIntervalMatch();
     private var _setup as Number = 0;
     private var _hardwareActive as Boolean = false;
+    private var _eventsActive as Boolean = false;
+    private var _preRecordCallbacks as Number = 0;
+    private var _warmupRearmed as Boolean = false;
     private var _recording as Boolean = false;
     private var _finalized as Boolean = false;
     private var _captureRr as Boolean = false;
@@ -94,6 +103,7 @@ class OpticalCompareRecorder {
     }
 
     public function checkPairing() as Void {
+        _setup &= ~(NATIVE_HRM | UNKNOWN);
         if (!(Sensor has :getRegisteredSensors) || !(Sensor has :SENSOR_HEARTRATE)) {
             _setup |= UNKNOWN;
             return;
@@ -104,7 +114,10 @@ class OpticalCompareRecorder {
             while (hrm != null) {
                 var isOnboard = (Sensor has :SENSOR_TECHNOLOGY_ONBOARD)
                     && (hrm.technology == Sensor.SENSOR_TECHNOLOGY_ONBOARD);
-                if (hrm.enabled && !isOnboard) {
+                var isHeartRate = !(hrm has :type)
+                    || !(Sensor has :SENSOR_HEARTRATE)
+                    || (hrm.type == Sensor.SENSOR_HEARTRATE);
+                if (hrm.enabled && !isOnboard && isHeartRate) {
                     _setup |= NATIVE_HRM;
                 }
                 hrm = it.next();
@@ -114,38 +127,98 @@ class OpticalCompareRecorder {
         }
     }
 
+    public function onSensorEvent(info as Sensor.Info) as Void {
+    }
+
+    private function bindListener() as Void {
+        if (!_eventsActive && (Sensor has :enableSensorEvents)) {
+            try {
+                Sensor.enableSensorEvents(method(:onSensorEvent));
+                _eventsActive = true;
+            } catch (ex) {
+                _eventsActive = false;
+            }
+        }
+        if (Sensor has :registerSensorDataListener) {
+            try {
+                Sensor.registerSensorDataListener(method(:onOpticalData), {
+                    :period => 1,
+                    :heartBeatIntervals => { :enabled => true }
+                });
+                _setup |= LISTENER;
+            } catch (ex) {
+            }
+        }
+    }
+
     public function start() as Void {
         if (_hardwareActive) {
             return;
         }
         _hardwareActive = true;
+        _eventsActive = false;
+        _preRecordCallbacks = 0;
+        _warmupRearmed = false;
         _setup = 0;
         checkPairing();
         try {
             if ((Sensor has :enableSensorType) && (Sensor has :SENSOR_ONBOARD_HEARTRATE)) {
                 if (Sensor.enableSensorType(Sensor.SENSOR_ONBOARD_HEARTRATE)) {
                     _setup |= ONBOARD;
-                    if (Sensor has :registerSensorDataListener) {
-                        Sensor.registerSensorDataListener(method(:onOpticalData), {
-                            :period => 1,
-                            :heartBeatIntervals => { :enabled => true }
-                        });
-                        _setup |= LISTENER;
-                    }
+                    bindListener();
                 }
             }
         } catch (ex) {
         }
     }
 
+    public function rearmListener() as Void {
+        if (!_hardwareActive || (_setup & ONBOARD) == 0 || !(Sensor has :registerSensorDataListener)) {
+            return;
+        }
+        var hadListener = ((_setup & LISTENER) != 0);
+        if (hadListener && (Sensor has :unregisterSensorDataListener)) {
+            try {
+                Sensor.unregisterSensorDataListener();
+                _setup &= ~LISTENER;
+            } catch (ex) {
+            }
+        }
+        if ((Sensor has :enableSensorType) && (Sensor has :SENSOR_ONBOARD_HEARTRATE)) {
+            try {
+                if (!Sensor.enableSensorType(Sensor.SENSOR_ONBOARD_HEARTRATE)) {
+                    if (hadListener && (_setup & LISTENER) == 0) {
+                        bindListener();
+                    }
+                    return;
+                }
+            } catch (ex) {
+                if (hadListener && (_setup & LISTENER) == 0) {
+                    bindListener();
+                }
+                return;
+            }
+        }
+        bindListener();
+    }
+
     public function stop() as Void {
         _recording = false;
         _rrBuf = null;
         _rrCount = 0;
+        _preRecordCallbacks = 0;
+        _warmupRearmed = false;
         if (!_hardwareActive) {
             return;
         }
         _hardwareActive = false;
+        if (_eventsActive && (Sensor has :enableSensorEvents)) {
+            try {
+                Sensor.enableSensorEvents(null);
+            } catch (ex) {
+            }
+            _eventsActive = false;
+        }
         if ((_setup & LISTENER) != 0 && (Sensor has :unregisterSensorDataListener)) {
             try {
                 Sensor.unregisterSensorDataListener();
@@ -159,6 +232,27 @@ class OpticalCompareRecorder {
             } catch (ex) {
             }
         }
+    }
+
+    public function hasPreRecordCallbacks() as Boolean {
+        return _preRecordCallbacks > 0;
+    }
+
+    public function onPreRecordCallback() as Void {
+        _preRecordCallbacks += 1;
+    }
+
+    public function checkWarmupRearm(elapsedSec as Number, warmupSec as Number) as Boolean {
+        if (_recording || _warmupRearmed || _preRecordCallbacks > 0 || warmupSec < 10) {
+            return false;
+        }
+        var triggerSec = (warmupSec >= 20) ? 10 : 5;
+        if (elapsedSec < triggerSec || elapsedSec >= warmupSec) {
+            return false;
+        }
+        _warmupRearmed = true;
+        rearmListener();
+        return true;
     }
 
     public function setSetup(setup as Number) as Void {
@@ -214,6 +308,8 @@ class OpticalCompareRecorder {
     public function resetWindow() as Void {
         _recording = false;
         _finalized = false;
+        _preRecordCallbacks = 0;
+        _warmupRearmed = false;
         _calc.reset();
         _match.reset();
         _rrBuf = null;
@@ -227,6 +323,7 @@ class OpticalCompareRecorder {
 
     public function onOpticalData(data as Sensor.SensorData) as Void {
         if (!_recording) {
+            onPreRecordCallback();
             return;
         }
         var at = System.getTimer() - _windowStartMs;
@@ -248,9 +345,34 @@ class OpticalCompareRecorder {
         if (batch == null) {
             return;
         }
+        // All intervals in a 1 Hz batch share this callback's atMs. Judge
+        // silence from elapsed callback time minus the batch RR coverage so a
+        // long RSA beat plus one late tick is not treated as a dropout.
+        if (_lastBeatAt >= 0 && batch.size() > 0) {
+            var coverMs = 0;
+            for (var j = 0; j < batch.size(); j++) {
+                var interval = batch[j];
+                if (interval > 0 && interval <= MAX_COVER_RR_MS) {
+                    coverMs += interval;
+                }
+            }
+            var elapsed = atMs - _lastBeatAt;
+            if (elapsed > MAX_BEAT_SILENCE_MS
+                    || (elapsed - coverMs) > MAX_UNEXPLAINED_MS) {
+                _break = true;
+                _problems |= GAP;
+            }
+        }
         for (var i = 0; i < batch.size(); i++) {
             addOpticalBeat(batch[i], atMs);
         }
+    }
+
+    private function durationTolMs() as Number {
+        // 10% dropout tolerance: ±6 s at 60 s and ±12 s at 120 s.
+        // MAX_SILENCE_MS remains the floor for windows under 30 s.
+        var scaled = _durationMs / 10;
+        return (scaled > MAX_SILENCE_MS) ? scaled : MAX_SILENCE_MS;
     }
 
     private function putRrWord(word as Number) as Void {
@@ -271,7 +393,7 @@ class OpticalCompareRecorder {
         if (_firstBeatAt < 0) {
             _firstBeatAt = atMs;
         }
-        if (_break || (_lastBeatAt >= 0 && atMs - _lastBeatAt > MAX_SILENCE_MS)) {
+        if (_break) {
             _calc.addGap();
             putRrWord(0);
             _problems |= GAP;
@@ -326,10 +448,11 @@ class OpticalCompareRecorder {
         }
         var res = _calc.computeResult(_durationMs / 1000, "", "");
         var iss = _problems;
+        var durTol = durationTolMs();
         if (_firstBeatAt < 0 || _firstBeatAt > MAX_SILENCE_MS
                 || (_durationMs - _lastBeatAt) > MAX_SILENCE_MS
-                || _coveredMs < (_durationMs - MAX_SILENCE_MS).toFloat()
-                || _coveredMs > (_durationMs + MAX_SILENCE_MS).toFloat()) {
+                || _coveredMs < (_durationMs - durTol).toFloat()
+                || _coveredMs > (_durationMs + durTol).toFloat()) {
             iss |= INCOMPLETE;
         }
         if (res.validBeats < 20 || res.artifactPct > 10.0f) {

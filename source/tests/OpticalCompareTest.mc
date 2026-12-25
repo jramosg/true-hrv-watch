@@ -27,6 +27,10 @@ module OpticalCompareFixtures {
         var d = a - b;
         return d >= -tol && d <= tol;
     }
+
+    function lowHrRr(beatIdx as Number) as Number {
+        return ((beatIdx % 2) == 0) ? 1250 : 1320;
+    }
 }
 
 (:test)
@@ -169,7 +173,7 @@ function opticalPartialMatchOrSameRmssdDifferentBeatsIsNotDuplicate(logger as Te
 
 (:test)
 function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.Logger) as Boolean {
-    // 1. Callback gap > 2500 ms mid-window -> GAP = 1.
+    // 1. Callback gap > 3500 ms mid-window -> GAP = 1.
     var recGap = new OpticalCompareRecorder(20);
     recGap.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
     recGap.beginWindow(60000, 0);
@@ -178,7 +182,7 @@ function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.
         recGap.observeStrapBeat(1023.4375f);
         var at = 1500 + i * 2000;
         if (i == 15) {
-            // Skip callback 15 so gap between 14 (29500) and 16 (33500) is 4000 ms > 2500 ms.
+            // Skip callback 15 so gap between 14 (29500) and 16 (33500) is 4000 ms > 3500 ms.
             continue;
         }
         var batch = (i == 16)
@@ -199,7 +203,7 @@ function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.
     }
     recLate.endWindow();
 
-    // 3. Regular callbacks covering edges, but total raw duration too short (50 s < 57 s) -> INCOMPLETE = 2.
+    // 3. Regular callbacks covering edges, but total raw duration too short (50 s < 54 s) -> INCOMPLETE = 2.
     var recShort = new OpticalCompareRecorder(20);
     recShort.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
     recShort.beginWindow(60000, 0);
@@ -239,6 +243,83 @@ function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.
         && (recBad.opticalIssues & OpticalCompareRecorder.BAD_VALUE) != 0
         && (recBad.opticalIssues & OpticalCompareRecorder.DUPLICATE) == 0 && recBad.opticalRmssd == null
         && (recPoor.opticalIssues & OpticalCompareRecorder.POOR) != 0 && recPoor.opticalRmssd == null;
+}
+
+(:test)
+function opticalLowHr120sCapturePassesWithoutIssues(logger as Test.Logger) as Boolean {
+    // 90 beats of 1250/1320 ms cover 115650 ms (~4.35 s short of 120 s).
+    // Old ±3000 ms duration gate would mark INCOMPLETE. Three delayed 1 Hz
+    // batches after 1320 ms peaks exceed the old 3000 ms beat-silence gate.
+    var rec = new OpticalCompareRecorder(20);
+    rec.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
+    rec.beginWindow(120000, 0);
+
+    var at = 1000;
+    var delayedPeaks = 0;
+    for (var i = 0; i < 90; i++) {
+        var rr = OpticalCompareFixtures.lowHrRr(i);
+        rec.observeStrapBeat((rr + 18).toFloat());
+        rec.recordOpticalCallback([rr] as Array<Number>, at);
+        var step = 1250;
+        if (rr == 1320 && delayedPeaks < 3 && i > 8 && i < 80) {
+            // 3200 ms after a 1320 ms peak: old beat-silence gate was 3000 ms.
+            step = 3200;
+            delayedPeaks += 1;
+        }
+        at += step;
+    }
+    rec.endWindow();
+
+    logger.debug("lowHr120 issues=" + rec.opticalIssues
+        + " beats=" + rec.opticalTotalBeats
+        + " delayed=" + delayedPeaks
+        + " lastAt=" + (at - 1250)
+        + " rmssd=" + rec.opticalRmssd);
+    return rec.opticalIssues == 0
+        && rec.opticalTotalBeats == 90
+        && rec.opticalValidBeats == 90
+        && delayedPeaks == 3
+        && rec.opticalRmssd != null
+        && rec.opticalRhr != null;
+}
+
+(:test)
+function optical120sDropoutAndShortfallStillFlagIssues(logger as Test.Logger) as Boolean {
+    // Genuine 6 s mid-window dropout on a 120 s capture still sets GAP.
+    var recGap = new OpticalCompareRecorder(20);
+    recGap.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
+    recGap.beginWindow(120000, 0);
+    var t = 1000;
+    while (t < 119000) {
+        if (t >= 40000 && t < 46000) {
+            t += 1000;
+            continue;
+        }
+        recGap.observeStrapBeat(1118.0f);
+        recGap.recordOpticalCallback([1100] as Array<Number>, t);
+        t += 1100;
+    }
+    recGap.endWindow();
+
+    // Edges covered, but raw RR sum is only 94500 ms on a 120 s window.
+    var recShort = new OpticalCompareRecorder(20);
+    recShort.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
+    recShort.beginWindow(120000, 0);
+    for (var i = 0; i < 105; i++) {
+        recShort.observeStrapBeat(918.0f);
+        recShort.recordOpticalCallback([900] as Array<Number>, 1000 + i * 1120);
+    }
+    recShort.endWindow();
+
+    logger.debug("drop120 gap=" + recGap.opticalIssues
+        + " short=" + recShort.opticalIssues
+        + " lastShortBeats=" + recShort.opticalTotalBeats);
+    return (recGap.opticalIssues & OpticalCompareRecorder.GAP) != 0
+        && recGap.opticalRmssd == null
+        && recGap.opticalRhr == null
+        && (recShort.opticalIssues & OpticalCompareRecorder.INCOMPLETE) != 0
+        && recShort.opticalRmssd == null
+        && recShort.opticalRhr == null;
 }
 
 (:test, :cloudtest)
@@ -313,4 +394,75 @@ function cloudPayloadIncludesOpticalBlockWhenPresentAndOmitsNulls(logger as Test
 
     Storage.deleteValue(Cloud.OUTBOX_KEY);
     return cleanOk && flaggedOk && offOk;
+}
+
+(:test)
+function opticalPreRecordTrackingAndWarmupRearmBehavior(logger as Test.Logger) as Boolean {
+    var rec = new OpticalCompareRecorder(20);
+    var startZero = !rec.hasPreRecordCallbacks();
+
+    // 30 s warmup triggers once at 10 s, not at 9 s, 15 s, or 30 s.
+    var noEarly30 = !rec.checkWarmupRearm(9, 30);
+    var fireAt10 = rec.checkWarmupRearm(10, 30);
+    var noRepeat15 = !rec.checkWarmupRearm(15, 30);
+    var noAtEnd30 = !rec.checkWarmupRearm(30, 30);
+
+    // 15 s warmup triggers once at 5 s, not at 4 s or 15 s.
+    var recMid = new OpticalCompareRecorder(20);
+    var noEarly15 = !recMid.checkWarmupRearm(4, 15);
+    var fireAt5For15 = recMid.checkWarmupRearm(5, 15);
+    var noAtEnd15 = !recMid.checkWarmupRearm(15, 15);
+
+    // 10 s warmup triggers once at 5 s, not at 4 s or 10 s.
+    var recShort = new OpticalCompareRecorder(20);
+    var noEarly10 = !recShort.checkWarmupRearm(4, 10);
+    var fireAt5 = recShort.checkWarmupRearm(5, 10);
+    var noAtEnd10 = !recShort.checkWarmupRearm(10, 10);
+
+    // Any pre-record callback (even with empty/null intervals) skips warmup re-arm.
+    var recActive = new OpticalCompareRecorder(20);
+    recActive.onPreRecordCallback();
+    var sawCallback = recActive.hasPreRecordCallbacks();
+    var skipWhenFlowing = !recActive.checkWarmupRearm(10, 30);
+
+    // 0 s warmup never triggers.
+    var recZero = new OpticalCompareRecorder(20);
+    var skipZeroWarmup = !recZero.checkWarmupRearm(0, 0);
+
+    // resetWindow() clears pre-record callbacks and permits re-arm again.
+    recActive.resetWindow();
+    var resetClears = !recActive.hasPreRecordCallbacks();
+    var refiresAfterReset = recActive.checkWarmupRearm(10, 30);
+
+    logger.debug("preRecord start=" + startZero + " fire10=" + fireAt10 + " fire5=" + fireAt5
+        + " fire5For15=" + fireAt5For15 + " sawCb=" + sawCallback + " resetClears=" + resetClears);
+    return startZero && noEarly30 && fireAt10 && noRepeat15 && noAtEnd30
+        && noEarly15 && fireAt5For15 && noAtEnd15
+        && noEarly10 && fireAt5 && noAtEnd10 && sawCallback && skipWhenFlowing
+        && skipZeroWarmup && resetClears && refiresAfterReset;
+}
+
+(:test)
+function opticalStartRearmAndStopSensorLifecycle(logger as Test.Logger) as Boolean {
+    var rec = new OpticalCompareRecorder(20);
+    rec.start();
+    rec.beginWindow(60000, 0);
+    var setupBefore = rec.opticalSetup;
+    rec.endWindow();
+    var setupStart = rec.opticalSetup;
+
+    rec.resetWindow();
+    rec.rearmListener();
+    rec.beginWindow(60000, 0);
+    rec.endWindow();
+    var setupRearm = rec.opticalSetup;
+
+    rec.stop();
+    rec.stop();
+
+    logger.debug("sensorLifecycle start=" + setupStart + " rearm=" + setupRearm + " before=" + setupBefore);
+    var listenerPreserved = ((setupStart & OpticalCompareRecorder.ONBOARD) != 0)
+        && ((setupStart & OpticalCompareRecorder.LISTENER) != 0)
+        && ((setupRearm & OpticalCompareRecorder.LISTENER) != 0);
+    return listenerPreserved && !rec.hasPreRecordCallbacks();
 }

@@ -101,6 +101,9 @@ class QuestionnaireView extends WatchUi.View {
             var slot = customSlots[stepId - 5] as Array;
             var opts = slot[2] as Array;
             qLabel = slot[1] as String;
+            if (slot.size() >= 4 && slot[3] == 1) {
+                qLabel = qLabel + " · " + (Application.loadResource(Rez.Strings.QuestPrevDay) as String);
+            }
             segCount = opts.size();
             sel = customSel[stepId - 5];
             if (sel == 0) {

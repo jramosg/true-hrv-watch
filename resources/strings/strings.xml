@@ -35,7 +35,6 @@
         <string id="SetOrthoPhase">Ortho Phase Length</string>
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
-        <string id="SetMeasureDuration">Measurement Duration</string>
         <string id="SetDur60">60 seconds</string>
         <string id="SetDur90">90 seconds</string>
         <string id="SetDur120">120 seconds</string>
@@ -54,7 +53,6 @@
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Lenient (25%)</string>
         <string id="SetGuidedBreathing">Guided Breathing (6/min)</string>
-        <string id="SetSaveFit">Save FIT Activity</string>
         <string id="SetOpticalCompare">Optical Compare</string>
         <string id="SetReadinessMetric">Readiness Metric</string>
         <string id="SetMetricNorm">Normalised ln(rMSSD/RR)</string>
@@ -68,6 +66,7 @@
         <string id="SetSlotCode">Intervals.icu Field Code</string>
         <string id="SetSlotLabel">Watch Label</string>
         <string id="SetSlotOptions">Options (comma-separated)</string>
+        <string id="SetSlotPrevDay">Previous day</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">BUILDING</string>
@@ -169,6 +168,7 @@
         <string id="QuestBack">BACK prev</string>
         <string id="QuestSkipConfirm">Skip check-in?</string>
         <string id="QuestSlotSkip">Skip</string>
+        <string id="QuestPrevDay">yesterday</string>
         <string id="ScaleVeryLow">Very Low</string>
         <string id="ScaleLow">Low</string>
         <string id="ScaleModerate">Moderate</string>

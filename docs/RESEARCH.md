@@ -1,4 +1,4 @@
-# Agenda de Investigación y Marco de Tesis para TrueHRV
+# Agenda de investigación y marco de tesis para TrueHRV
 
 Este documento define el posicionamiento académico, las preguntas de investigación verificables (`RQ1–RQ6`), el marco ético-legal y de instrumentación de datos, y una propuesta de estructura de Trabajo de Fin de Máster (TFM) o tesis doctoral en torno a **TrueHRV**. El proyecto dispone ya de una aplicación funcional en Garmin Connect IQ (Monkey C) y de una verificación técnica exhaustiva en simulador y datos sintéticos ([`docs/VALIDATION.md`](VALIDATION.md)); el presente documento traza la transición metodológica hacia la validación empírica con participantes y registros fisiológicos reales.
 
@@ -43,9 +43,9 @@ Sin establecer afirmaciones cuantitativas no verificables sobre competidores com
 Cada etapa de la cadena de procesamiento implementada en `source/` da origen directo a una o más preguntas de investigación:
 
 - **Adquisición externa (`AntHrmReceiver`, `BleHrmReceiver`):** intervalos RR a resolución `1/1024 s` y detección de huecos (`addGap()`), base de la instrumentación de RR brutos (§4.3).
-- **Filtrado causal y cálculo en `float32` (`HrvCalculator`):** ventana de `11` latidos, MAD con compuerta `0.05`, tendencia amortiguada y guarda de pausa compensatoria → evaluado empíricamente en **`RQ1`**, **`RQ2`** y **`RQ3`**.
-- **Motor longitudinal de preparación (`BaselineEngine`):** media móvil `7d` (`count7 >= 3`) frente a referencia `60d` (`SWC = ±0.5 SD`, `effSd = 0.08`) y reglas de aviso verde/ámbar/rojo con confirmación a dos días (`MAX_CONFIRM_GAP_DAYS = 3`) en caídas agudas de HRV → evaluado en **`RQ4`** y **`RQ5`**.
-- **Estimación personal de etiquetas (`InsightsEngine`):** diferencia porcentual de `rMSSD` sobre `6` etiquetas de estilo de vida (`MIN_TAGGED = 3`, `MIN_UNTAGGED = 10`, aviso `< 6`) → evaluado en **`RQ6`**.
+- **Filtrado causal y cálculo en `float32` (`HrvCalculator`):** ventana de `11` latidos, MAD con compuerta `0.05`, tendencia amortiguada y guarda de pausa compensatoria. Evaluado empíricamente en **`RQ1`**, **`RQ2`** y **`RQ3`**.
+- **Motor longitudinal de preparación (`BaselineEngine`):** media móvil `7d` (`count7 >= 3`) frente a referencia `60d` (`SWC = ±0.5 SD`, `effSd = 0.08`) y reglas de aviso verde/ámbar/rojo con confirmación a dos días (`MAX_CONFIRM_GAP_DAYS = 3`) en caídas agudas de HRV. Evaluado en **`RQ4`** y **`RQ5`**.
+- **Estimación personal de etiquetas (`InsightsEngine`):** diferencia porcentual de `rMSSD` sobre `6` etiquetas de estilo de vida (`MIN_TAGGED = 3`, `MIN_UNTAGGED = 10`, aviso `< 6`). Evaluado en **`RQ6`**.
 
 ---
 
@@ -58,7 +58,7 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 | **Ingeniería biomédica embebida** | Aplicación completa en Connect IQ (`float32`, `94` familias en `manifest.xml`) con `ANT+`/`BLE`, filtrado causal `11` latidos + MAD, protocolo ortostático, SWC y exportación FIT/Intervals.icu. | Diseño y validación de un registro auditable de RR brutos y banderas de estado en el archivo FIT dentro de los límites de memoria de relojes deportivos. |
 | **Verificación de software fisiológico** | Proceso reproducible en `7` capas: higiene estática (`48` comprobaciones), reimplementación ciega `float32`, paridad bit a bit en simulador (`36/36` ejecuciones) y banco adversarial (`84` + `31` *held-out*). | Plantilla metodológica transferible para auditar algoritmos embebidos en *wearables* antes de estudios humanos, explicitando el límite entre simulador y hardware físico. |
 | **Procesado de señal RR** | Caracterización sintética del compromiso entre preservar RSA (`6` resp/min) y detectar artefactos `15–30%` (frontera `d50`, efecto *sawtooth*). | Evidencia empírica frente a ECG/Kubios en RR reales (`RQ1`), concordancia de ventanas `60–180 s` (`RQ2`) y fiabilidad *test-retest* matutina y ortostática (`RQ3`). |
-| **Ciencia del deporte y soporte a decisiones** | Cuantificación bajo $H_0$ del motor previo y tras confirmación a `2` días (`35.7% → 27.5%` no-verde sin `RHR`; `41.8% → 34.5%` con `RHR`) y mapa de compromisos frente a `V1–V3`. | Validación empírica de la confirmación a `2` días, ajuste de parámetros abiertos (`TREND_DROP`, `ELEVATED_RHR`, media `7d`) frente a carga/recuperación (`RQ4–RQ5`) y auditoría estadística de etiquetas (`RQ6`). |
+| **Ciencia del deporte y soporte a decisiones** | Cuantificación bajo $H_0$ del motor previo y tras confirmación a `2` días (`35.7% a 27.5%` no-verde sin `RHR`; `41.8% a 34.5%` con `RHR`) y mapa de compromisos frente a `V1–V3`. | Validación empírica de la confirmación a `2` días, ajuste de parámetros abiertos (`TREND_DROP`, `ELEVATED_RHR`, media `7d`) frente a carga/recuperación (`RQ4–RQ5`) y auditoría estadística de etiquetas (`RQ6`). |
 
 ### Alcance y límites explícitos de las contribuciones
 
@@ -83,7 +83,7 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 
 ---
 
-### 3.2 RQ1 — Sesgo y precisión del filtro de artefactos frente a referencia ECG / Kubios
+### 3.2 RQ1. Sesgo y precisión del filtro de artefactos frente a referencia ECG / Kubios
 
 **Contexto:** En el estudio sintético ([`docs/VALIDATION.md`](VALIDATION.md) §3), el filtro final elimina casi por completo el rechazo de latidos limpios en RSA plausible (`0.05%` y `0` `clean POOR` a `20%`), pero desplaza la frontera efectiva `d50` en `+2.2 pp` en régimen normal y `+5.5 pp` en RSA alta, pierde sensibilidad frente a `legacy` en outliers `15–30%` bajo RSA normal/alta y puede producir breves oscilaciones *sawtooth* en transiciones.
 
@@ -106,7 +106,7 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 
 ---
 
-### 3.3 RQ2 — Concordancia de ventanas ultracortas (`60–180 s`) frente al estándar de `5` minutos
+### 3.3 RQ2. Concordancia de ventanas ultracortas (`60–180 s`) frente al estándar de `5` minutos
 
 **Contexto:** TrueHRV fija por defecto `60 s` tras `10 s` de estabilización (`AppConfig.mc`) y permite `90`, `120` y `180 s` (con calentamiento `0`, `10` o `15 s`). Aunque `60 s` muestra alta concordancia en respiración espontánea (Esco & Flatt, 2014; Nakamura et al., 2015), a `6` resp/min una ventana de `60 s` abarca solo `6` ciclos respiratorios, incrementando la sensibilidad a la fase inicial (Penttilä et al., 2001).
 
@@ -124,11 +124,11 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 
 ---
 
-### 3.4 RQ3 — Fiabilidad *test-retest* y efecto de la duración en protocolos matutino y ortostático
+### 3.4 RQ3. Fiabilidad *test-retest* y efecto de la duración en protocolos matutino y ortostático
 
 **Contexto:** La interpretación de cambios diarios frente a `±0.5 SD` y la aplicación de los umbrales ortostáticos actuales (`dHr >= 25` para `AMBER`, `>= 28 bpm` con HRV bajo para `RED`, referencia de `60` días desde `MIN_ORTHO_REF_SAMPLES = 5`) dependen de la magnitud del error de medida respecto al tamaño del efecto fisiológico (Plews et al., 2012, 2013; Hynynen et al., 2006).
 
-- **Hipótesis ($H_3$):** Aumentar la medición supina de `60 s` a `120 s` reduce el `CV` *test-retest* intra-mañana con rendimientos decrecientes a `180 s`; en el test ortostático (`90/120 s` supino → `15 s` transición → `90/120 s` de pie), `orthoDeltaHr` exhibe mayor variabilidad relativa que `ln(rMSSD)` supino y requiere más de `5` pruebas para estabilizar su media individual.
+- **Hipótesis ($H_3$):** Aumentar la medición supina de `60 s` a `120 s` reduce el `CV` *test-retest* intra-mañana con rendimientos decrecientes a `180 s`; en el test ortostático (`90/120 s` supino, luego `15 s` de transición, luego `90/120 s` de pie), `orthoDeltaHr` exhibe mayor variabilidad relativa que `ln(rMSSD)` supino y requiere más de `5` pruebas para estabilizar su media individual.
 - **Experimento propuesto:**
   1. **Fiabilidad intra-mañana:** mediciones duplicadas consecutivas separadas `2–3` minutos bajo idéntica postura, aleatorizando duraciones (`60`, `120`, `180 s`) y condición respiratoria.
   2. **Fiabilidad inter-día y ortostática:** registro diario durante `2` semanas de carga de entrenamiento estable (sin enfermedad, lesión ni viajes), intercalando al menos `6–8` tests ortostáticos completos por participante.
@@ -142,7 +142,7 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 
 ---
 
-### 3.5 RQ4 — Validez empírica de la confirmación a dos días frente a reglas alternativas, carga y recuperación
+### 3.5 RQ4. Validez empírica de la confirmación a dos días frente a reglas alternativas, carga y recuperación
 
 **Contexto:** Bajo $H_0$ en simulación estacionaria ([`docs/VALIDATION.md`](VALIDATION.md) §4), el motor original de un solo día producía `38.3%–43.9%` de días no verdes (`16.9%–21.2%` rojos) con variabilidad de `RHR`, y `35.7%` (`18.2%` rojos) aislando HRV. El `2026-11-27` se adoptó e implementó en `BaselineEngine.mc` la **opción B (confirmación a dos días)** con límite de antigüedad `MAX_CONFIRM_GAP_DAYS = 3` (`RED` / `SEVERE_DROP` exige hoy y el día elegible previo `< -1.0 SD`; `AMBER` / `ACUTE_DROP` exige hoy `< -1.0 SD` o dos días elegibles `< -0.5 SD`; un único día entre `-1.0` y `-0.5 SD` permanece en `GREEN` con `rangePos = -1`). En la misma simulación, el motor implementado reduce $H_0$ a `65.5%` `GREEN` / `23.7%` `AMBER` / `10.9%` `RED` con ruido de `RHR` (`sd_ln = 0.12, phi = 0.3`) y a `27.5%` no-verde (`9.3%` `RED`) sin `RHR`, frente a las alternativas simplificadas evaluadas:
 
@@ -150,7 +150,7 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 |---|---|---:|---:|
 | `V0` previo (antes de B) | Motor anterior con reglas agudas de `1` día (`SEVERE_DROP` a `-1.0 SD`) | `35.7%` (`18.2%`) | `91.3%` (`1.39 d`) |
 | **`V0` implementado (opción B)** | `BaselineEngine.mc` actual (confirmación `2` días + `TREND_DROP` + `RHR` + orto) | **`27.5%` (`9.3%`)** | **`80.7%` (`1.73 d`)** |
-| `V1` (simplificada) | Solo confirmación de `2` días (`< -1 SD` → `RED`; hoy `< -1 SD` o `2` días `< -0.5 SD` → `AMBER`) | `21.1%` (`4.4%`) | `76.7%` (`1.90 d`) |
+| `V1` (simplificada) | Solo confirmación de `2` días (`< -1 SD` a `RED`; hoy `< -1 SD` o `2` días `< -0.5 SD` a `AMBER`) | `21.1%` (`4.4%`) | `76.7%` (`1.90 d`) |
 | `V2` (opción D, descartada en esta versión) | Solo media móvil `7d` frente a banda SWC (`-0.5 / -1.0 SD`) | `12.7%` (`1.1%`) | `38.0%` (`2.63 d`) |
 | `V3` (simplificada) | Regla de `1` día con umbrales ampliados (`-1.0 / -1.5 SD`) | `15.7%` (`6.9%`) | `73.3%` (`1.88 d`) |
 
@@ -170,7 +170,7 @@ La opción D (`V2`, media de `7` días frente a banda, la más cercana al enfoqu
 
 ---
 
-### 3.6 RQ5 — Sensibilidad a los parámetros abiertos del motor (`TREND_DROP`, regla `RHR`, media `7d` y ventanas SWC)
+### 3.6 RQ5. Sensibilidad a los parámetros abiertos del motor (`TREND_DROP`, regla `RHR`, media `7d` y ventanas SWC)
 
 **Contexto:** Con la opción B ya implementada para las caídas agudas de HRV (`MAX_CONFIRM_GAP_DAYS = 3`), las simulaciones $H_0$ ([`docs/VALIDATION.md`](VALIDATION.md) §4) muestran que las dos principales fuentes remanentes de falsas alarmas en `BaselineEngine.mc` son las reglas dejadas sin cambios a propósito: (1) la regla de tendencia de `7` días (`TREND_DROP`), que compara `baseline7d` contra `mean60d - 0.5 * effSd` (mitad de ancho que el rango normal de `60` días `± 1 SD` descrito en la guía Pro actual de HRV4Training, consultada el `2026-11-27`) y explica entre `6.8%` y `15.4%` (~`7–15%`) de los días bajo $H_0$; y (2) la regla de un solo día `ELEVATED_RHR` (`todayRhr > rhrMean60d + 1.5 * effRhrSd`), que explica `5.1%–5.6%` (~`5%`) de los días bajo $H_0$. A ello se suman los hiperparámetros estructurales del motor: referencia de `60` días (sobre un máximo de `75` registros), ventana corta de `7` días (`MIN_7D_SAMPLES = 3`), suelo `effSd = 0.08` (Hopkins et al., 2009; Plews et al., 2013; Buchheit, 2014) y la posibilidad de migrar hacia una regla guiada únicamente por la media de `7` días (`V2`).
 
@@ -192,13 +192,13 @@ La opción D (`V2`, media de `7` días frente a banda, la más cercana al enfoqu
 
 - **Métricas:** Tasa de reclasificación (`GREEN`/`AMBER`/`RED`) entre parametrizaciones, contribución desglosada por `reasonCode` (`TREND_DROP`, `ELEVATED_RHR`, `ACUTE_DROP`, `SEVERE_DROP`), sesgo y varianza de `mean60d`/`sd60d` bajo datos faltantes, tasa de falsas alarmas en semanas estables, y sensibilidad/latencia/`AUC-PR` en bloques de carga y enfermedad.
 - **Criterio de falsación:** $H_5$ queda falsada si:
-  - ensanchar la banda de `TREND_DROP` (`0.5 → 1.0 SD`) o modificar `ELEVATED_RHR` reduce las falsas alarmas en semanas estables reales en menos de `3 pp` o degrada la sensibilidad ante episodios verificados de sobrecarga/enfermedad en más de `15 pp` (o añade `> 1.5 d` de latencia);
+  - ensanchar la banda de `TREND_DROP` (`0.5 a 1.0 SD`) o modificar `ELEVATED_RHR` reduce las falsas alarmas en semanas estables reales en menos de `3 pp` o degrada la sensibilidad ante episodios verificados de sobrecarga/enfermedad en más de `15 pp` (o añade `> 1.5 d` de latencia);
   - las clasificaciones resultan prácticamente invariantes a los hiperparámetros de ventana (reclasificación `< 3%` y variaciones `< 1 pp` en falsas alarmas/sensibilidad en todo el rango); o
   - la configuración actual (`60 d / 7 d / 0.5 SD` + `ELEVATED_RHR` a `1` día) domina estrictamente en `AUC-PR` y tasa de falsas alarmas a todas las variantes (incluida `V2`) tanto bajo deriva estacional rápida como en los datos longitudinales reales.
 
 ---
 
-### 3.7 RQ6 — Validez estadística del estimador personal de efectos de etiquetas (`InsightsEngine`)
+### 3.7 RQ6. Validez estadística del estimador personal de efectos de etiquetas (`InsightsEngine`)
 
 **Contexto:** `source/hrv/InsightsEngine.mc` evalúa `6` etiquetas candidatas (excluyendo `TAG_SICK`, `TAG_INJURY` y lecturas con `> 10%` artefactos mediante `isBaselineEligible`) con `effectPct = (exp(meanLnTagged - meanLnUntagged) - 1) * 100` desde `MIN_TAGGED = 3` y `MIN_UNTAGGED = 10` dentro de `<= 75` días, marcando `lowSample` si `nTagged < 6` y ordenando descendentemente por `|effectPct|`. Este esquema afronta tres amenazas estadísticas: alta varianza en muestras pequeñas (`n = 3..5`), confusión temporal/co-ocurrencia y multiplicidad al contrastar `6` hipótesis sobre una serie autocorrelacionada.
 
@@ -294,7 +294,7 @@ El fichero `LICENSE` aplica la **PolyForm Noncommercial License 1.0.0**: el cód
 
 ## 6. Trabajo futuro
 
-1. **Cierre inmediato en hardware real:** verificar en dispositivo físico el guardado FIT al finalizar medición (`commit d83d6b2`), investigar la reescritura `SPORT_GENERIC` → `sport=10` (`training`), perfilar CPU, *watchdog* y *heap* en un `fr245` real, y probar en vivo la restauración de Intervals.icu incluyendo el *fallback* día a día ante `-400`.
+1. **Cierre inmediato en hardware real:** verificar en dispositivo físico el guardado FIT al finalizar medición (`commit d83d6b2`), investigar la reescritura de `SPORT_GENERIC` a `sport=10` (`training`), perfilar CPU, *watchdog* y *heap* en un `fr245` real, y probar en vivo la restauración de Intervals.icu incluyendo el *fallback* día a día ante `-400`.
 2. **Instrumentación de RR brutos para investigación:** implementar y validar el modo opcional de registro de RR brutos + banderas de rechazo en campos *array* del mensaje `SESSION` FIT, resolviendo la limitación actual de auditoría *offline*.
 3. **Validación experimental escalonada:** abordar primero los estudios transversales con referencia ECG/Kubios (`RQ1–RQ3`) y posteriormente la cohorte observacional longitudinal con carga y recuperación (`RQ4–RQ6`).
 4. **Evolución algorítmica respaldada por datos reales:** tras la adopción por simulación de la confirmación a `2` días (opción B), contrastar con evidencia longitudinal los parámetros aún abiertos de `BaselineEngine` (ancho de banda `0.5` vs `1.0 SD` en `TREND_DROP`, regla de un día `ELEVATED_RHR` y opción de solo media de `7` días `V2`), explorar clasificadores ligeros basados en diferencias sucesivas normalizadas (Lipponen & Tarvainen, 2019) viables en `float32` embebido, e incorporar cuantificación de incertidumbre o control de falsos descubrimientos en `InsightsEngine`.
