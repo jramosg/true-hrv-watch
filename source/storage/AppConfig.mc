@@ -261,6 +261,19 @@ module AppConfig {
     }
 
     (:cloud)
+    function sanitizeOptionValue(ov as Object?) as Object? {
+        if ((ov instanceof Number || ov instanceof Float) && (ov as Numeric).toFloat().abs() <= 1000000.0f) {
+            return ov;
+        }
+        if (ov instanceof String) {
+            var sv = IntervalsNotes.trimText(ov as String);
+            if (sv.length() > 48) { sv = sv.substring(0, 48) as String; }
+            if (sv.length() > 0) { return sv; }
+        }
+        return null;
+    }
+
+    (:cloud)
     function sanitizeCustomSlots(rawSlots as Object?) as Array {
         var out = [] as Array;
         if (!(rawSlots instanceof Array)) { return out; }
@@ -282,15 +295,7 @@ module AppConfig {
                 var oa = o as Array;
                 var oLbl = IntervalsNotes.trimText(oa[0] as String);
                 if (oLbl.length() == 0) { continue; }
-                var ov = oa[1];
-                var cv = null as Object?;
-                if ((ov instanceof Number || ov instanceof Float) && (ov as Numeric).toFloat().abs() <= 1000000.0f) {
-                    cv = ov;
-                } else if (ov instanceof String) {
-                    var sv = IntervalsNotes.trimText(ov as String);
-                    if (sv.length() > 48) { sv = sv.substring(0, 48) as String; }
-                    if (sv.length() > 0) { cv = sv; }
-                }
+                var cv = sanitizeOptionValue(oa[1]);
                 if (cv != null) { addUniqueOption(opts, oLbl, cv); }
             }
             if (opts.size() < 2) { continue; }
@@ -303,6 +308,43 @@ module AppConfig {
             }
             seen += tag;
             out.add([code, label, opts, offset] as Array<Object>);
+        }
+        return out;
+    }
+
+    (:cloud)
+    function sanitizeCustomToggles(rawToggles as Object?, usedSlots as Array?) as Array {
+        var out = [] as Array;
+        if (!(rawToggles instanceof Array)) { return out; }
+        var seen = "|";
+        if (usedSlots != null) {
+            for (var k = 0; k < usedSlots.size(); k++) {
+                var us = usedSlots[k];
+                if (us instanceof Array && (us as Array).size() > 0 && ((us as Array)[0] instanceof String)) {
+                    seen += ((us as Array)[0] as String).toLower() + "|";
+                }
+            }
+        }
+        var arr = rawToggles as Array;
+        for (var i = 0; i < arr.size() && out.size() < 6; i++) {
+            var t = arr[i];
+            if (!(t instanceof Array) || (t as Array).size() < 3) { continue; }
+            var ta = t as Array;
+            if (!(ta[0] instanceof String)) { continue; }
+            var code = IntervalsNotes.trimText(ta[0] as String);
+            var tag = "|" + code.toLower() + "|";
+            if (!isValidCustomCode(code) || seen.find(tag) != null) { continue; }
+            var onVal = sanitizeOptionValue(ta[2]);
+            if (onVal == null) { continue; }
+            var label = (ta[1] instanceof String) ? IntervalsNotes.trimText(ta[1] as String) : "";
+            if (label.length() == 0) { label = code; }
+            if (label.length() > 24) { label = label.substring(0, 24) as String; }
+            var offset = 0;
+            if (ta.size() >= 4 && (ta[3] instanceof Number) && (ta[3] as Number) == 1) {
+                offset = 1;
+            }
+            seen += tag;
+            out.add([code, label, onVal, offset] as Array<Object>);
         }
         return out;
     }
@@ -390,5 +432,19 @@ module AppConfig {
     (:nocloud)
     function getCustomSlots() as Array {
         return localSlots();
+    }
+
+    (:cloud)
+    function getCustomToggles() as Array {
+        var cfg = readCloudCheckinConfig();
+        if (cfg != null) {
+            return sanitizeCustomToggles(cfg.get("toggles"), sanitizeCustomSlots(cfg.get("slots")));
+        }
+        return [] as Array;
+    }
+
+    (:nocloud)
+    function getCustomToggles() as Array {
+        return [] as Array;
     }
 }

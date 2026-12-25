@@ -2,6 +2,7 @@ import Toybox.Application.Properties;
 import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Unit tests for Issue #17 custom check-in fields and built-in question toggles.
 // Runs on both fenix7pro and fr245 (`(:test)`).
@@ -169,4 +170,57 @@ function customCheckinConfigPrecedenceCloudOverProperties(logger as Test.Logger)
 
     logger.debug("prop=" + propOk + " cloud=" + cloudOk + " fallback=" + fallbackOk);
     return propOk && cloudOk && fallbackOk;
+}
+
+(:test, :cloudtest)
+function customCheckinTogglesInTagsMenuEmitOnlyWhenOn(logger as Test.Logger) as Boolean {
+    Storage.setValue(AppConfig.CHECKIN_CONFIG_STORE, {
+        "ask" => AppConfig.ASK_SLEEP,
+        "slots" => [
+            ["Legs", "Leg Feel", [["Heavy", 1], ["Fresh", 4]], 0]
+        ],
+        "toggles" => [
+            ["SaunaYesterday", "Sauna", 1, 1],
+            ["ColdPlunge", "Cold", "Yes", 0]
+        ]
+    });
+
+    var result = new HrvModels.HrvMeasurementResult();
+    var view = new QuestionnaireView(result);
+    var del = new QuestionnaireDelegate(view, result, false);
+
+    // Steps contain only built-in sleep (0) and choice slot (5), never toggles
+    var stepsOk = view.steps.size() == 2 && view.steps[0] == 0 && view.steps[1] == 5
+        && del.getCustomToggles().size() == 2;
+
+    // Select choice slot option 2 (Fresh => 4)
+    view.customSel[0] = 2;
+
+    // Toggle Sauna ON, Cold ON, then Cold OFF through TagsMenuDelegate
+    var tDel = new TagsMenuDelegate(del);
+    var saunaItem = new WatchUi.ToggleMenuItem("Sauna", "yesterday", 0, true, null);
+    tDel.onSelect(saunaItem);
+    var coldOn = new WatchUi.ToggleMenuItem("Cold", null, 1, true, null);
+    tDel.onSelect(coldOn);
+    var coldOff = new WatchUi.ToggleMenuItem("Cold", null, 1, false, null);
+    tDel.onSelect(coldOff);
+    var alcItem = new WatchUi.ToggleMenuItem("Alcohol", null, :tag_alc, true, null);
+    tDel.onSelect(alcItem);
+
+    var cf = del.collectCustomFields();
+    var cfOk = cf.size() == 2
+        && cf.get("Legs") == 4
+        && cf.get("SaunaYesterday") == 1
+        && !cf.hasKey("ColdPlunge")
+        && del.getTagsMask() == HrvModels.TAG_ALCOHOL;
+
+    // All toggles OFF leaves only selected choice slot
+    var saunaOff = new WatchUi.ToggleMenuItem("Sauna", "yesterday", 0, false, null);
+    tDel.onSelect(saunaOff);
+    var cfOff = del.collectCustomFields();
+    var offOk = cfOff.size() == 1 && cfOff.get("Legs") == 4 && !cfOff.hasKey("SaunaYesterday");
+
+    Storage.deleteValue(AppConfig.CHECKIN_CONFIG_STORE);
+    logger.debug("steps=" + stepsOk + " cf=" + cfOk + " off=" + offOk);
+    return stepsOk && cfOk && offOk;
 }
