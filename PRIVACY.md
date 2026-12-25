@@ -1,7 +1,7 @@
 # TrueHRV privacy policy / Política de privacidad
 
-**Effective / Vigente desde:** 2026-11-27 · **App version / Versión:** 1.8.0
-**Publisher / Editor:** Jon ("TrueHRV") · **Contact / Contacto:** jonurnieta@gmail.com
+Effective / Vigente desde: 2026-11-27 · **App version / Versión:** 1.9.0
+Publisher / Editor: Jon ("TrueHRV") · Contact / Contacto: jonurnieta@gmail.com
 
 English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))
 
@@ -18,10 +18,10 @@ English first · Español más abajo ([ir a la versión en español](#política-
 - Your readings are stored **on your Garmin watch**.
 - Your watch can create an activity file (FIT) that syncs to **Garmin Connect**
   through Garmin's normal sync. You can switch this off.
-- **Optional (Intervals.icu):** if you turn on Intervals.icu sync and enter your
+- **Optional (Intervals.icu).** If you turn on Intervals.icu sync and enter your
   own API key, your watch sends your readings **directly to Intervals.icu**
   without passing through any developer server.
-- **Optional (TrueHRV Cloud):** if you create a TrueHRV Cloud account and link
+- **Optional (TrueHRV Cloud).** If you create a TrueHRV Cloud account and link
   your watch, synced readings and account data are stored on TrueHRV Cloud so
   you can view analytics on the web. You can export or delete your Cloud data
   and account at any time.
@@ -41,7 +41,7 @@ TrueHRV Cloud, the developer acts as data controller for your Cloud account and
 synced HRV records. The other parties below act independently under their own
 policies:
 
-- **Developer (TrueHRV Cloud):** only if you create a TrueHRV Cloud account or
+- **Developer (TrueHRV Cloud).** Only if you create a TrueHRV Cloud account or
   link your watch.
 - **Garmin** (watch, Garmin Connect, Connect IQ Store, app settings sync).
 - **Intervals.icu**, only if you enable Intervals.icu sync.
@@ -109,7 +109,7 @@ unsynced daily record to `intervals.icu`:
   selected** (for example "Sick" or "Cycle").
 - Your API key, as HTTP Basic authentication.
 
-**Restore from Intervals.icu:** when you tap "Restore from Intervals" in the
+**Restore from Intervals.icu.** When you tap "Restore from Intervals" in the
 watch menu, the watch reads your wellness records from Intervals.icu using
 your own API key and imports only the entries carrying the TrueHRV marker.
 Nothing else changed: there is still no developer-side data collection and
@@ -119,7 +119,7 @@ Data sent to Intervals.icu is governed by
 [Intervals.icu's terms and privacy policy](https://intervals.icu). Turn the
 sync off at any time; delete data on Intervals.icu from your account there.
 
-**API key storage:** the key is an app setting you enter in the Garmin Connect
+**API key storage.** The key is an app setting you enter in the Garmin Connect
 app. Garmin stores app settings with your Garmin account so they sync to your
 watch. Use an Intervals.icu key you can revoke, and revoke it there if you
 stop using the sync.
@@ -155,10 +155,10 @@ TrueHRV Cloud, processing is based on your explicit consent and you can access,
 export, correct or permanently delete your Cloud account and synced readings at
 any time. You control your data directly:
 
-- **Access / portability:** your readings are in the app, in Garmin Connect
+- **Access / portability.** Your readings are in the app, in Garmin Connect
   (FIT), in Intervals.icu if enabled, and in TrueHRV Cloud (with export) if you
   opted in.
-- **Erasure:** delete one reading or all readings from the watch (History
+- **Erasure.** Delete one reading or all readings from the watch (History
   screen: START or tap deletes the selected reading, MENU deletes all, always
   after a confirmation), or uninstall TrueHRV (removes all local app data);
   delete activities in Garmin Connect; delete wellness entries in
@@ -167,7 +167,7 @@ any time. You control your data directly:
   on the watch removes the reading from the watch only: Garmin Connect,
   Intervals.icu and TrueHRV Cloud copies stay until deleted there, and
   "Restore from Intervals" can bring an uploaded day back.
-- **Withdraw consent:** every optional feature (FIT saving, Intervals.icu
+- **Withdraw consent.** Every optional feature (FIT saving, Intervals.icu
   sync, TrueHRV Cloud linking, check-in and tags) is opt-in or skippable and
   can be turned off anytime.
 - Where data is processed (watch, Garmin, Intervals.icu, or optional TrueHRV
@@ -220,10 +220,10 @@ app's Store "What's New". Questions: **jonurnieta@gmail.com**.
 - Tus mediciones se guardan **en tu reloj Garmin**.
 - Tu reloj puede crear una actividad FIT que se sincroniza con **Garmin
   Connect** mediante la sincronización normal de Garmin. Puedes desactivarlo.
-- **Opcional (Intervals.icu):** si activas la sincronización con Intervals.icu
+- **Opcional (Intervals.icu).** Si activas la sincronización con Intervals.icu
   e introduces tu propia clave API, el reloj envía tus mediciones
   **directamente a Intervals.icu** sin pasar por servidores del desarrollador.
-- **Opcional (TrueHRV Cloud):** si creas una cuenta en TrueHRV Cloud y vinculas
+- **Opcional (TrueHRV Cloud).** Si creas una cuenta en TrueHRV Cloud y vinculas
   tu reloj, las lecturas sincronizadas y los datos de tu cuenta se guardan en
   TrueHRV Cloud para el análisis web. Puedes exportar o eliminar tus datos y tu
   cuenta Cloud en cualquier momento.
@@ -244,7 +244,7 @@ TrueHRV Cloud, el desarrollador actúa como responsable del tratamiento de tu
 cuenta Cloud y tus lecturas sincronizadas. Estos terceros actúan de forma
 independiente con sus propias políticas:
 
-- **Desarrollador (TrueHRV Cloud):** solo si creas una cuenta en TrueHRV Cloud
+- **Desarrollador (TrueHRV Cloud).** Solo si creas una cuenta en TrueHRV Cloud
   o vinculas tu reloj.
 - **Garmin** (reloj, Garmin Connect, tienda Connect IQ, sincronización de
   ajustes de la app).
@@ -315,7 +315,7 @@ cada registro diario sin sincronizar a `intervals.icu`:
   estilo de vida que marcaste** (por ejemplo "Sick" o "Cycle").
 - Tu clave API, como autenticación HTTP Basic.
 
-**Restaurar desde Intervals.icu:** cuando pulsas "Restaurar desde Intervals"
+**Restaurar desde Intervals.icu.** Cuando pulsas "Restaurar desde Intervals"
 en el menú del reloj, el reloj lee tus registros de bienestar de
 Intervals.icu con tu propia clave API e importa solo las entradas que llevan
 la marca TrueHRV. No cambia nada más: sigue sin haber recopilación de datos
@@ -326,7 +326,7 @@ Los datos enviados a Intervals.icu se rigen por sus
 la sincronización cuando quieras y borrar los datos desde tu cuenta de
 Intervals.icu.
 
-**Almacenamiento de la clave API:** es un ajuste de la app que introduces en
+**Almacenamiento de la clave API.** Es un ajuste de la app que introduces en
 Garmin Connect. Garmin guarda los ajustes de las apps con tu cuenta para
 sincronizarlos con el reloj. Usa una clave de Intervals.icu que puedas
 revocar y revócala allí si dejas de usar la sincronización.
@@ -365,10 +365,10 @@ explícito y puedes acceder, exportar, rectificar o eliminar permanentemente tu
 cuenta Cloud y tus lecturas sincronizadas en cualquier momento. Controlas tus
 datos directamente:
 
-- **Acceso / portabilidad:** tus mediciones están en la app, en Garmin Connect
+- **Acceso / portabilidad.** Tus mediciones están en la app, en Garmin Connect
   (FIT), en Intervals.icu si lo activas y en TrueHRV Cloud (con exportación) si
   decidiste vincularlo.
-- **Supresión:** elimina una lectura o todas desde el reloj (pantalla
+- **Supresión.** Elimina una lectura o todas desde el reloj (pantalla
   Historial: START o tocar elimina la lectura seleccionada, MENU las elimina
   todas, siempre tras una confirmación), o desinstala TrueHRV (borra todos los
   datos locales de la app); elimina las actividades en Garmin Connect; elimina
@@ -377,7 +377,7 @@ datos directamente:
   desde la web. Eliminar en el reloj solo borra la lectura del reloj: las copias
   en Garmin Connect, Intervals.icu y TrueHRV Cloud permanecen hasta borrarlas
   allí, y «Restaurar desde Intervals» puede recuperar un día ya subido.
-- **Retirar el consentimiento:** todas las funciones opcionales (guardado FIT,
+- **Retirar el consentimiento.** Todas las funciones opcionales (guardado FIT,
   sincronización con Intervals.icu, vinculación con TrueHRV Cloud, cuestionario
   y etiquetas) son voluntarias o se pueden omitir y desactivar en cualquier
   momento.

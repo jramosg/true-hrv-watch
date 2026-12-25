@@ -6,7 +6,7 @@
                 <listEntry value="1">@Strings.SetProtoOrtho</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.measureDurationSec" title="@Strings.SetMeasureDuration">
+        <setting propertyKey="@Properties.measureDurationSec" title="@Strings.MenuDuration">
             <settingConfig type="list">
                 <listEntry value="60">@Strings.SetDur60</listEntry>
                 <listEntry value="90">@Strings.SetDur90</listEntry>
@@ -53,7 +53,7 @@
         <setting propertyKey="@Properties.guidedBreathing" title="@Strings.SetGuidedBreathing">
             <settingConfig type="boolean"/>
         </setting>
-        <setting propertyKey="@Properties.saveFitActivity" title="@Strings.SetSaveFit">
+        <setting propertyKey="@Properties.saveFitActivity" title="@Strings.MenuSaveFit">
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.recordOpticalCompare" title="@Strings.SetOpticalCompare">
@@ -101,6 +101,9 @@
             <setting propertyKey="@Properties.customSlot1Options" title="@Strings.SetSlotOptions">
                 <settingConfig type="alphaNumeric"/>
             </setting>
+            <setting propertyKey="@Properties.customSlot1PrevDay" title="@Strings.SetSlotPrevDay">
+                <settingConfig type="boolean"/>
+            </setting>
         </group>
         <group id="customSlot2" title="@Strings.SetCustomSlot2">
             <setting propertyKey="@Properties.customSlot2Code" title="@Strings.SetSlotCode">
@@ -112,6 +115,9 @@
             <setting propertyKey="@Properties.customSlot2Options" title="@Strings.SetSlotOptions">
                 <settingConfig type="alphaNumeric"/>
             </setting>
+            <setting propertyKey="@Properties.customSlot2PrevDay" title="@Strings.SetSlotPrevDay">
+                <settingConfig type="boolean"/>
+            </setting>
         </group>
         <group id="customSlot3" title="@Strings.SetCustomSlot3">
             <setting propertyKey="@Properties.customSlot3Code" title="@Strings.SetSlotCode">
@@ -122,6 +128,9 @@
             </setting>
             <setting propertyKey="@Properties.customSlot3Options" title="@Strings.SetSlotOptions">
                 <settingConfig type="alphaNumeric"/>
+            </setting>
+            <setting propertyKey="@Properties.customSlot3PrevDay" title="@Strings.SetSlotPrevDay">
+                <settingConfig type="boolean"/>
             </setting>
         </group>
     </settings>

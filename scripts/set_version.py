@@ -25,6 +25,11 @@ MANIFEST = "manifest.xml"
 PORTAL_CHAR_LIMIT = 4000
 APP_NAME_EN = "TrueHRV"
 APP_NAME_ES = "TrueHRV"
+UNICODE_ARROW_RE = re.compile(r"[\u2190-\u21ff\u27f0-\u27ff\u2900-\u297f]")
+FORBIDDEN_PROSE_CHARS = (
+    ("\u2014", "em dash"),
+    ("\u2013", "en dash"),
+)
 
 
 def release_files(v):
@@ -49,13 +54,42 @@ def release_files(v):
 
 
 def portal_text_files(v):
-    """Plain-text Connect IQ Portal fields checked for length and angle brackets."""
+    """Plain-text Connect IQ Portal fields checked for length, angle brackets, and prose punctuation."""
     return (
         f"store/{v}/description_en.txt",
         f"store/{v}/description_es.txt",
         f"store/{v}/whats_new_en.txt",
         f"store/{v}/whats_new_es.txt",
     )
+
+
+def active_doc_files(v):
+    """Active documentation, store listing, and landing page files checked for dashes and Unicode arrows."""
+    return (
+        "README.md",
+        "PRIVACY.md",
+        "docs/index.html",
+        "docs/USER_GUIDE.md",
+        "docs/METHODS.md",
+        "docs/RESEARCH.md",
+        "docs/VALIDATION.md",
+        "docs/ARCHITECTURE.md",
+        "store/STORE_LISTING_EN.md",
+        "store/STORE_LISTING_ES.md",
+        f"store/{v}/PASTE_IN_PORTAL.txt",
+    )
+
+
+def find_forbidden_prose_chars(text):
+    """Return a list of (line_no, char, label) for em dashes, en dashes, or Unicode arrows."""
+    hits = []
+    for line_no, line in enumerate(text.splitlines(), 1):
+        for ch, desc in FORBIDDEN_PROSE_CHARS:
+            if ch in line:
+                hits.append((line_no, ch, desc))
+        for m in UNICODE_ARROW_RE.finditer(line):
+            hits.append((line_no, m.group(0), "Unicode arrow"))
+    return hits
 
 
 def read(rel):
@@ -84,6 +118,12 @@ def validate_portal_field(label, text):
         )
     if len(text) > PORTAL_CHAR_LIMIT:
         raise ValueError(f"{label} exceeds {PORTAL_CHAR_LIMIT} chars ({len(text)})")
+    hits = find_forbidden_prose_chars(text)
+    if hits:
+        line_no, ch, desc = hits[0]
+        raise ValueError(
+            f"{label}:{line_no} contains forbidden {desc} ({ch!r}); use plain ASCII punctuation or words"
+        )
 
 
 def build_paste_in_portal(v):

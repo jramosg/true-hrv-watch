@@ -27,7 +27,7 @@ The app never reads the optical wrist sensor. Every number comes from real beat-
 - Orthostatic test: supine, a 15 s stand-up, then standing. The watch vibrates at each phase change and reports supine and standing rMSSD, peak HR, ΔHR and the stand/supine ratio.
 
 **Signal handling**
-- Rejects beats outside 300–2000 ms and beats that stray from a local median (15 / 20 / 25 % tolerance).
+- Rejects beats outside 300-2000 ms and beats that stray from a local median (15 / 20 / 25 % tolerance).
 - Keeps the large swings of strong respiratory sinus arrhythmia, including paced breathing, instead of flagging them as artifacts.
 - Never bridges rejected beats or radio gaps, so they add no fake differences to rMSSD.
 - Discards poor-signal readings (more than 10 % artifacts or fewer than 20 valid beats) and asks you to repeat.
@@ -35,7 +35,7 @@ The app never reads the optical wrist sensor. Every number comes from real beat-
 
 **Personal baseline**
 - A 60-day normal range of your own ln(rMSSD), mean ± 0.5 SD, compared with a 7-day rolling average.
-- A 1–10 score where 5.0 is your own 60-day mean.
+- A 1-10 score where 5.0 is your own 60-day mean.
 - Green / Amber / Red advice. A single low day stays Green. A second low day confirms the drop.
 - Days tagged Sick or Injury stay out of the baseline. The app needs 4 valid days to leave the building stage.
 - Several days of high HRV with a low resting HR give Amber with "check food & load": it can be adaptation, fatigue or low energy intake.
@@ -134,7 +134,7 @@ Most long-form documents are written in Spanish.
 | [Methods](docs/METHODS.md) | Algorithms with `file:line` trace tags into the source |
 | [Validation](docs/VALIDATION.md) | What has been verified, and what has not |
 | [Research agenda](docs/RESEARCH.md) | Research questions and the path to real-world validation |
-| [Research suite](research/README.md) | Filter validation, simulator harness, engine calibration, FIT analysis |
+| [Research suite](research/README.md) | Filter validation, simulator test runner, engine calibration, FIT analysis |
 | [Store listing (EN)](store/STORE_LISTING_EN.md) · [(ES)](store/STORE_LISTING_ES.md) | Connect IQ Store copy |
 | [Changelog](CHANGELOG.md) | Release history |
 | [Privacy policy](PRIVACY.md) | EN/ES |

@@ -1,6 +1,6 @@
 # TrueHRV Connect IQ Store listing (English)
 
-Version: 1.8.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.9.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -63,7 +63,7 @@ after 20 s without a strap.
 
 ### Signal handling
 
-- Rejects beats outside 30–200 bpm, beats that deviate from a local median
+- Rejects beats outside 30-200 bpm, beats that deviate from a local median
   (Strict 15% / Normal 20% / Lenient 25%) and isolated ectopic-style jumps.
 - Improved filter: it keeps the large beat-to-beat swings of strong
   respiratory sinus arrhythmia, including 6 breaths/min guided breathing,
@@ -78,18 +78,18 @@ after 20 s without a strap.
 
 ### Personal baseline
 
-- **60-day normal range (SWC):** mean ± 0.5 SD of your own ln(rMSSD).
+- **60-day normal range (SWC).** Mean ± 0.5 SD of your own ln(rMSSD).
 - **7-day rolling baseline** compared against that range.
-- **Athlete-relative 1–10 score:** once calibrated, 5.0 is your own
+- **Athlete-relative 1-10 score.** Once calibrated, 5.0 is your own
   60-day average.
-- **Range position:** the summary shows whether today is Above, Within or
+- **Range position.** The summary shows whether today is Above, Within or
   Below your normal range. A **Context** page adds 7-day variability (CV),
   rMSSD/RR and resting HR context (7-day vs 60-day).
-- **Two-day confirmation:** a single mildly low day stays Green, and a
+- **Two-day confirmation.** A single mildly low day stays Green, and a
   single-day HRV drop alone does not turn the advice Red. It takes a
   second low day.
-- Needs 4+ valid days to leave the BUILDING stage. Days tagged Sick or
-  Injury are excluded from your baseline.
+- Needs 4+ valid days to leave the BUILDING stage. TrueHRV excludes days
+  tagged Sick or Injury from your baseline.
 - Elevated resting HR, 7-day downward trends and orthostatic ΔHR feed
   into the advice.
 - Several days of high HRV with a low resting HR give Amber with "check
@@ -107,7 +107,7 @@ after 20 s without a strap.
 ### 60-second check-in
 
 After each test, rate sleep, fatigue, soreness, stress and physical
-readiness (1–5), then add any of **9 lifestyle tags**: Alcohol, Travel,
+readiness (1-5), then add any of **9 lifestyle tags**: Alcohol, Travel,
 Sick / Unwell, Hard Session Yesterday, Late Meal, Late Caffeine,
 Injury / Pain, Menstrual Cycle, Low Intake / Dieting. The Sick and Injury tags make the advice
 more cautious.
@@ -121,7 +121,7 @@ screen adds a 14-day consistency line, for example 11/14 days.
 ### Your data, your files
 
 - **FIT activity** saved to Garmin Connect (can be switched off), with
-  **up to 17 custom fields (0–16)**: rMSSD, ln(rMSSD), HRV score, resting HR,
+  **up to 17 custom fields (0-16)**: rMSSD, ln(rMSSD), HRV score, resting HR,
   SDNN, pNN50, artifacts, readiness, beat-to-beat RR stream, and for the
   orthostatic test stand rMSSD, stand HR, peak HR and ΔHR. Optical Compare
   adds optical rMSSD, optical resting HR, setup and issue flags.
@@ -139,7 +139,7 @@ screen adds a 14-day consistency line, for example 11/14 days.
   seconds at `https://truehrv.jonramos.dev/link` (dashboard at
   `https://truehrv.jonramos.dev`) to view 180-day recovery trends, Poincaré
   SD1/SD2 plots, Lomb-Scargle PSD spectral balance, and Filter Sensitivity
-  Replay (`10–35%`). Works 100% offline on the watch too if you prefer not
+  Replay (`10-35%`). Works 100% offline on the watch too if you prefer not
   to connect.
 - No analytics, no ads.
 - Glance shows your latest status on watches that support glances (not the
@@ -168,10 +168,9 @@ describe compatibility.
 
 ---
 
-## What's New in v1.8.0
+## What's New in v1.9.0
 
-• Configurable morning check-in: turn individual built-in questions on or off and add up to 3 custom check-in fields synced from TrueHRV Cloud or configured in app settings.
-• Improved Optical Compare reliability: activates 1 Hz onboard sensor events, starts FIT recording before opening the optical window, and re-arms a silent listener without interrupting live callbacks or leaking sensor shutdown.
+• Custom check-in questions can belong to yesterday. The watch marks that question as previous day, and Garmin Connect settings include a Previous day toggle for each local slot.
 
 ## Keywords / tags
 
