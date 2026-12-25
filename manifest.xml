@@ -6,7 +6,7 @@
                     entry="TrueHrvApp"
                     launcherIcon="@Drawables.LauncherIcon"
                     minApiLevel="3.2.0"
-                    version="1.5.3">
+                    version="1.9.0">
         <iq:products>
             <!-- Approach -->
             <iq:product id="approachs50"/>
@@ -124,6 +124,7 @@
             <iq:uses-permission id="Communications"/>
             <iq:uses-permission id="Fit"/>
             <iq:uses-permission id="FitContributor"/>
+            <iq:uses-permission id="Sensor"/>
         </iq:permissions>
         <iq:languages>
             <iq:language>eng</iq:language>

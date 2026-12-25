@@ -1,6 +1,6 @@
-# TrueHRV — Ficha de Connect IQ Store (Español)
+# TrueHRV. Ficha de Connect IQ Store (Español)
 
-Versión: 1.5.3 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.9.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -8,7 +8,7 @@ Versión: 1.5.3 · Tipo: Watch App · Idiomas: inglés, español
 
 TrueHRV
 
-## Lema corto (≤ 80 caracteres)
+## Lema corto (80 caracteres como máximo)
 
 HRV matutina y test ortostático con banda pectoral. Sin estimaciones de muñeca.
 
@@ -18,15 +18,17 @@ HRV matutina y test ortostático con banda pectoral. Sin estimaciones de muñeca
 de HRV.** Colócate la banda, pulsa START y obtén una recomendación clara
 Verde / Ámbar / Rojo en aproximadamente un minuto.
 
-TrueHRV nunca lee el sensor óptico de la muñeca. Todos los datos salen de
-intervalos RR reales (latido a latido) enviados por una banda externa ANT+ o
-Bluetooth LE. Si no encuentra banda, la app espera a que conectes una. No
-recurre a datos de muñeca.
+La disposición usa solo intervalos RR reales (latido a latido) enviados por
+una banda externa ANT+ o Bluetooth LE. Si no encuentra banda, la app espera
+a que conectes una. No recurre a datos de muñeca. Comparar óptico está
+activado por defecto y puede registrar el sensor de muñeca en el mismo
+minuto para compararlo; esas lecturas nunca cambian la disposición.
+Desactívalo en Ajustes para no usar el sensor de muñeca.
 
 ### Dos protocolos de test
 
-- **HRV matutina**: una lectura en decúbito supino de 60, 90, 120 o 180 segundos.
-- **Test ortostático guiado**: Supino → 15 s de levantarse → De pie. El reloj
+- **HRV matutina.** Una lectura en decúbito supino de 60, 90, 120 o 180 segundos.
+- **Test ortostático guiado.** Supino, luego 15 s de levantarse, luego de pie. El reloj
   vibra en cada cambio de fase. Cada fase dura 90 s o 120 s. Registra rMSSD
   y frecuencia cardiaca en supino y de pie, la FC máxima al incorporarte y
   la variación de FC (ΔFC).
@@ -60,9 +62,9 @@ tras 20 s sin banda.
 > "¡Sin datos RR!" en lugar de inventar un número. Usa una banda que
 > transmita RR.
 
-### Señal limpia, números honestos
+### Tratamiento de la señal
 
-- Descarta latidos fuera de 30–200 lpm, latidos que se desvían de la mediana
+- Descarta latidos fuera de 30-200 lpm, latidos que se desvían de la mediana
   local (Estricto 15% / Normal 20% / Permisivo 25%) y saltos aislados tipo
   extrasístole.
 - Filtro mejorado: conserva las grandes oscilaciones latido a latido de una
@@ -76,16 +78,16 @@ tras 20 s sin banda.
   latidos válidos) se descarta: no se guarda ni se sincroniza nada, y el
   reloj te pide revisar la banda y repetir la medición.
 
-### Tu propia línea base, no una media poblacional
+### Tu propia línea base
 
-- **Rango normal de 60 días (SWC)**: media ± 0,5 DE de tu propio ln(rMSSD).
+- **Rango normal de 60 días (SWC).** Media ± 0,5 DE de tu propio ln(rMSSD).
 - **Línea base móvil de 7 días** comparada con ese rango.
-- **Puntuación 1–10 relativa al atleta:** una vez calibrada, 5,0 es tu propia
+- **Puntuación 1-10 relativa al atleta.** Una vez calibrada, 5,0 es tu propia
   media de 60 días.
-- **Posición en el rango:** el resumen indica si hoy estás sobre, en o bajo tu
+- **Posición en el rango.** El resumen indica si hoy estás sobre, en o bajo tu
   rango normal. Una página de **Contexto** añade la variabilidad de 7 días
   (CV), rMSSD/RR y el contexto de FC en reposo (7 días frente a 60 días).
-- **Confirmación a dos días:** un día aislado algo bajo sigue en Verde, y una
+- **Confirmación a dos días.** Un día aislado algo bajo sigue en Verde, y una
   caída de HRV de un solo día no basta para el Rojo. Hace falta un segundo
   día bajo.
 - Necesita 4 o más días válidos para salir de la fase CALIBRANDO. Los días
@@ -107,7 +109,7 @@ tras 20 s sin banda.
 ### Check-in de 1 minuto
 
 Tras cada test, valora sueño, fatiga, agujetas, estrés y disposición física
-(1–5) y añade **9 etiquetas de estilo de vida**: Alcohol, Viaje,
+(1-5) y añade **9 etiquetas de estilo de vida**: Alcohol, Viaje,
 Enfermo / Malestar, Sesión dura ayer, Cena tardía, Cafeína tardía,
 Lesión / Dolor, Ciclo menstrual, Ingesta baja / Dieta. Las etiquetas de enfermedad y lesión hacen
 la recomendación más prudente.
@@ -122,9 +124,10 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
 ### Tus datos, tus archivos
 
 - **Actividad FIT** guardada en Garmin Connect (se puede desactivar), con
-  **hasta 13 campos personalizados (0–12)**: rMSSD, ln(rMSSD), puntuación HRV, FC
+  **hasta 17 campos personalizados (0-16)**: rMSSD, ln(rMSSD), puntuación HRV, FC
   en reposo, SDNN, pNN50, artefactos, preparación, flujo RR latido a latido
   y, en el test ortostático, rMSSD de pie, FC de pie, FC máxima y ΔFC.
+  Comparar óptico añade rMSSD óptico, FC óptica en reposo, setup y avisos.
 - **Sincronización directa con Intervals.icu (Wellness)** desde el reloj:
   HRV (rMSSD), SDNN, FC en reposo, readiness, sueño, fatiga, agujetas, estrés
   y un comentario. El comentario siempre empieza con la marca TrueHRV,
@@ -134,11 +137,11 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
   antiguos sin sincronizar se envían por lotes desde el menú.
 - **Restaurar desde Intervals.icu** desde el menú del reloj, por ejemplo tras
   reinstalar o en un reloj nuevo. Solo los días subidos por TrueHRV llevan la marca TrueHRV y se restauran; las entradas escritas a mano o por otras apps se ignoran. Los días que ya están en el reloj nunca se sobrescriben.
-- **Sincronización opcional con TrueHRV Cloud (Beta gratuita — TRUE LABS)**:
-  empareja el reloj en segundos en `https://truehrv.jonramos.dev/link` (panel web
+- **Sincronización opcional con TrueHRV Cloud (Beta gratuita, TRUE LABS).**
+  Empareja el reloj en segundos en `https://truehrv.jonramos.dev/link` (panel web
   en `https://truehrv.jonramos.dev`) para acceder a tendencias de 180 días,
   diagramas de Poincaré SD1/SD2, espectro Lomb-Scargle LF/HF y laboratorio de
-  sensibilidad de filtro (`10–35%`). También funciona 100% offline en el reloj si
+  sensibilidad de filtro (`10-35%`). También funciona 100% offline en el reloj si
   prefieres no conectar ninguna cuenta.
 - Sin analítica, sin anuncios.
 - Glance con tu último estado en los relojes que la admiten (no en la fēnix 5
@@ -168,11 +171,9 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.5.3
+## Novedades de la v1.9.0
 
-• La estabilización empieza al recibir el primer intervalo válido entre latidos. El reloj indica si espera un latido o intenta recuperar la conexión.
-• La pantalla de búsqueda ofrece consejos y en Ajustes puedes ver la banda guardada. La búsqueda por Bluetooth reconoce nombres abreviados y vuelve a intentar la conexión tras 20 segundos.
-• Si se corta el Bluetooth, rMSSD y pNN50 ya no comparan latidos separados por el corte. Tras una interrupción larga de ANT+, el reloj descarta los datos de tiempo obsoletos.
+• Las preguntas propias del check-in pueden ser de ayer. El reloj marca esa pregunta como día anterior, y los ajustes de Garmin Connect incluyen un interruptor Día anterior en cada hueco local.
 
 ## Palabras clave
 

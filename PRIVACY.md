@@ -1,13 +1,13 @@
-# TrueHRV — Privacy Policy / Política de Privacidad
+# TrueHRV privacy policy / Política de privacidad
 
-**Effective / Vigente desde:** 2026-11-27 · **App version / Versión:** 1.5.3
-**Publisher / Editor:** Jon ("TrueHRV") · **Contact / Contacto:** jonurnieta@gmail.com
+Effective / Vigente desde: 2026-11-27 · **App version / Versión:** 1.9.0
+Publisher / Editor: Jon ("TrueHRV") · Contact / Contacto: jonurnieta@gmail.com
 
 English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))
 
 ---
 
-# Privacy Policy (English)
+# Privacy policy (English)
 
 ## 1. Summary
 
@@ -18,16 +18,19 @@ English first · Español más abajo ([ir a la versión en español](#política-
 - Your readings are stored **on your Garmin watch**.
 - Your watch can create an activity file (FIT) that syncs to **Garmin Connect**
   through Garmin's normal sync. You can switch this off.
-- **Optional (Intervals.icu):** if you turn on Intervals.icu sync and enter your
+- **Optional (Intervals.icu).** If you turn on Intervals.icu sync and enter your
   own API key, your watch sends your readings **directly to Intervals.icu**
   without passing through any developer server.
-- **Optional (TrueHRV Cloud):** if you create a TrueHRV Cloud account and link
+- **Optional (TrueHRV Cloud).** If you create a TrueHRV Cloud account and link
   your watch, synced readings and account data are stored on TrueHRV Cloud so
   you can view analytics on the web. You can export or delete your Cloud data
   and account at any time.
-- TrueHRV never reads the optical heart-rate sensor on your wrist. It only
-  uses an external chest strap or armband you connect over ANT+ or Bluetooth
-  LE.
+- Readiness, baseline and history use only an external chest strap or
+  armband you connect over ANT+ or Bluetooth LE. Optical Compare is on by
+  default: during the supine window TrueHRV also records the watch's wrist
+  optical sensor so the FIT file and, if you link TrueHRV Cloud, the Lab
+  can compare it with the strap. Optical readings never change readiness.
+  Turn Optical Compare off in Settings to skip the wrist sensor.
 
 ## 2. Who is responsible
 
@@ -38,14 +41,14 @@ TrueHRV Cloud, the developer acts as data controller for your Cloud account and
 synced HRV records. The other parties below act independently under their own
 policies:
 
-- **Developer (TrueHRV Cloud):** only if you create a TrueHRV Cloud account or
+- **Developer (TrueHRV Cloud).** Only if you create a TrueHRV Cloud account or
   link your watch.
 - **Garmin** (watch, Garmin Connect, Connect IQ Store, app settings sync).
 - **Intervals.icu**, only if you enable Intervals.icu sync.
 
 TrueHRV Cloud is optional. To create an account, request a verification email
 and confirm the address before completing registration. Resend delivers that
-email on the developer’s behalf. Linking a watch at
+email on the developer's behalf. Linking a watch at
 https://truehrv.jonramos.dev/link also uploads up to 75 days of local
 summaries, without raw RR intervals.
 Open TrueHRV Cloud at https://truehrv.jonramos.dev. The Cloud API uses POST
@@ -82,8 +85,9 @@ your watch unless you enable the sync in section 3.3.
 
 If **Save FIT Activity** is on (default), each measurement is saved as a short
 "Morning HRV" or "Ortho HRV" activity. It includes the HRV metrics above as
-custom fields numbered 0 to 12 (fields 0-8 always; fields 9-12, the standing
-metrics, only for the Orthostatic Test) and RR-interval samples. Your watch uploads it
+custom fields numbered 0 to 16 (fields 0-8 always; fields 9-12, the standing
+metrics, only for the Orthostatic Test; fields 13-16, the optical comparison,
+only when Optical Compare is on) and RR-interval samples. Your watch uploads it
 to **Garmin Connect** with the rest of your activities, under
 [Garmin's privacy policy](https://www.garmin.com/privacy/). Garmin may add its
 own device data to the file; TrueHRV does not control that. You can turn the
@@ -105,7 +109,7 @@ unsynced daily record to `intervals.icu`:
   selected** (for example "Sick" or "Cycle").
 - Your API key, as HTTP Basic authentication.
 
-**Restore from Intervals.icu:** when you tap "Restore from Intervals" in the
+**Restore from Intervals.icu.** When you tap "Restore from Intervals" in the
 watch menu, the watch reads your wellness records from Intervals.icu using
 your own API key and imports only the entries carrying the TrueHRV marker.
 Nothing else changed: there is still no developer-side data collection and
@@ -115,7 +119,7 @@ Data sent to Intervals.icu is governed by
 [Intervals.icu's terms and privacy policy](https://intervals.icu). Turn the
 sync off at any time; delete data on Intervals.icu from your account there.
 
-**API key storage:** the key is an app setting you enter in the Garmin Connect
+**API key storage.** The key is an app setting you enter in the Garmin Connect
 app. Garmin stores app settings with your Garmin account so they sync to your
 watch. Use an Intervals.icu key you can revoke, and revoke it there if you
 stop using the sync.
@@ -123,7 +127,10 @@ stop using the sync.
 ### 3.4 What TrueHRV does not do
 
 - No access to your location, contacts, photos, microphone or camera.
-- No use of the watch's optical (wrist) heart-rate sensor.
+- Optical Compare may read the watch's optical (wrist) heart-rate sensor
+  during a measurement. Those readings are used only to compare the strap
+  with the wrist and never for readiness. Turn Optical Compare off in
+  Settings to skip that sensor.
 - No analytics, crash reporting, advertising IDs or third-party SDKs.
 - No sale or sharing of data. No profiling or automated decisions with legal
   effect. The Green/Amber/Red hint is a simple calculation shown only to you.
@@ -138,6 +145,7 @@ stop using the sync.
 | Bluetooth LE (`BluetoothLowEnergy`) | Receive RR intervals from BLE Heart Rate sensors (service 0x180D) |
 | Communications | Optional Intervals.icu upload/restore and optional TrueHRV Cloud sync |
 | FIT (`Fit`) and FIT Contributor | Save the optional activity file to Garmin Connect |
+| Sensor | Record wrist optical intervals for Optical Compare (on by default; can be turned off) |
 
 ## 5. Legal basis and your rights (GDPR / UK GDPR / LOPDGDD)
 
@@ -147,10 +155,10 @@ TrueHRV Cloud, processing is based on your explicit consent and you can access,
 export, correct or permanently delete your Cloud account and synced readings at
 any time. You control your data directly:
 
-- **Access / portability:** your readings are in the app, in Garmin Connect
+- **Access / portability.** Your readings are in the app, in Garmin Connect
   (FIT), in Intervals.icu if enabled, and in TrueHRV Cloud (with export) if you
   opted in.
-- **Erasure:** delete one reading or all readings from the watch (History
+- **Erasure.** Delete one reading or all readings from the watch (History
   screen: START or tap deletes the selected reading, MENU deletes all, always
   after a confirmation), or uninstall TrueHRV (removes all local app data);
   delete activities in Garmin Connect; delete wellness entries in
@@ -159,7 +167,7 @@ any time. You control your data directly:
   on the watch removes the reading from the watch only: Garmin Connect,
   Intervals.icu and TrueHRV Cloud copies stay until deleted there, and
   "Restore from Intervals" can bring an uploaded day back.
-- **Withdraw consent:** every optional feature (FIT saving, Intervals.icu
+- **Withdraw consent.** Every optional feature (FIT saving, Intervals.icu
   sync, TrueHRV Cloud linking, check-in and tags) is opt-in or skippable and
   can be turned off anytime.
 - Where data is processed (watch, Garmin, Intervals.icu, or optional TrueHRV
@@ -201,7 +209,7 @@ app's Store "What's New". Questions: **jonurnieta@gmail.com**.
 
 ---
 
-# Política de Privacidad (Español)
+# Política de privacidad (Español)
 
 ## 1. Resumen
 
@@ -212,15 +220,20 @@ app's Store "What's New". Questions: **jonurnieta@gmail.com**.
 - Tus mediciones se guardan **en tu reloj Garmin**.
 - Tu reloj puede crear una actividad FIT que se sincroniza con **Garmin
   Connect** mediante la sincronización normal de Garmin. Puedes desactivarlo.
-- **Opcional (Intervals.icu):** si activas la sincronización con Intervals.icu
+- **Opcional (Intervals.icu).** Si activas la sincronización con Intervals.icu
   e introduces tu propia clave API, el reloj envía tus mediciones
   **directamente a Intervals.icu** sin pasar por servidores del desarrollador.
-- **Opcional (TrueHRV Cloud):** si creas una cuenta en TrueHRV Cloud y vinculas
+- **Opcional (TrueHRV Cloud).** Si creas una cuenta en TrueHRV Cloud y vinculas
   tu reloj, las lecturas sincronizadas y los datos de tu cuenta se guardan en
   TrueHRV Cloud para el análisis web. Puedes exportar o eliminar tus datos y tu
   cuenta Cloud en cualquier momento.
-- TrueHRV nunca lee el sensor óptico de la muñeca. Solo usa una banda de pecho
-  o brazalete externo que conectes por ANT+ o Bluetooth LE.
+- La disposición, la línea base y el historial usan solo una banda de pecho
+  o brazalete externo que conectes por ANT+ o Bluetooth LE. Comparar óptico
+  está activado por defecto: durante la ventana en supino TrueHRV también
+  registra el sensor óptico de la muñeca para compararlo con la banda en el
+  archivo FIT y, si vinculas TrueHRV Cloud, en el Lab. Las lecturas ópticas
+  nunca cambian la disposición. Desactiva Comparar óptico en Ajustes para
+  no usar el sensor de muñeca.
 
 ## 2. Responsable
 
@@ -231,7 +244,7 @@ TrueHRV Cloud, el desarrollador actúa como responsable del tratamiento de tu
 cuenta Cloud y tus lecturas sincronizadas. Estos terceros actúan de forma
 independiente con sus propias políticas:
 
-- **Desarrollador (TrueHRV Cloud):** solo si creas una cuenta en TrueHRV Cloud
+- **Desarrollador (TrueHRV Cloud).** Solo si creas una cuenta en TrueHRV Cloud
   o vinculas tu reloj.
 - **Garmin** (reloj, Garmin Connect, tienda Connect IQ, sincronización de
   ajustes de la app).
@@ -276,8 +289,9 @@ permanecen en el reloj salvo que actives la sincronización del apartado 3.3.
 
 Si **Guardar actividad FIT** está activado (por defecto), cada medición se
 guarda como una breve actividad "Morning HRV" u "Ortho HRV" con las métricas
-HRV anteriores como campos personalizados numerados del 0 al 12 (los campos
-0-8 siempre; los campos 9-12, de pie, solo en el Test Ortostático) y muestras
+HRV anteriores como campos personalizados numerados del 0 al 16 (los campos
+0-8 siempre; los campos 9-12, de pie, solo en el Test Ortostático; los campos
+13-16, de comparación óptica, solo con Comparar óptico activado) y muestras
 del intervalo RR. El reloj la sube a **Garmin Connect** junto con tus demás
 actividades, bajo la
 [política de privacidad de Garmin](https://www.garmin.com/privacy/). Garmin
@@ -301,7 +315,7 @@ cada registro diario sin sincronizar a `intervals.icu`:
   estilo de vida que marcaste** (por ejemplo "Sick" o "Cycle").
 - Tu clave API, como autenticación HTTP Basic.
 
-**Restaurar desde Intervals.icu:** cuando pulsas "Restaurar desde Intervals"
+**Restaurar desde Intervals.icu.** Cuando pulsas "Restaurar desde Intervals"
 en el menú del reloj, el reloj lee tus registros de bienestar de
 Intervals.icu con tu propia clave API e importa solo las entradas que llevan
 la marca TrueHRV. No cambia nada más: sigue sin haber recopilación de datos
@@ -312,7 +326,7 @@ Los datos enviados a Intervals.icu se rigen por sus
 la sincronización cuando quieras y borrar los datos desde tu cuenta de
 Intervals.icu.
 
-**Almacenamiento de la clave API:** es un ajuste de la app que introduces en
+**Almacenamiento de la clave API.** Es un ajuste de la app que introduces en
 Garmin Connect. Garmin guarda los ajustes de las apps con tu cuenta para
 sincronizarlos con el reloj. Usa una clave de Intervals.icu que puedas
 revocar y revócala allí si dejas de usar la sincronización.
@@ -320,7 +334,10 @@ revocar y revócala allí si dejas de usar la sincronización.
 ### 3.4 Lo que TrueHRV no hace
 
 - No accede a tu ubicación, contactos, fotos, micrófono ni cámara.
-- No usa el sensor óptico de pulso de la muñeca.
+- Comparar óptico puede leer el sensor óptico de pulso de la muñeca durante
+  una medición. Esas lecturas solo sirven para comparar la banda con la
+  muñeca y nunca para la disposición. Desactiva Comparar óptico en Ajustes
+  para no usar ese sensor.
 - Sin analítica, informes de errores, identificadores publicitarios ni SDK de
   terceros.
 - No vende ni comparte datos. No elabora perfiles ni toma decisiones
@@ -337,6 +354,7 @@ revocar y revócala allí si dejas de usar la sincronización.
 | Bluetooth LE (`BluetoothLowEnergy`) | Recibir intervalos RR de sensores BLE de FC (servicio 0x180D) |
 | Communications | Subida y restauración opcionales con Intervals.icu y sincronización opcional con TrueHRV Cloud |
 | FIT (`Fit`) y FIT Contributor | Guardar la actividad opcional en Garmin Connect |
+| Sensor | Registrar intervalos ópticos de muñeca para Comparar óptico (activado por defecto; se puede desactivar) |
 
 ## 5. Base jurídica y tus derechos (RGPD / LOPDGDD)
 
@@ -347,10 +365,10 @@ explícito y puedes acceder, exportar, rectificar o eliminar permanentemente tu
 cuenta Cloud y tus lecturas sincronizadas en cualquier momento. Controlas tus
 datos directamente:
 
-- **Acceso / portabilidad:** tus mediciones están en la app, en Garmin Connect
+- **Acceso / portabilidad.** Tus mediciones están en la app, en Garmin Connect
   (FIT), en Intervals.icu si lo activas y en TrueHRV Cloud (con exportación) si
   decidiste vincularlo.
-- **Supresión:** elimina una lectura o todas desde el reloj (pantalla
+- **Supresión.** Elimina una lectura o todas desde el reloj (pantalla
   Historial: START o tocar elimina la lectura seleccionada, MENU las elimina
   todas, siempre tras una confirmación), o desinstala TrueHRV (borra todos los
   datos locales de la app); elimina las actividades en Garmin Connect; elimina
@@ -359,7 +377,7 @@ datos directamente:
   desde la web. Eliminar en el reloj solo borra la lectura del reloj: las copias
   en Garmin Connect, Intervals.icu y TrueHRV Cloud permanecen hasta borrarlas
   allí, y «Restaurar desde Intervals» puede recuperar un día ya subido.
-- **Retirar el consentimiento:** todas las funciones opcionales (guardado FIT,
+- **Retirar el consentimiento.** Todas las funciones opcionales (guardado FIT,
   sincronización con Intervals.icu, vinculación con TrueHRV Cloud, cuestionario
   y etiquetas) son voluntarias o se pueden omitir y desactivar en cualquier
   momento.

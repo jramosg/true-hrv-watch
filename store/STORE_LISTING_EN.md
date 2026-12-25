@@ -1,6 +1,6 @@
-# TrueHRV — Connect IQ Store Listing (English)
+# TrueHRV Connect IQ Store listing (English)
 
-Version: 1.5.3 · Type: Watch App · Languages: English, Spanish
+Version: 1.9.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -8,7 +8,7 @@ Version: 1.5.3 · Type: Watch App · Languages: English, Spanish
 
 TrueHRV
 
-## Short tagline (≤ 80 chars)
+## Short tagline (80 chars max)
 
 Morning HRV & orthostatic test from your chest strap. No wrist guesswork.
 
@@ -18,15 +18,17 @@ Morning HRV & orthostatic test from your chest strap. No wrist guesswork.
 Wear the strap, press START, and get a clear Green / Amber / Red readiness
 call in about a minute.
 
-TrueHRV never reads the optical sensor on your wrist. Every number comes
-from real beat-to-beat (RR) intervals sent by an external ANT+ or Bluetooth
-LE strap. If no strap is found, the app waits for one. It does not fall back
-to wrist data.
+Readiness uses only real beat-to-beat (RR) intervals sent by an external
+ANT+ or Bluetooth LE strap. If no strap is found, the app waits for one. It
+does not fall back to wrist data. Optical Compare is on by default and can
+record the wrist sensor during the same minute for comparison; those
+readings never change readiness. Turn it off in Settings to skip the wrist
+sensor.
 
 ### Two test protocols
 
-- **Morning HRV** — a single supine reading of 60, 90, 120 or 180 seconds.
-- **Guided Orthostatic Test** — Supine → 15 s Stand-up → Standing. The watch
+- **Morning HRV.** A single supine reading of 60, 90, 120 or 180 seconds.
+- **Guided Orthostatic Test.** Supine, then 15 s stand-up, then standing. The watch
   vibrates at each phase change. Each phase is 90 s or 120 s. It records
   supine and standing rMSSD, heart rate, peak heart rate after standing and
   the heart-rate change (ΔHR).
@@ -54,14 +56,14 @@ or turn off the phone's Bluetooth, or choose ANT+ only if the strap also
 sends ANT+ (Garmin HRM 600, HRM-Pro, Polar H10). The watch shows these tips
 after 20 s without a strap.
 
-> **Warning — armbands that send BPM only.** Some devices, such as the COROS
+> **Warning for armbands that send BPM only.** Some devices, such as the COROS
 > HRM armband, send heart rate without RR intervals. HRV cannot be computed
 > from BPM alone. TrueHRV detects this and shows "No RR Intervals!" instead
 > of a made-up number. Use a strap that transmits RR.
 
-### Clean signal, honest numbers
+### Signal handling
 
-- Rejects beats outside 30–200 bpm, beats that deviate from a local median
+- Rejects beats outside 30-200 bpm, beats that deviate from a local median
   (Strict 15% / Normal 20% / Lenient 25%) and isolated ectopic-style jumps.
 - Improved filter: it keeps the large beat-to-beat swings of strong
   respiratory sinus arrhythmia, including 6 breaths/min guided breathing,
@@ -74,20 +76,20 @@ after 20 s without a strap.
   is discarded: nothing is saved or synced, and the watch asks you to
   check the strap and repeat the measurement.
 
-### Personal baseline, not a population average
+### Personal baseline
 
-- **60-day normal range (SWC):** mean ± 0.5 SD of your own ln(rMSSD).
+- **60-day normal range (SWC).** Mean ± 0.5 SD of your own ln(rMSSD).
 - **7-day rolling baseline** compared against that range.
-- **Athlete-relative 1–10 score:** once calibrated, 5.0 is your own
+- **Athlete-relative 1-10 score.** Once calibrated, 5.0 is your own
   60-day average.
-- **Range position:** the summary shows whether today is Above, Within or
+- **Range position.** The summary shows whether today is Above, Within or
   Below your normal range. A **Context** page adds 7-day variability (CV),
   rMSSD/RR and resting HR context (7-day vs 60-day).
-- **Two-day confirmation:** a single mildly low day stays Green, and a
+- **Two-day confirmation.** A single mildly low day stays Green, and a
   single-day HRV drop alone does not turn the advice Red. It takes a
   second low day.
-- Needs 4+ valid days to leave the BUILDING stage. Days tagged Sick or
-  Injury are excluded from your baseline.
+- Needs 4+ valid days to leave the BUILDING stage. TrueHRV excludes days
+  tagged Sick or Injury from your baseline.
 - Elevated resting HR, 7-day downward trends and orthostatic ΔHR feed
   into the advice.
 - Several days of high HRV with a low resting HR give Amber with "check
@@ -105,7 +107,7 @@ after 20 s without a strap.
 ### 60-second check-in
 
 After each test, rate sleep, fatigue, soreness, stress and physical
-readiness (1–5), then add any of **9 lifestyle tags**: Alcohol, Travel,
+readiness (1-5), then add any of **9 lifestyle tags**: Alcohol, Travel,
 Sick / Unwell, Hard Session Yesterday, Late Meal, Late Caffeine,
 Injury / Pain, Menstrual Cycle, Low Intake / Dieting. The Sick and Injury tags make the advice
 more cautious.
@@ -119,9 +121,10 @@ screen adds a 14-day consistency line, for example 11/14 days.
 ### Your data, your files
 
 - **FIT activity** saved to Garmin Connect (can be switched off), with
-  **up to 13 custom fields (0–12)**: rMSSD, ln(rMSSD), HRV score, resting HR,
+  **up to 17 custom fields (0-16)**: rMSSD, ln(rMSSD), HRV score, resting HR,
   SDNN, pNN50, artifacts, readiness, beat-to-beat RR stream, and for the
-  orthostatic test stand rMSSD, stand HR, peak HR and ΔHR.
+  orthostatic test stand rMSSD, stand HR, peak HR and ΔHR. Optical Compare
+  adds optical rMSSD, optical resting HR, setup and issue flags.
 - **Direct Intervals.icu Wellness sync** from the watch: HRV (rMSSD), SDNN,
   resting HR, readiness, sleep, fatigue, soreness, stress and a comment.
   The comment always starts with the TrueHRV marker, followed by the
@@ -132,11 +135,11 @@ screen adds a 14-day consistency line, for example 11/14 days.
 - **Restore from Intervals.icu** from the watch menu, for example after a
   reinstall or on a new watch. Only days uploaded by TrueHRV carry the TrueHRV marker and are restored; entries written by hand or by other apps are ignored. Days
   already on the watch are never overwritten.
-- **Optional TrueHRV Cloud sync (Free Beta — TRUE LABS)**: pair your watch in
+- **Optional TrueHRV Cloud sync (Free Beta, TRUE LABS).** Pair your watch in
   seconds at `https://truehrv.jonramos.dev/link` (dashboard at
-  `https://truehrv.jonramos.dev`) to unlock 180-day recovery trends, Poincaré
+  `https://truehrv.jonramos.dev`) to view 180-day recovery trends, Poincaré
   SD1/SD2 plots, Lomb-Scargle PSD spectral balance, and Filter Sensitivity
-  Replay (`10–35%`). Works 100% offline on the watch too if you prefer not
+  Replay (`10-35%`). Works 100% offline on the watch too if you prefer not
   to connect.
 - No analytics, no ads.
 - Glance shows your latest status on watches that support glances (not the
@@ -165,11 +168,9 @@ describe compatibility.
 
 ---
 
-## What's New in v1.5.3
+## What's New in v1.9.0
 
-• Warmup starts with the first valid beat interval. The watch shows when it is waiting for a beat or reconnecting.
-• The search screen offers troubleshooting tips. You can see the saved strap in Settings. Bluetooth search handles shortened strap names and retries failed connections after 20 seconds.
-• After a Bluetooth dropout, rMSSD and pNN50 no longer compare beats across the gap. After a long ANT+ interruption, the watch discards outdated timing data.
+• Custom check-in questions can belong to yesterday. The watch marks that question as previous day, and Garmin Connect settings include a Previous day toggle for each local slot.
 
 ## Keywords / tags
 
@@ -184,7 +185,7 @@ Contact: jonurnieta@gmail.com
 Privacy policy: https://truehrv.jonramos.dev/en/privacy/ (also `PRIVACY.md`)
 Tips / Support development: https://buymeacoffee.com/jramosg
 
-## Store Images
+## Store images
 
 | Portal Slot | File | Dimensions | File Size | Garmin Limit |
 |---|---|---|---|---|

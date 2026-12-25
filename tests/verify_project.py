@@ -99,14 +99,14 @@ def check_xml_and_resources():
             fail(f"settings.xml references undefined @Properties.{ref}")
     ok(f"XML @Strings and @Properties references verified ({len(prop_ids)} properties)")
 
-    # Check FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc
+    # Check FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc
     fit_ids_xml = sorted(int(el.attrib["id"]) for el in parsed["resources/fitcontributions/fitcontributions.xml"].findall(".//fitField"))
     fit_rec_src = open(os.path.join(ROOT, "source/export/FitRecorder.mc"), "r", encoding="utf-8").read()
     fit_ids_mc = sorted(int(m) for m in re.findall(r"createField\([^,]+,\s*(\d+),", fit_rec_src))
-    if fit_ids_xml != list(range(13)) or fit_ids_mc != list(range(13)):
+    if fit_ids_xml != list(range(17)) or fit_ids_mc != list(range(17)):
         fail(f"FIT field ID mismatch: XML={fit_ids_xml}, FitRecorder={fit_ids_mc}")
     else:
-        ok("FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc")
+        ok("FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc")
 
     # Check 40x40 default PNG icon + 60x60 round icons
     icon_checks = [("resources/drawables/launcher_icon.png", 40, 40)]
@@ -245,24 +245,50 @@ def check_release_metadata(manifest_root):
             fail(f"{rel}: expected to contain {needle!r} (manifest version {version})")
             bad += 1
 
-    # Also validate Connect IQ Developer Portal limits on plain-text store bundles.
+    # Also validate Connect IQ Developer Portal limits and prose punctuation on plain-text store bundles.
     for rel in sv.portal_text_files(version):
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path):
             continue
         text = open(path, "r", encoding="utf-8").read().strip()
-        if not text:
-            fail(f"{rel}: Connect IQ portal field must not be empty")
+        try:
+            sv.validate_portal_field(rel, text)
+        except ValueError as exc:
+            fail(str(exc))
             bad += 1
-        if "<" in text or ">" in text:
-            fail(f"{rel}: Connect IQ portal rejects angle brackets (< or >)")
+
+    # Verify validate_portal_field rejects em dashes, en dashes, and Unicode arrows.
+    for sample, desc in (
+        ("range 30\u2013200 bpm", "en dash"),
+        ("clean\u2014signal", "em dash"),
+        ("A \u2194 B", "Unicode bidirectional arrow"),
+        ("A \u2192 B", "Unicode right arrow"),
+    ):
+        try:
+            sv.validate_portal_field("test-sample", sample)
+        except ValueError:
+            pass
+        else:
+            fail(f"validate_portal_field failed to reject {desc} ({sample!r})")
             bad += 1
-        if len(text) > sv.PORTAL_CHAR_LIMIT:
-            fail(f"{rel}: {len(text)} chars exceeds Connect IQ {sv.PORTAL_CHAR_LIMIT}-char limit")
-            bad += 1
+
+    # Reject em dashes, en dashes, and Unicode arrows in all active documentation and store files.
+    prose_bad = 0
+    for rel in sv.active_doc_files(version):
+        path = os.path.join(ROOT, rel)
+        if not os.path.exists(path):
+            fail(f"Active documentation file missing: {rel}")
+            prose_bad += 1
+            continue
+        text = open(path, "r", encoding="utf-8").read()
+        for line_no, ch, desc in sv.find_forbidden_prose_chars(text):
+            fail(f"{rel}:{line_no}: forbidden {desc} ({ch!r}) in active documentation")
+            prose_bad += 1
 
     if not bad:
         ok(f"App version {version} consistent across manifest, store/<version> portal bundles, privacy, docs, and CHANGELOG")
+    if not prose_bad:
+        ok(f"Prose punctuation check passed (0 em dashes, en dashes, or Unicode arrows across {len(sv.active_doc_files(version))} active docs and store portal fields)")
 
 
 def check_monkeyc_hygiene(en_ids):
@@ -299,7 +325,7 @@ def check_monkeyc_hygiene(en_ids):
         if stack:
             fail(f"Unclosed delimiter(s) in {rel}: {stack}")
 
-        if "Toybox.Sensor" in src or "registerSensorDataListener" in src:
+        if ("Toybox.Sensor" in src or "registerSensorDataListener" in src) and rel != "source/sensors/OpticalCompareRecorder.mc":
             fail(f"Forbidden internal OHR API usage in {rel}")
         if "startDeviceScan" in src:
             fail(f"Invalid Connect IQ BLE API startDeviceScan in {rel}")
@@ -1813,14 +1839,17 @@ def ref_parse_wellness_entry(d):
     ts = ref_date_to_ts(date_str)
     if ts <= 0:
         return None
-    hrv = d.get("hrv")
+    custom = " | Custom HRV" in comments or any(
+        d.get(k) is not None for k in ("TrueHrvRmssd", "TrueHrvSdnn", "TrueHrvRhr")
+    )
+    hrv = d.get("TrueHrvRmssd" if custom else "hrv")
     if not isinstance(hrv, (int, float)) or float(hrv) <= 0.0:
         return None
     hrv_f = float(hrv)
     ln_rmssd = math.log(hrv_f)
-    sdnn_raw = d.get("hrvSDNN")
+    sdnn_raw = d.get("TrueHrvSdnn" if custom else "hrvSDNN")
     sdnn = float(sdnn_raw) if isinstance(sdnn_raw, (int, float)) and float(sdnn_raw) > 0.0 else 0.0
-    rhr_raw = d.get("restingHR")
+    rhr_raw = d.get("TrueHrvRhr" if custom else "restingHR")
     rhr = float(rhr_raw) if isinstance(rhr_raw, (int, float)) and float(rhr_raw) > 0.0 else 0.0
     readiness_raw = d.get("readiness")
     if isinstance(readiness_raw, (int, float)) and float(readiness_raw) > 0.0:
@@ -2852,6 +2881,14 @@ def run_algorithm_tests():
         }
     ]
 
+    mixed = {"id": "2026-11-20", "hrv": 92, "restingHR": 46,
+             "comments": "TrueHRV | Custom HRV", "TrueHrvRmssd": 68,
+             "TrueHrvRhr": 51}
+    restored = ref_parse_wellness_entry(mixed)
+    assert (restored["rmssd"], restored["rhr"], restored["sdnn"]) == (68, 51, 0)
+    del mixed["TrueHrvRmssd"]
+    assert ref_parse_wellness_entry(mixed) is None
+
     fake_wellness_json = [
         # Unmarked Garmin Connect overnight HRV -> MUST be ignored
         {
@@ -3284,7 +3321,7 @@ def check_intervals_notes_merge():
         fail("IntervalsSync.onCheckResponse must read the day itself on watches that cannot read lists")
     if "var held = _batchMode && holdsReading(days, rec);" not in check:
         fail("IntervalsSync must always write a new measurement (only a retry may skip)")
-    if "sendPut(rec, existing)" not in check:
+    if "sendPut(rec, existing, true)" not in check:
         fail("IntervalsSync.onCheckResponse must pass the day's notes to sendPut")
     if "IntervalsNotes.ownLine(comments as String) != null" not in mc_function_body(src, "holdsReading"):
         fail("IntervalsSync.holdsReading must match TrueHRV's own line only")
@@ -3329,6 +3366,80 @@ def check_watch_checkin_toggle():
     ok("Optional watchCheckin quick-save path verified (no Questionnaire allocation when disabled)")
 
 
+def check_questionnaire_navigation():
+    """Verify multi-step Back navigation, TagsMenu back, and skip confirmation invariants."""
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+    en_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot().findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot().findall(".//string")}
+    solar_en = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-solar/strings/strings.xml")).getroot().findall(".//string")}
+    solar_es = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-solar-spa/strings/strings.xml")).getroot().findall(".//string")}
+
+    for key in ("QuestSkip", "QuestBack", "QuestSkipConfirm"):
+        if not en_map.get(key) or not es_map.get(key):
+            fail(f"Missing or empty {key} in EN/ES strings.xml")
+    if not solar_en.get("QuestBack"):
+        fail("Missing or empty QuestBack in resources-solar/strings/strings.xml")
+    if not solar_es.get("QuestBack"):
+        fail("Missing or empty QuestBack in resources-solar-spa/strings/strings.xml")
+
+    qview = read("source/ui/QuestionnaireView.mc")
+    qdel = read("source/ui/QuestionnaireDelegate.mc")
+
+    qdel_class_match = re.search(r"\bclass\s+QuestionnaireDelegate\b", qdel)
+    tags_class_match = re.search(r"\bclass\s+TagsMenuDelegate\b", qdel)
+    skip_class_match = re.search(r"\bclass\s+SkipConfirmDelegate\b", qdel)
+    if not (qdel_class_match and tags_class_match and skip_class_match):
+        fail("QuestionnaireDelegate.mc missing QuestionnaireDelegate, TagsMenuDelegate, or SkipConfirmDelegate")
+        return
+
+    qdel_body = extract_brace_block(qdel, qdel_class_match.start()) or ""
+    tags_body = extract_brace_block(qdel, tags_class_match.start()) or ""
+    skip_body = extract_brace_block(qdel, skip_class_match.start()) or ""
+
+    on_back = mc_function_body(qdel_body, "onBack") or ""
+    for req in ("if (_step > 0)", "_step -= 1;", "_view.setStepAndValue(_step, _values);", "promptSkipConfirmation();"):
+        if req not in on_back:
+            fail(f"QuestionnaireDelegate.onBack() missing: {req}")
+    if "finalizeAndOpenSummary" in on_back:
+        fail("QuestionnaireDelegate.onBack() must not call finalizeAndOpenSummary directly")
+
+    on_menu = mc_function_body(qdel_body, "onMenu") or ""
+    if "promptSkipConfirmation();" not in on_menu:
+        fail("QuestionnaireDelegate.onMenu() must call promptSkipConfirmation()")
+
+    prompt_fn = mc_function_body(qdel_body, "promptSkipConfirmation") or ""
+    for req in ("WatchUi.pushView(", "new WatchUi.Confirmation(", "Rez.Strings.QuestSkipConfirm", "new SkipConfirmDelegate(self)"):
+        if req not in prompt_fn:
+            fail(f"QuestionnaireDelegate.promptSkipConfirmation() missing: {req}")
+
+    on_skip = mc_function_body(qdel_body, "onSkipConfirmed") or ""
+    if "_view.runWhenVisible(method(:finishSkip));" not in on_skip:
+        fail("QuestionnaireDelegate.onSkipConfirmed() must call _view.runWhenVisible(method(:finishSkip))")
+
+    fin_fn = mc_function_body(qdel_body, "finalizeAndOpenSummary") or ""
+    if "if (_finalized)" not in fin_fn or "_finalized = true;" not in fin_fn:
+        fail("QuestionnaireDelegate.finalizeAndOpenSummary() missing _finalized idempotency guard")
+
+    tags_back = mc_function_body(tags_body, "onBack") or ""
+    if "WatchUi.popView(" not in tags_back:
+        fail("TagsMenuDelegate.onBack() must call WatchUi.popView()")
+    if "finalizeAndOpenSummary" in tags_back:
+        fail("TagsMenuDelegate.onBack() must not call finalizeAndOpenSummary")
+
+    skip_resp = mc_function_body(skip_body, "onResponse") or ""
+    if "WatchUi.CONFIRM_YES" not in skip_resp or "onSkipConfirmed()" not in skip_resp:
+        fail("SkipConfirmDelegate.onResponse() must check WatchUi.CONFIRM_YES and invoke onSkipConfirmed()")
+
+    for fn in ("onShow", "onHide", "runWhenVisible"):
+        if mc_function_body(qview, fn) is None:
+            fail(f"QuestionnaireView.mc missing {fn}()")
+    q_upd = mc_function_body(qview, "onUpdate") or ""
+    if "(_step == 0) ? Rez.Strings.QuestSkip : Rez.Strings.QuestBack" not in q_upd:
+        fail("QuestionnaireView.onUpdate() must choose QuestSkip on step 0 and QuestBack otherwise")
+
+    ok("Questionnaire navigation (step back, TagsMenu back, skip confirmation, dynamic hint) checks passed")
+
+
 def check_warmup_options():
     """The on-watch warmup cycle must offer the same values as settings.xml."""
     settings = open(os.path.join(ROOT, "resources/settings/settings.xml"),
@@ -3366,8 +3477,9 @@ def check_warmup_options():
         strings = open(os.path.join(ROOT, d, "strings/strings.xml"),
                        "r", encoding="utf-8").read()
         for v in expected:
-            if f'id="SetWarmup{v}"' not in strings:
-                fail(f"{d}/strings/strings.xml missing SetWarmup{v}")
+            key = "SetDur60" if v == 60 else f"SetWarmup{v}"
+            if f'id="{key}"' not in strings:
+                fail(f"{d}/strings/strings.xml missing {key}")
 
     if len(ERRORS) == errors_before:
         ok("Warmup options 0/10/15/30/45/60 s match in settings, menu "
@@ -6461,6 +6573,34 @@ def run_backfill_perf_and_cache_tests():
     )
 
 
+def check_reserved_codes_parity():
+    expected = {
+        "id", "date", "created", "updated", "comments", "locked",
+        "ctl", "atl", "ramprate", "ctlload", "atlload", "sportinfo",
+        "weight", "tempweight", "temprestinghr", "restinghr", "hrv",
+        "hrvsdnn", "truehrvrmssd", "truehrvsdnn", "truehrvrhr",
+        "readiness", "sleepsecs", "sleepscore", "sleepquality",
+        "avgsleepinghr", "soreness", "fatigue", "stress", "mood",
+        "motivation", "injury", "spo2", "systolic", "diastolic",
+        "hydration", "hydrationvolume", "baevskysi", "bloodglucose",
+        "lactate", "bodyfat", "abdomen", "vo2max", "steps",
+        "respiration", "kcalconsumed", "menstrualphase",
+        "menstrualphasepredicted",
+    }
+    src = open(os.path.join(ROOT, "source/storage/AppConfig.mc"), "r", encoding="utf-8").read()
+    m = re.search(r'const\s+RESERVED_CODES\s*=\s*"([^"]+)"', src)
+    if not m:
+        fail("AppConfig.mc missing RESERVED_CODES constant")
+        return
+    actual = {tok for tok in m.group(1).split("|") if tok}
+    missing = sorted(expected - actual)
+    extra = sorted(actual - expected)
+    if missing or extra:
+        fail(f"AppConfig.RESERVED_CODES drift: missing={missing} extra={extra}")
+    else:
+        ok(f"AppConfig.RESERVED_CODES parity verified ({len(actual)} codes)")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
@@ -6472,6 +6612,8 @@ if __name__ == "__main__":
     check_interpretation_features()
     check_fit_save_at_measurement_end()
     check_watch_checkin_toggle()
+    check_questionnaire_navigation()
+    check_reserved_codes_parity()
     check_intervals_notes_merge()
     check_warmup_options()
     check_warmup_beat_gate()

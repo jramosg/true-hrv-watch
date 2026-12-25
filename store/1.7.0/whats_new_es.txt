@@ -1,0 +1,6 @@
+Novedades de la 1.7.0
+
+• Comparar óptico registra el sensor óptico de muñeca durante el mismo minuto en decúbito que la banda, para que TrueHRV Cloud pueda mostrar después cuánto se aleja el rMSSD óptico de la banda. La disposición, la línea base y el historial siguen usando solo la banda.
+• Comparar óptico está activado por defecto. Desactívalo en Ajustes si no quieres usar el sensor de muñeca.
+• Los flujos duplicados que copian la banda se descartan. Los campos FIT 13-16 guardan el resumen óptico cuando la comparación es válida.
+• El texto de privacidad cubre ahora el permiso Sensor y Comparar óptico.

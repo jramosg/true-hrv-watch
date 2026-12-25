@@ -15,6 +15,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-23
+
+### Added
+- Custom check-in slots can mark a previous-day answer. The watch shows yesterday on that question, and Garmin Connect settings include a Previous day toggle for each local slot.
+
+## [1.8.1] - 2026-12-23
+
+### Fixed
+- Optical Compare keeps 120 s low-HR captures: a callback gap flags after 3500 ms, beat silence uses the batch RR coverage, and duration coverage allows 10% (90% min coverage).
+- `checkPairing()` clears previous native-HRM and unknown bits before each scan, and counts only enabled non-onboard heart-rate sensors. A saved strap left at Status On still sets setup 7 when it is powered off, not worn, or not connected.
+- If `enableSensorType()` returns false while re-arming, Optical Compare binds the listener again instead of leaving it off.
+
+## [1.8.0] - 2026-12-22
+
+### Added
+- Configurable morning check-in questions: toggle built-in check-in sliders on or off and add up to 3 custom check-in fields synced from TrueHRV Cloud or configured in watch settings (#17).
+
+### Fixed
+- Optical Compare now keeps `Toybox.Sensor` 1 Hz events active while measuring, starts FIT recording before opening the optical window, and re-arms the optical listener only when no pre-record callbacks arrived without turning off onboard HR on teardown.
+
+## [1.7.0] - 2026-12-21
+
+### Added
+- Optical Compare records wrist optical intervals during the supine window
+  (on by default, can be turned off). Readiness, baseline and history stay
+  strap-only. Duplicate streams that copy the strap are discarded. FIT
+  fields 13–16 store the optical summary, and a Cloud-linked watch can
+  upload raw optical intervals for Lab comparison (#61).
+
+## [1.6.0] - 2026-12-21
+
+### Added
+- Manual TrueHRV Cloud sync menu item with pending queue counts (#49).
+- Resumable, bounded, and account-isolated Cloud history backfill (up to 75 days, one eligible reading per day) on pairing, with 402/403 plan-limit handling (#51).
+
+### Changed
+- Send morning rMSSD, SDNN and resting HR to dedicated Intervals.icu fields set up by the Lab, keeping device overnight HRV and resting HR intact (#55).
+- In the watch check-in, BACK now returns to the previous question (including from the tags menu); BACK on the first question or MENU on any step asks for confirmation before skipping.
+- Updated watch privacy copy (`PRIVACY.md`, `docs/index.html`) for optional TrueHRV Cloud opt-in.
+
+### Fixed
+- Save BLE strap preferences only after valid RR intervals arrive (#45).
+- Bound BLE prefix verification to 20 seconds (#44).
+- Retry verified BLE straps safely after connection failures (#46).
+- Cut BLE RR once per contact outage with live strap-contact feedback (#48).
+- Release late BLE links during teardown on exit (#47).
+
 ## [1.5.3] - 2026-12-19
 
 ### Changed
@@ -145,7 +192,7 @@ First public release.
 - **Intervals.icu (optional, your own API key):**
   - Upload: `PUT /api/v1/athlete/{id}/wellness/{yyyy-MM-dd}` with Basic `API_KEY` auth, subjective scores, orthostatic summary, lifestyle tags and a comment that always starts with the `TrueHRV` marker. Unsynced days go in batches (at most 15 per pass, with `athleteId` sanitization and a loop guard) and each upload marks exactly the record it sent (`markSynced(date, ts)`).
   - Restore ("Restore from Intervals" / "Restaurar desde Intervals"): reads the last 75 days in five 15-day chunks (`GET .../wellness?oldest=...&newest=...&fields=...`), with a per-day `GET .../wellness/{yyyy-MM-dd}` fallback on watches that cannot read root JSON arrays. It imports only days whose comment carries the `TrueHRV` marker, never overwrites local records and never imports Garmin's overnight HRV.
-- **TrueHRV Cloud & Web Cockpit (optional, Free Beta — TRUE LABS):**
+- **TrueHRV Cloud & Web Cockpit (optional, Free Beta, TRUE LABS):**
   - Watch pairing & sync: optional `cloudApiBase` (defaults to `https://api.truehrv.jonramos.dev`, device-code pairing at `https://truehrv.jonramos.dev/link`).
   - Cloud analysis engine (`ALGO_VERSION = 2`, FastAPI + PostgreSQL): Poincaré SD1/SD2 ellipse area, Lomb-Scargle PSD spectral balance (`VLF`/`LF`/`HF`), PNS/SNS autonomic indices, Baevsky Stress Index & triangular index, SampEn, 15 s rolling stability windows, interactive Filter Sensitivity Replay (`10–35%`), and Beta Founder / `ENFORCE_PRO_PLAN` + `GRANDFATHER_BETA_FOUNDERS` plan controls.
   - Bilingual EN/ES Obsidian web dashboard (`https://truehrv.jonramos.dev`): 180-day recovery heatmap, Autonomic Quadrant, tag effect forest plot & Spearman check-in correlations, interactive 60-day offline Sample Lab, and GDPR JSON export & account deletion.

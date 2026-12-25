@@ -1,6 +1,6 @@
-# TrueHRV Architecture
+# TrueHRV architecture
 
-## 1. High-Level Flow
+## 1. High-level flow
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
     HS <-->|"PUT & GET /wellness"| IC["IntervalsSync\n(Intervals.icu API)"]
 ```
 
-## 2. Measurement & Orthostatic State Machine
+## 2. Measurement and orthostatic state machine
 
 ```mermaid
 stateDiagram-v2
@@ -34,22 +34,22 @@ stateDiagram-v2
     QUESTIONNAIRE --> SUMMARY: Final eval with tags, save DailyRecord & sync Intervals.icu
 ```
 
-## 3. Sensor Protocol Details
+## 3. Sensor protocol details
 
-- **No Internal OHR Fallback:** `Toybox.Sensor` is intentionally never imported or called. This guarantees every reading reflects true beat-to-beat intervals from an external strap.
+- **No internal OHR fallback.** `Toybox.Sensor` is never imported or called. This guarantees every reading reflects true beat-to-beat intervals from an external strap.
   This also rules out reading the watch's own saved strap through `Sensor.registerSensorDataListener` (`:heartBeatIntervals`): `Sensor.HeartRateData` carries only the intervals, with no field saying which sensor produced them, so nothing would stop wrist (optical) intervals from being recorded when the strap is missing or drops.
-- **ANT+ (`AntHrmReceiver.mc`):** Opens a passive receive-only `Ant.GenericChannel` on ANT+ network (`deviceType = 120`, `radioFrequency = 57`, `messagePeriod = 8070`). Beat interval ticks (`1/1024 s`) wrap at `65536`; Page `4` is used to recover single missed beats (`beatDelta == 2`), while larger drops emit `onAntBeatGap()` so successive-difference pairs are never fabricated. The channel searches for the saved strap's device number; if it has not answered after 30 s (`SensorManager.ANT_PIN_S`), `SensorManager` opens a new receiver with the wildcard device number `0`, so a new or replaced strap is found without "Forget Paired Sensor".
-- **BLE (`BleHrmReceiver.mc`):** Registers GATT Heart Rate Service `0x180D` with `0x2A37` + CCCD `0x2902`, uses a single-flight GATT write guard (`_gattBusy`), decodes 8/16-bit HR and `1/1024 s` RR arrays, and aborts with `STATUS_ERROR_NO_RR` after 15 consecutive packets lacking the bit-4 RR flag.
-- **No strap found (`MeasureView.mc`):** after 20 s of searching the title reads "No strap yet" and the hint line cycles every 3 s through the usual hint and fixes: turn off the phone's Bluetooth (a strap held by a phone stops advertising), try ANT+ Only, wet the strap pads. ANT+ Only mode suggests Auto instead of the phone. A BLE device that is connecting keeps the line.
+- **ANT+ (`AntHrmReceiver.mc`).** Opens a passive receive-only `Ant.GenericChannel` on ANT+ network (`deviceType = 120`, `radioFrequency = 57`, `messagePeriod = 8070`). Beat interval ticks (`1/1024 s`) wrap at `65536`; Page `4` is used to recover single missed beats (`beatDelta == 2`), while larger drops emit `onAntBeatGap()` so successive-difference pairs are never fabricated. The channel searches for the saved strap's device number; if it has not answered after 30 s (`SensorManager.ANT_PIN_S`), `SensorManager` opens a new receiver with the wildcard device number `0`, so a new or replaced strap is found without "Forget Paired Sensor".
+- **BLE (`BleHrmReceiver.mc`).** Registers GATT Heart Rate Service `0x180D` with `0x2A37` + CCCD `0x2902`, uses a single-flight GATT write guard (`_gattBusy`), decodes 8/16-bit HR and `1/1024 s` RR arrays, and aborts with `STATUS_ERROR_NO_RR` after 15 consecutive packets lacking the bit-4 RR flag.
+- **No strap found (`MeasureView.mc`).** After 20 s of searching the title reads "No strap yet" and the hint line cycles every 3 s through the usual hint and fixes: turn off the phone's Bluetooth (a strap held by a phone stops advertising), try ANT+ Only, wet the strap pads. ANT+ Only mode suggests Auto instead of the phone. A BLE device that is connecting keeps the line.
 
-## 4. HRV4Training Signal & Baseline Engine
+## 4. HRV4Training signal and baseline engine
 
-1. **Artifact Rejection (`HrvCalculator.mc`):**
+1. **Artifact rejection (`HrvCalculator.mc`).**
    - Rejects non-physiological intervals outside `[300, 2000]` ms.
    - Tracks an 11-beat sliding window of accepted intervals, computing its local median and MAD so the deviation envelope adapts to smooth high-amplitude respiratory sinus arrhythmia (including 6 breaths/min guided breathing) up to a hard `55%` cap while remaining tight at low HRV around the configured threshold (`15% / 20% / 25%`).
    - Guards continuous beat pairs with an adjacent jump cap (`min(threshold + 5%, 25%)`) relaxed up to `32%` only along a smooth damped linear trend (`pred = prev + 0.65 * (prev - prev2)`), rejects compensatory-pause rebounds immediately following a rejected premature beat, and re-seeds the window after 4 consecutive physiological rejections; any rejected beat or radio gap breaks the adjacent pair chain for `rMSSD` and `pNN50`.
    - The tolerance is widened only if window MAD/median >= 5% (`MAD_WIDEN_MIN_FRAC`). Known trade-off (synthetic data and simulator, no recorded RR yet): with normal or high RSA the effective rejection boundary can lie a few percentage points above the configured threshold, and sustained level shifts can briefly alternate accept/reject (a few beats).
-2. **Baseline Classification (`BaselineEngine.mc`):**
+2. **Baseline classification (`BaselineEngine.mc`).**
    - Filters baseline-eligible records via `isBaselineEligible(r, metric)`: excludes readings with `rmssd <= 0`, `artPct > 10%`, `TAG_SICK`, or `TAG_INJURY` (and, on the normalised metric, `rhr <= 0`; `TAG_LOW_INTAKE` never excludes a day) from the 7-day rolling mean, 60-day HRV/RHR mean/SD/SWC, and `daysCollected` (including today's record when ineligible).
    - Picks the decision series from the `readinessMetric` setting (`evaluate` delegates to `evaluateWith(today, history, metric)`): `ln(rMSSD)` (default) or `ln(rMSSD / mean RR)` = `lnRmssd + ln(rhr / 60000)`. Score, `rangePos` and the drop and trend rules use it; the stored `BaselineStatus` fields (`baseline7d`, `mean60d`, `swc*`, `todayLn`) stay `ln(rMSSD)`. Switching the setting re-scores the stored history (`HistoryStore.refreshForMetric`, from the menu, `onSettingsChanged` and app start), and the setting goes to TrueHRV Cloud as `config.readiness_metric`.
    - Computes 7-day rolling mean of `ln(rMSSD)` (`baseline7d`, tracking sample count in `BaselineStatus.count7`) and 60-day normal range (`mean60d +/- 0.5 * max(sd60d, 0.08)`).
@@ -60,11 +60,11 @@ stateDiagram-v2
    - Computes display-only interpretation fields on `BaselineStatus`: `rangePos` (`-1` below `swcLow`, `0` within or while `BUILDING`, `+1` above `swcHigh`), 7-day coefficient of variation `cv7` / `cv7Valid` (`100 * SD / mean` of eligible 7-day `ln(rMSSD)` when `count7 >= 4`), and the 60-day baseline-eligible orthostatic `dHr` mean (`orthoDhrMean60d` / `orthoCount60d`, displayed on the Orthostatic summary page when `>= 5`). These do not alter advice codes or thresholds.
    - `SummaryView` presents 3 pages for morning readings (Main with normal-range position label, Session Details, Context showing CV 7d, `rMSSD/RR %`, 7d/60d RHR, and baseline days) and a 4th Orthostatic page when applicable.
 
-3. **Personal Tag Insights & Consistency (`InsightsEngine.mc`):**
+3. **Personal tag insights and consistency (`InsightsEngine.mc`).**
    - `computeTagInsights(history)` evaluates each lifestyle tag except `TAG_SICK` and `TAG_INJURY` across records passing `BaselineEngine.isBaselineEligible(r)` (valid signal, not Sick/Injury), splitting into tagged vs untagged days without per-record allocations. Requires `>= 3` tagged and `>= 10` untagged days, computes `effectPct = (exp(meanLnTagged - meanLnUntagged) - 1) * 100`, flags `lowSample` when `nTagged < 6`, and sorts descending by `|effectPct|`. Rendered in `InsightsView` / `InsightsDelegate` (opened via `SELECT`/tap on `TrendsView` on watches that keep at least 13 records, returning via `BACK`).
    - `computeConsistency(history, todayDateKey)` counts unique measured calendar days in the last 14 and 7 days from `DailyRecord.date` (`YYYY-MM-DD`) keys using integer civil-date arithmetic and a 14-bit bitmask (no extra storage or heap allocations), coloring the `HomeView` consistency line amber when `< 5` of the last 7 days have a reading.
 
-## 5. Connect IQ Memory & Glance Isolation
+## 5. Connect IQ memory and glance isolation
 
 - `TrueHrvGlanceView` (`source/ui/GlanceView.mc`) and `TrueHrvApp.getGlanceView()` carry the `(:glance)` annotation.
 - `GlanceView` reads `"hrv_history_v1"` directly from `Toybox.Application.Storage` and uses no foreground modules (`Theme`, `HistoryStore`, `BaselineEngine`, `InsightsEngine`) or foreground string resources, keeping Glance memory footprint minimal across all devices.

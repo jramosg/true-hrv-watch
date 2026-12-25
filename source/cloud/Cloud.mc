@@ -136,7 +136,7 @@ module Cloud {
 
     function addMenuItem(menu as WatchUi.Menu2) as Void {
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuCloud) as String,
+            "TrueHRV Cloud",
             menuLabel(),
             :cloud,
             null
@@ -186,6 +186,129 @@ module Cloud {
             if (mask != AppConfig.intervalsSkip()
                     || Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) == null) {
                 Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, mask);
+            }
+        } catch (ex) {
+        }
+        var d = data as Dictionary;
+        if (d.hasKey("intervals_skip_custom")) {
+            var cl = d.get("intervals_skip_custom");
+            if (cl instanceof Array) {
+                var arr = cl as Array;
+                var pipe = "|";
+                var kept = 0;
+                for (var j = 0; j < arr.size() && kept < 64; j++) {
+                    var cf = arr[j];
+                    if (cf instanceof String && AppConfig.isValidCustomCode(cf as String)) {
+                        var tag = (cf as String).toLower() + "|";
+                        if (pipe.find("|" + tag) == null) {
+                            pipe += tag;
+                            kept += 1;
+                        }
+                    }
+                }
+                try {
+                    var prev = Storage.getValue(AppConfig.CUSTOM_SKIP_STORE);
+                    if (!(prev instanceof String) || !(prev as String).equals(pipe)) {
+                        Storage.setValue(AppConfig.CUSTOM_SKIP_STORE, pipe);
+                    }
+                } catch (ex) {
+                }
+            }
+        }
+    }
+
+    function checkinConfigEquals(a as Object?, b as Dictionary<String, Object>) as Boolean {
+        if (!(a instanceof Dictionary)) {
+            return false;
+        }
+        var da = a as Dictionary;
+        if (da.get("ask") != b.get("ask")) {
+            return false;
+        }
+        var sa = da.get("slots");
+        var sb = b.get("slots") as Array;
+        if (!(sa instanceof Array) || (sa as Array).size() != sb.size()) {
+            return false;
+        }
+        var arrA = sa as Array;
+        for (var i = 0; i < arrA.size(); i++) {
+            var ea = arrA[i];
+            var eb = sb[i] as Array;
+            if (!(ea instanceof Array) || (ea as Array).size() < 3) { return false; }
+            var fa = ea as Array;
+            if (!(fa[0] instanceof String) || !(fa[1] instanceof String) || !(fa[2] instanceof Array)) { return false; }
+            if (!(fa[0] as String).equals(eb[0] as String) || !(fa[1] as String).equals(eb[1] as String)) { return false; }
+            var offA = (fa.size() >= 4 && (fa[3] instanceof Number)) ? fa[3] : 0;
+            var offB = (eb.size() >= 4 && (eb[3] instanceof Number)) ? eb[3] : 0;
+            if (offA != offB) { return false; }
+            var oa = fa[2] as Array;
+            var ob = eb[2] as Array;
+            if (oa.size() != ob.size()) { return false; }
+            for (var j = 0; j < oa.size(); j++) {
+                var pa = oa[j];
+                var pb = ob[j] as Array;
+                if (!(pa instanceof Array) || (pa as Array).size() < 2) { return false; }
+                var qa = pa as Array;
+                if (!(qa[0] instanceof String) || !(qa[0] as String).equals(pb[0] as String) || !qa[1].equals(pb[1])) {
+                    return false;
+                }
+            }
+        }
+        var rawTa = da.get("toggles");
+        var rawTb = b.get("toggles");
+        var ta = (rawTa instanceof Array) ? (rawTa as Array) : ([] as Array);
+        var tb = (rawTb instanceof Array) ? (rawTb as Array) : ([] as Array);
+        if (ta.size() != tb.size()) {
+            return false;
+        }
+        for (var k = 0; k < ta.size(); k++) {
+            var ea2 = ta[k];
+            var eb2 = tb[k] as Array;
+            if (!(ea2 instanceof Array) || (ea2 as Array).size() < 3) { return false; }
+            var ga = ea2 as Array;
+            if (!(ga[0] instanceof String) || !(ga[1] instanceof String)) { return false; }
+            if (!(ga[0] as String).equals(eb2[0] as String) || !(ga[1] as String).equals(eb2[1] as String)) { return false; }
+            if (ga[2] == null || eb2[2] == null || !ga[2].equals(eb2[2])) { return false; }
+            var tOffA = (ga.size() >= 4 && (ga[3] instanceof Number)) ? ga[3] : 0;
+            var tOffB = (eb2.size() >= 4 && (eb2[3] instanceof Number)) ? eb2[3] : 0;
+            if (tOffA != tOffB) { return false; }
+        }
+        return true;
+    }
+
+    function saveCheckinConfig(data as Object?) as Void {
+        if (!(data instanceof Dictionary)) {
+            return;
+        }
+        var d = data as Dictionary;
+        if (!d.hasKey("checkin_config")) {
+            return;
+        }
+        var raw = d.get("checkin_config");
+        if (raw == null) {
+            try {
+                if (Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE) != null) {
+                    Storage.deleteValue(AppConfig.CHECKIN_CONFIG_STORE);
+                }
+            } catch (ex) {
+            }
+            return;
+        }
+        if (!(raw instanceof Dictionary)) {
+            return;
+        }
+        var cfg = raw as Dictionary;
+        var askObj = cfg.get("ask");
+        var ask = (askObj instanceof Number) ? ((askObj as Number) & AppConfig.ASK_ALL) : AppConfig.ASK_ALL;
+        var slots = AppConfig.sanitizeCustomSlots(cfg.get("slots"));
+        var toggles = AppConfig.sanitizeCustomToggles(cfg.get("toggles"), slots);
+        var clean = { "ask" => ask, "slots" => slots } as Dictionary<String, Object>;
+        if (toggles.size() > 0) {
+            clean.put("toggles", toggles);
+        }
+        try {
+            if (!checkinConfigEquals(Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE), clean)) {
+                Storage.setValue(AppConfig.CHECKIN_CONFIG_STORE, clean);
             }
         } catch (ex) {
         }
@@ -322,6 +445,8 @@ module Cloud {
             Storage.deleteValue(OUTBOX_OVERFLOW_KEY);
             Storage.deleteValue(PLAN_LIMIT_KEY);
             Storage.deleteValue(AppConfig.INTERVALS_SKIP_STORE);
+            Storage.deleteValue(AppConfig.CHECKIN_CONFIG_STORE);
+            Storage.deleteValue(AppConfig.CUSTOM_SKIP_STORE);
         } catch (ex) {
         }
     }
@@ -591,6 +716,10 @@ module Cloud {
             "advice" => rec.advice
         } as Dictionary<String, Object>;
 
+        if (rec.customFields != null && rec.customFields.size() > 0) {
+            payload.put("custom_fields", rec.customFields as Object);
+        }
+
         var wantPhases = rec.ortho ? 3 : 1;
         if (rr != null && _phasesOut.size() == wantPhases) {
             payload.put("rr", rr);
@@ -598,6 +727,26 @@ module Cloud {
             if (rec.ortho) {
                 payload.put("peak_stand_hr", rec.pHr);
             }
+        }
+        if (result.hasOptical) {
+            var opt = {
+                "art_pct" => result.opticalArtPct,
+                "valid_beats" => result.opticalValidBeats,
+                "total_beats" => result.opticalTotalBeats,
+                "setup" => result.opticalSetup,
+                "issues" => result.opticalIssues,
+                "callbacks" => result.opticalCallbacks
+            } as Dictionary<String, Object>;
+            if (result.opticalRmssd != null) {
+                opt.put("rmssd", result.opticalRmssd as Float);
+            }
+            if (result.opticalRhr != null) {
+                opt.put("rhr", result.opticalRhr as Float);
+            }
+            if (result.opticalRr != null) {
+                opt.put("rr", result.opticalRr as String);
+            }
+            payload.put("optical", opt);
         }
         return payload as Dictionary;
     }
@@ -691,6 +840,9 @@ module Cloud {
             "tags" => tags,
             "advice" => advice
         } as Dictionary<String, Object>;
+        if (rec.customFields != null && rec.customFields.size() > 0) {
+            payload.put("custom_fields", rec.customFields as Object);
+        }
         return payload as Dictionary;
     }
 
@@ -710,15 +862,18 @@ module Cloud {
             bf.resume();
         }
         // A probe that fails is tried again at the next flush (CloudRestore
-        // resets `_probed`).
-        if (!_probed && _restore == null && isLinked()) {
-            _probed = true;
-            var known = null;
+        // resets `_probed`). Probe once per launch when the outbox is empty so
+        // check-in config edits arrive before the next morning reading, or
+        // immediately whenever either skip store has never been fetched.
+        if (!_probed && _restore == null && _backfill == null && isLinked()) {
+            var missingSkip = false;
             try {
-                known = Storage.getValue(AppConfig.INTERVALS_SKIP_STORE);
+                missingSkip = (Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) == null
+                    || Storage.getValue(AppConfig.CUSTOM_SKIP_STORE) == null);
             } catch (ex) {
             }
-            if (known == null) {
+            if (readOutbox().size() == 0 || missingSkip) {
+                _probed = true;
                 restore(null, true);
             }
         }
@@ -763,6 +918,9 @@ module Cloud {
         if (readOutbox().size() == 0) {
             _syncItem = null;
             flush();
+            if (System.getDeviceSettings().phoneConnected && _restore == null) {
+                restore(null, true);
+            }
             if (item != null) {
                 item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String);
                 WatchUi.requestUpdate();
@@ -980,6 +1138,25 @@ class CloudSync {
             Cloud._forbidden = false;
             Cloud.setPlanLimit(false);
             Cloud.saveSkip(data);
+            Cloud.saveCheckinConfig(data);
+            Cloud._probed = true;
+        }
+        if (responseCode == 422) {
+            var box = Cloud.readOutbox();
+            if (box.size() > 0 && box[0] instanceof Dictionary) {
+                var head = box[0] as Dictionary;
+                if (head.hasKey("custom_fields")) {
+                    head.remove("custom_fields");
+                    if (Cloud.writeOutbox(box)) {
+                        _failed = false;
+                        send();
+                        return;
+                    }
+                    Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
+                    scheduleRetry();
+                    return;
+                }
+            }
         }
         if (responseCode == 200 || responseCode == 201 || responseCode == 422) {
             // 422 means the server will never accept this payload: drop it
@@ -1130,6 +1307,7 @@ class CloudRestore {
             return;
         }
         Cloud.saveSkip(data);
+        Cloud.saveCheckinConfig(data);
         var days = (data as Dictionary).get("days");
         data = null;
         if (days instanceof Array) {
@@ -1210,6 +1388,8 @@ class CloudBackfill {
     private var _inFlight as Boolean = false;
     private var _timer as Timer.Timer? = null;
     var _singleDay as Boolean = false;
+    var _stripCustom as Boolean = false;
+    var _sentCustom as Boolean = false;
     var _records as Array<HrvModels.DailyRecord>? = null;
 
     public function initialize(pending as Array) {
@@ -1223,6 +1403,8 @@ class CloudBackfill {
 
     public function cancel() as Void {
         _records = null;
+        _stripCustom = false;
+        _sentCustom = false;
         var t = _timer;
         if (t != null) {
             t.stop();
@@ -1320,6 +1502,7 @@ class CloudBackfill {
         var limit = _singleDay ? 1 : CHUNK_DAYS;
         var cfg = null as Dictionary<String, Object>?;
         _end = cursor;
+        _sentCustom = false;
         for (var i = eligible.size() - 1; i >= 0 && days.size() < limit; i--) {
             var rec = eligible[i];
             if (rec.ts <= cursor) {
@@ -1328,7 +1511,15 @@ class CloudBackfill {
             if (cfg == null) {
                 cfg = Cloud.readSummaryConfig();
             }
-            days.add(Cloud.buildSummaryPayloadWithConfig(rec, cfg));
+            var payload = Cloud.buildSummaryPayloadWithConfig(rec, cfg);
+            if (payload.hasKey("custom_fields")) {
+                if (_stripCustom) {
+                    payload.remove("custom_fields");
+                } else {
+                    _sentCustom = true;
+                }
+            }
+            days.add(payload);
             _end = rec.ts;
         }
         return days;
@@ -1353,6 +1544,8 @@ class CloudBackfill {
             _records = records.slice(0, keep);
         }
         _singleDay = false;
+        _stripCustom = false;
+        _sentCustom = false;
         resume();
     }
 
@@ -1377,9 +1570,14 @@ class CloudBackfill {
             Cloud.setPlanLimit(false);
             Cloud._forbidden = false;
             Cloud.saveSkip(data);
+            Cloud.saveCheckinConfig(data);
+            Cloud._probed = true;
             advance();
         } else if (responseCode == 422) {
-            if (_singleDay) {
+            if (_singleDay && _sentCustom && !_stripCustom) {
+                _stripCustom = true;
+                resume();
+            } else if (_singleDay) {
                 advance();
             } else {
                 _singleDay = true;

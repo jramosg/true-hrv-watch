@@ -1,4 +1,4 @@
-# TrueHRV v1.5.3 — Guía de usuario
+# TrueHRV v1.9.0 · Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -29,7 +29,10 @@ Garmin, Polar, Wahoo, COROS ni Intervals.icu.
 - La app **TrueHRV** instalada desde [Garmin Connect IQ Store](https://apps.garmin.com/apps/b790225f-3cf1-43fa-ad95-859e65c1fbe1).
 - Una **banda pectoral que envíe intervalos RR** por ANT+ o Bluetooth LE:
   Polar H10 / H9 / Verity Sense, Garmin HRM-Pro / HRM-Dual, Wahoo TICKR.
-- TrueHRV **no usa el sensor óptico de la muñeca**. No hay modo alternativo.
+- TrueHRV calcula tu HRV y disposición **únicamente con la banda pectoral**.
+  El ajuste **Comparar óptico** (activado por defecto) registra en paralelo
+  el sensor óptico de muñeca con fines de comparación, pero nunca sustituye
+  a la banda ni afecta a la disposición.
 - Brazaletes que solo envían BPM (por ejemplo COROS HRM) **no sirven**: sin RR
   no hay HRV. El reloj mostrará "¡Sin datos RR!".
 
@@ -45,23 +48,23 @@ Antes de empezar:
 2. Humedece los electrodos de la banda y colócala bien ajustada bajo el
    pecho. Una mala piel-contacto produce artefactos.
 
-### Opción A — ANT+ (recomendada para el reloj)
+### Opción A. ANT+ (recomendada para el reloj)
 
 ANT+ no se "empareja" y no compite con el móvil.
 
-1. En Polar Beat, abre **Dispositivos → H10 → Ajustes**.
+1. En Polar Beat, abre **Dispositivos**, luego **H10**, luego **Ajustes**.
 2. Activa la transmisión **ANT+** si aparece (en algunos firmwares ya viene
    activa).
 3. Cierra Polar Beat o desconecta la H10 del móvil si quieres probar sin
    interferencias.
 4. En TrueHRV pon **Modo de sensor externo = ANT+ Only** (o Auto).
 
-### Opción B — Bluetooth LE con Dual-BLE
+### Opción B. Bluetooth LE con Dual-BLE
 
 Una H10 normal acepta una sola conexión BLE. Si el móvil (Polar Beat u otra
 app) ya está conectado, el reloj no podrá conectarse.
 
-1. En Polar Beat, abre **Dispositivos → H10 → Ajustes** y activa
+1. En Polar Beat, abre **Dispositivos**, luego **H10**, luego **Ajustes** y activa
    **Bluetooth dual** (Dual Bluetooth), si tu firmware lo ofrece. Así la H10
    admite dos conexiones BLE a la vez: móvil y reloj.
 2. Si no tienes esa opción, cierra Polar Beat por completo y desactiva el
@@ -69,7 +72,7 @@ app) ya está conectado, el reloj no podrá conectarse.
    banda.
 3. En TrueHRV pon **Modo de sensor externo = BLE Only** (o Auto).
 
-> **Consejo:** si Polar Beat tiene la H10 conectada para grabar, el reloj puede
+> **Consejo.** Si Polar Beat tiene la H10 conectada para grabar, el reloj puede
 > quedarse en "Buscando banda". Cierra la app del móvil y vuelve a intentarlo.
 
 ## 3. Primer emparejamiento con el reloj
@@ -104,10 +107,12 @@ Lo mejor es medir **cada día en las mismas condiciones**.
    medición. Si tu protocolo anterior incluía un minuto de reposo antes de
    grabar, elige 60 s y mantenlo. El reloj vibra al comenzar y al terminar.
 5. Responde el check-in (sueño, fatiga, agujetas, estrés, disposición) y marca
-   las etiquetas que apliquen. BACK omite el check-in (o desactiva **Check-in
-   en reloj** en Ajustes si prefieres hacerlo más rápido en la web).
+   las etiquetas que apliquen. `BACK` vuelve a la pregunta anterior (también
+   desde el menú de etiquetas); en la primera pregunta, `BACK` (o `MENU` en
+   cualquier pregunta) pide confirmación para omitir el check-in (o desactiva
+   **Check-in en reloj** en Ajustes si prefieres hacerlo más rápido en la web).
 6. Revisa el resumen (3 páginas, o 4 en test ortostático): pantalla principal
-   con rMSSD, puntuación 1–10, posición respecto a tu rango normal, calidad y
+   con rMSSD, puntuación 1-10, posición respecto a tu rango normal, calidad y
    recomendación; **Detalles** (ln(rMSSD), baseline 7d, rango 60d, SDNN,
    pNN50); y **Contexto** (CV 7d, rMSSD/RR en %, FC en reposo 7d vs 60d ± DE y
    días de baseline).
@@ -115,7 +120,7 @@ Lo mejor es medir **cada día en las mismas condiciones**.
 Si activas **Respiración guiada (6/min)**, el reloj marca "Inhalar / Exhalar".
 Usa esa opción siempre o nunca, no a veces.
 
-**Calidad de la señal:**
+**Calidad de la señal.**
 
 | Calidad | Criterio |
 |---|---|
@@ -133,7 +138,7 @@ HRV ni recomendación Verde/Ámbar/Rojo, no guarda el registro diario ni la
 actividad FIT y no sincroniza con Intervals.icu. En su lugar muestra la pantalla
 **Señal pobre** con el motivo para que revises la banda y repitas la medición.
 
-**Calibración:** necesitas **4 días válidos** para obtener recomendación. Hasta
+**Calibración.** Necesitas **4 días válidos** para obtener recomendación. Hasta
 entonces verás CALIBRANDO (BUILDING). Con 7 o más días el sistema detecta
 caídas severas. Un rango de 60 días sólido llega con las semanas.
 
@@ -155,7 +160,7 @@ Fases:
 El reloj vibra al comenzar cada fase. Se guarda un lap en el FIT al pasar de
 supino a la transición.
 
-**Resultados que verás:**
+**Resultados que verás.**
 
 - rMSSD y FC en supino y de pie.
 - **FC máxima** al levantarte.
@@ -164,7 +169,7 @@ supino a la transición.
   cuánto se desvía el ΔFC de hoy frente a tu media (`+X vs tu media`, solo
   informativo; no cambia los umbrales de aviso).
 
-**Cómo interpretarlos:**
+**Cómo interpretarlos.**
 
 | Señal | Lectura habitual |
 |---|---|
@@ -177,7 +182,7 @@ Lo importante es la **tendencia contra tus propios valores**, no comparar con
 otras personas. Un ΔFC alto un solo día tras dormir mal o beber alcohol no es
 alarmante. Si se repite varios días, tómalo como señal de fatiga acumulada.
 
-> **Seguridad:** si sientes mareo, visión borrosa, dolor torácico o
+> **Seguridad.** Si sientes mareo, visión borrosa, dolor torácico o
 > palpitaciones al ponerte de pie, siéntate o túmbate y detén la prueba.
 > Consulta a un profesional sanitario si ocurre con frecuencia.
 
@@ -185,7 +190,7 @@ alarmante. Si se repite varios días, tómalo como señal de fatiga acumulada.
 
 Puntuaciones 1 a 5: **sueño, fatiga, agujetas, estrés y disposición física**.
 
-**9 etiquetas:**
+**9 etiquetas.**
 
 | Etiqueta | Uso |
 |---|---|
@@ -206,9 +211,9 @@ del cálculo de tu línea base de 7 y 60 días para no distorsionar tu rango nor
 **Ingesta baja** no cambia la recomendación ni sale de la línea base: sirve para
 ver en **Tus etiquetas** y en el Lab cómo se mueve tu HRV esos días.
 
-**Tus etiquetas (Tag Insights) y consistencia:**
+**Tus etiquetas (Tag Insights) y consistencia.**
 
-- **Tus etiquetas:** desde la pantalla **Tendencia** (pulsa `DOWN` desde la
+- **Tus etiquetas.** Desde la pantalla **Tendencia** (pulsa `DOWN` desde la
   pantalla principal; su título cuenta los días dibujados, hasta `14d`), pulsa
   **SELECT (START)** o toca la pantalla para abrir
   **Tus etiquetas**; pulsa **BACK** para volver a Tendencia (y `UP`/`DOWN`
@@ -220,7 +225,7 @@ ver en **Tus etiquetas** y en el Lab cómo se mueve tu HRV esos días.
   **10 días sin ella**; marca con `*` cuando la muestra es baja (`< 6` días).
   Estos porcentajes describen **asociaciones observadas en tus propios datos**,
   no relaciones de causa y efecto.
-- **Indicador de consistencia (14 días):** la pantalla principal muestra cuántos
+- **Indicador de consistencia (14 días).** La pantalla principal muestra cuántos
   días naturales has medido en los últimos 14 días (p. ej. `11/14 días`; en los
   relojes que guardan 7 días, los últimos 7: `6/7 días`), y se
   colorea en **ámbar** si has registrado menos de 5 de los últimos 7 días.
@@ -231,16 +236,16 @@ TrueHRV usa tu **ln(rMSSD)**. Tu **rango normal (SWC)** es la media de los
 últimos 60 días ± 0,5 desviaciones estándar (con una DE mínima de 0,08 para
 evitar rangos demasiado estrechos).
 
-**Puntuación 1–10 relativa al atleta y posición en el rango:**
+**Puntuación 1-10 relativa al atleta y posición en el rango.**
 
-- Una vez calibrado (**4+ días válidos**), la puntuación 1–10 es relativa a tu
+- Una vez calibrado (**4+ días válidos**), la puntuación 1-10 es relativa a tu
   propio baseline de 60 días: `5,0 + 2,5 × z` (acotada entre 1,0 y 10,0), donde
   `z = (ln(rMSSD) hoy − media 60d) / DE efectiva`. Así, `5,0/10` coincide con
   tu media habitual, `7,5/10` es +1 DE y `2,5/10` es −1 DE. Esta misma
   puntuación se muestra en el anillo, el glance, el historial, el campo FIT
-  `hrv_score` y se envía a Intervals.icu como `readiness` (escala 10–100).
+  `hrv_score` y se envía a Intervals.icu como `readiness` (escala 10-100).
 - Mientras estás en **CALIBRANDO** (< 4 días válidos), la puntuación usa la
-  fórmula absoluta anterior `(ln(rMSSD) − 1,5) × 2` (1,0–10,0). Los registros
+  fórmula absoluta anterior `(ln(rMSSD) − 1,5) × 2` (1,0-10,0). Los registros
   antiguos ya guardados conservan su puntuación absoluta original.
 - Cuando estás calibrado, la pantalla principal del resumen indica también si
   hoy estás **Sobre tu rango normal**, **En tu rango normal** o **Bajo tu rango
@@ -258,7 +263,7 @@ evitar rangos demasiado estrechos).
 | Rojo | REST | Descanso o recuperación activa muy ligera |
 | Azul | BUILDING | Aún no hay suficientes días. Sigue midiendo |
 
-**Qué activa cada color (resumen):**
+**Qué activa cada color (resumen).**
 
 - **Rojo**: ln(rMSSD) más de 1 DE por debajo de tu media **dos días seguidos**
   (con 7+ días); o
@@ -276,7 +281,7 @@ evitar rangos demasiado estrechos).
   alta con sueño pobre y HRV bajo la media.
 - **Verde**: nada de lo anterior.
 
-**Reglas prácticas:**
+**Reglas prácticas.**
 
 - Una sola lectura no decide: un día algo bajo no cambia el color, hace falta
   que el día anterior también lo estuviera (como máximo 3 días antes). Mira la
@@ -306,6 +311,7 @@ Express) y algunos desde el menú del reloj.
 | Filtro de artefactos | Estricto 15% / Normal 20% / Permisivo 25% | Normal |
 | Respiración guiada | Sí / No | No |
 | Guardar actividad FIT | Sí / No | Sí |
+| Comparar óptico | Sí / No | Sí |
 | Check-in en reloj | Sí / No | Sí |
 | Métrica de disposición | ln(rMSSD) / Normalizada ln(rMSSD/RR) | ln(rMSSD) |
 | Sincronizar con Intervals.icu | Sí / No | No |
@@ -324,11 +330,37 @@ de HRV que solo se debe a una FC más baja (y la bajada que solo se debe a una
 FC más alta; la regla de FC en reposo elevada sigue avisando). Las pantallas y
 gráficos siguen mostrando ln(rMSSD). Al cambiarla se vuelve a puntuar todo el
 historial del reloj y de TrueHRV Cloud; los días ya enviados a Intervals.icu
-conservan el valor con el que se subieron. En Lab (Mis datos → Métrica de
+conservan el valor con el que se subieron. En Lab (Mis datos, luego Métrica de
 readiness) puedes seguir al reloj o elegir otra métrica solo para Lab; el
 reloj mantiene su ajuste, así que ese día los dos pueden dar consejos
 distintos. La alerta de HRV alta con FC baja
 usa siempre ln(rMSSD).
+
+### Comparación óptica simultánea
+
+El ajuste **Comparar óptico** (`recordOpticalCompare`, activado por defecto y desactivable en Ajustes)
+registra el sensor óptico de la muñeca al mismo tiempo que la banda
+pectoral durante la fase supina para comparar ambas fuentes en Garmin Connect y
+TrueHRV Cloud (incluidos los intervalos ópticos crudos `optical.rr` cuando el reloj está vinculado a Cloud). Si lo desactivas en Ajustes, el sensor óptico no se activa.
+
+- **Requisito en el reloj Garmin.** Antes de medir, abre **Sensores y
+  accesorios** y pon cada banda pectoral guardada (ANT+ y Bluetooth) en
+  Estado Desactivado. Una banda en Estado Activado sigue contando aunque
+  esté apagada, no se lleve puesta o no esté conectada. Mantén la banda
+  puesta en el pecho. TrueHRV conecta con la banda directamente por su
+  propio canal ANT+/BLE. Si la banda sigue en Estado Activado, Garmin
+  puede reenviar los intervalos de la banda por el callback óptico del
+  sistema en lugar de los de la muñeca.
+- **Exclusión de duplicados y calidad.** TrueHRV comprueba los sensores nativos
+  activos y compara 1 a 1 toda la secuencia bruta de intervalos ópticos frente
+  a la banda en supino (incluidos los latidos rechazados). Si ambas secuencias
+  son idénticas (`issues & 32`), o si el emparejamiento no se puede verificar o
+  muestra una banda nativa activa (`setup != 3`, `issues & 16`), o si hay
+  huecos o cobertura incompleta, los resúmenes `optical_rmssd` y `optical_rhr`
+  se descartan (`null`) para no contaminar la comparativa.
+- **Disposición 100% con banda pectoral.** Los datos ópticos nunca modifican
+  `rmssd`, `rhr`, la puntuación, el baseline de 7/60 días, la recomendación
+  Verde/Ámbar/Rojo ni el historial guardado en el reloj.
 
 ### Historial: eliminar lecturas
 
@@ -354,7 +386,7 @@ La sincronización se hace **directamente desde el reloj**, a la API de
 Intervals.icu, con tu propia clave. No pasa por ningún servidor del
 desarrollador. Necesitas el móvil conectado al reloj por Bluetooth.
 
-1. En Intervals.icu abre **Settings → Developer Settings** y pulsa
+1. En Intervals.icu abre **Settings**, luego **Developer Settings**, y pulsa
    **Generate API Key**. Cópiala.
 2. En ese mismo lugar verás tu **Athlete ID** (empieza por "i", por ejemplo
    `i12345`). Con `0` TrueHRV usa tu propio usuario.
@@ -376,53 +408,43 @@ línea `TrueHRV` con el mismo rMSSD (porque la escribió TrueHRV Cloud, por
 ejemplo), la da por enviada y no vuelve a escribir ese día. Si no consigue leer
 el día, no lo escribe: la medición queda "Pend." y se reintenta más tarde.
 
-**Con TrueHRV Cloud:** si el reloj está vinculado y en la web tienes
+**Con TrueHRV Cloud.** Si el reloj está vinculado y en la web tienes
 Intervals.icu conectado con la opción **Enviar mediciones nuevas, check-in y
 etiquetas a Intervals.icu** activada, el servidor también envía a
 Intervals.icu las mediciones nuevas de los dos últimos días al recibirlas.
 Espera un minuto para dar prioridad al reloj y no escribe un día que ya
 tenga esa medición, así que el día se escribe una sola vez.
 
-**Qué se envía (Wellness del día):** HRV (rMSSD), SDNN, FC en reposo,
+**Qué se envía (Wellness del día).** HRV (rMSSD), SDNN, FC en reposo,
 readiness, y si respondiste el check-in: sueño, fatiga, agujetas y estrés.
 En las notas (`comments`) TrueHRV escribe una sola línea, que empieza con la
 marca `TrueHRV` seguida de las etiquetas y, en el test ortostático, un
 resumen supino / de pie / FC máxima / ΔFC. Tus propias notas se conservan;
 la línea de TrueHRV va al final.
 
-**Evitar que Garmin sobrescriba FC en reposo y HRV:** si además tienes
-activada la descarga de bienestar de Garmin Connect en Intervals.icu, entra en
-**Settings → Connections → Garmin Connect → Wellness** (icono del lápiz) y
-desmarca **Resting HR** y **HRV (rMSSD)**. Si no, el resumen diario de Garmin
-puede pisar más tarde durante el día la FC en reposo de tu medición matutina,
-mezclando dos fuentes distintas en la gráfica `HRV:HR` de Intervals.icu y al
-restaurar historial en el reloj.
+**Conservar las mediciones del dispositivo.** Antes del primer envío,
+conecta Intervals.icu en el Lab y sincroniza. El Lab crea automáticamente
+`TrueHrvRmssd`, `TrueHrvSdnn` y `TrueHrvRhr`. Deja activados los campos
+de HRV y FC en reposo de Garmin Connect o de tu dispositivo para comparar
+ambas fuentes en el Lab.
 
-**Restaurar historial desde Intervals.icu:** si cambias de reloj o reinstalas
+**Restaurar historial desde Intervals.icu.** Si cambias de reloj o reinstalas
 la app, abre el menú de TrueHRV en el reloj y pulsa **Restaurar desde
 Intervals**. El reloj descarga los últimos 75 días en bloques de 15 días (o
 día a día automáticamente en relojes que no pueden leer listas JSON, en cuyo
 caso puede tardar unos minutos) e importa **únicamente los días cuyo comentario
-lleva la marca `TrueHRV`** (con `hrv > 0`), sin sobrescribir ningún día que ya
-esté guardado en el reloj. Así no se mezclan los valores de HRV nocturna de
-Garmin con tu línea base matutina de TrueHRV, siempre que hayas desmarcado
-**Resting HR** y **HRV (rMSSD)** en la conexión de Garmin (ver arriba).
+lleva la marca `TrueHRV`** con rMSSD positivo, sin sobrescribir días guardados.
+Las nuevas lecturas usan los campos de TrueHRV. Solo las lecturas antiguas
+con marca de TrueHRV se restauran desde los campos integrados.
 Si ningún día lleva la marca, el menú muestra **0 días TrueHRV**: las
 lecturas que guardas en Intervals.icu desde otra app (Kubios en `hrv` o en un
 campo personalizado) no se restauran así. Para esas, usa **Restaurar de la
 nube** (abajo).
 
-**Campos que mapeaste en la web:** si en TrueHRV Cloud (Mis datos → mapeo de
-campos de Intervals.icu) apuntas un campo integrado (`hrv`, `restingHR` o
-`hrvSDNN`) a tus propias lecturas, por ejemplo de Kubios, el reloj lo sabe al
-subir cada medición o restaurar desde la nube, y no escribe nunca sobre ese
-campo: deja fuera `restingHR` o `hrvSDNN` si están mapeados. Con `hrv`
-mapeado el reloj no escribe nada en Intervals.icu y da la medición por
-enviada, porque una línea `TrueHRV` junto a tu propio `hrv` haría que ese
-valor se leyera como una medición de TrueHRV. **Restaurar desde Intervals**
-tampoco lee los campos mapeados.
+Al restaurar lecturas antiguas, el reloj omite los campos integrados
+que hayas asignado a otra fuente en la web.
 
-**Restaurar historial desde TrueHRV Cloud:** con el reloj vinculado, el menú
+**Restaurar historial desde TrueHRV Cloud.** Con el reloj vinculado, el menú
 de TrueHRV tiene **Restaurar de la nube**, que se ejecuta además una vez nada
 más vincular el reloj. Descarga del portal los últimos 75 días en bloques de
 15, la última medición de cada día (la misma que muestra la web), y añade los
@@ -436,7 +458,7 @@ La clave API es privada. No la compartas ni la publiques.
 ## 10. Campos FIT
 
 Con "Guardar actividad FIT" activo, cada test se guarda como actividad
-genérica en Garmin Connect con hasta 13 campos (0 a 12):
+genérica en Garmin Connect con hasta 17 campos (0 a 16):
 
 | # | Campo | Unidad |
 |---|---|---|
@@ -453,6 +475,10 @@ genérica en Garmin Connect con hasta 13 campos (0 a 12):
 | 10 | stand_hr (solo ortostático) | bpm |
 | 11 | peak_hr (solo ortostático) | bpm |
 | 12 | delta_hr (solo ortostático) | bpm |
+| 13 | optical_rmssd (solo con Comparar óptico y sin avisos) | ms |
+| 14 | optical_rhr (solo con Comparar óptico y sin avisos) | bpm |
+| 15 | optical_setup (máscara de bits, solo con Comparar óptico) | nivel |
+| 16 | optical_issues (máscara de bits, solo con Comparar óptico) | nivel |
 
 La actividad FIT se cierra y guarda en cuanto termina la medición (antes del check-in), de modo que el tiempo total y la gráfica de intervalos RR en Garmin Connect reflejen solo la medición y no el tiempo del check-in. Por ello, el campo `readiness` (campo 7) del archivo FIT guarda la evaluación provisional previa a las etiquetas y puntuaciones subjetivas, mientras que el resumen del reloj, el historial y Intervals.icu sí incluyen tu check-in y tus etiquetas.
 
@@ -501,18 +527,20 @@ reloj, banda, versión de TrueHRV y el protocolo de sensor elegido.
 
 # English summary
 
-**TrueHRV** computes morning HRV (rMSSD) from an external chest strap. It
-never uses the wrist optical sensor. It is a wellness tool, not a medical
-device, and is not affiliated with Garmin, Polar, Wahoo, COROS or
+**TrueHRV** computes morning HRV (rMSSD), baseline, score, and readiness advice
+exclusively from an external chest strap. **Optical Compare** (on by default)
+can record the wrist optical sensor alongside the chest strap during the
+supine window for benchmarking only. It is a wellness tool, not a
+medical device, and is not affiliated with Garmin, Polar, Wahoo, COROS or
 Intervals.icu.
 
-**Install:** [Garmin Connect IQ Store](https://apps.garmin.com/apps/b790225f-3cf1-43fa-ad95-859e65c1fbe1).
+**Install.** [Garmin Connect IQ Store](https://apps.garmin.com/apps/b790225f-3cf1-43fa-ad95-859e65c1fbe1).
 
-**Straps:** Polar H10 / H9 / Verity Sense, Garmin HRM-Pro / HRM-Dual, Wahoo
+**Straps.** Polar H10 / H9 / Verity Sense, Garmin HRM-Pro / HRM-Dual, Wahoo
 TICKR. The strap must send RR intervals. BPM-only armbands (e.g. COROS HRM)
 show "No RR Intervals!".
 
-**Polar H10 setup (Polar Beat):**
+**Polar H10 setup (Polar Beat).**
 
 - *ANT+:* enable ANT+ transmission in the H10 settings, set TrueHRV sensor
   mode to ANT+ Only (or Auto).
@@ -525,7 +553,7 @@ shows the saved strap next to the option to forget it. After a failed Bluetooth
 pairing, the watch waits 20 s before retrying that strap. During a measurement,
 a banner shows when the watch is reconnecting.
 
-**Morning protocol:** measure on waking, supine, same conditions daily.
+**Morning protocol.** Measure on waking, supine, same conditions daily.
 Duration 60 s (default), 90 s, 120 s or 180 s. Answer the check-in and add any of
 the 9 tags (Low Intake / Dieting keeps the day in the baseline and only feeds
 Tag Insights). You need 4 valid days before advice appears. The Home screen also
@@ -533,7 +561,7 @@ shows your 14-day measurement consistency (e.g. `11/14 days`; `6/7 days` on the
 watches that keep 7 days), highlighted in amber when you have fewer than 5
 readings in the last 7 days.
 
-**Tag Insights:** on the **HRV Trend** screen (`DOWN` from Home; its title counts
+**Tag Insights.** On the **HRV Trend** screen (`DOWN` from Home; its title counts
 the plotted days, up to `14d`), press
 **SELECT (START)** or tap the screen to open **Tag Insights** (`BACK` returns to
 Trends; `UP`/`DOWN` scrolls if more than 4 tags qualify). For each lifestyle tag
@@ -542,18 +570,18 @@ tagged days compared with untagged baseline-eligible days (requiring ≥ 3 tagge
 and ≥ 10 untagged days, with a `*` low-sample marker below 6 tagged days). These
 values reflect associations in your own historical data, not causal claims.
 
-**Orthostatic test:** Supine (90 or 120 s) → 15 s stand-up → Standing (90 or
+**Orthostatic test.** Supine (90 or 120 s), then 15 s stand-up, then Standing (90 or
 120 s). TrueHRV records supine and standing rMSSD and HR, peak HR and ΔHR.
 ΔHR ≥ 25 bpm gives Amber. ΔHR ≥ 28 bpm with low ln(rMSSD) gives Red. Stop if
 you feel dizzy or faint.
 
-**Green / Amber / Red:** your 60-day normal range is the mean ± 0.5 SD of
+**Green / Amber / Red.** Your 60-day normal range is the mean ± 0.5 SD of
 ln(rMSSD). A low day on its own does not change the colour: Red needs two
 days in a row below mean − 1 SD, and Amber needs today below mean − 1 SD or two
 days in a row below the range (the summary still shows "Below normal range").
 Green = PROCEED (train as planned). Amber = REDUCE (low
 intensity). Red = REST. BUILDING = not enough days yet. Once calibrated (4+
-valid days), the 1–10 score is athlete-relative (`clamp(5.0 + 2.5 * z, 1, 10)`,
+valid days), the 1-10 score is athlete-relative (`clamp(5.0 + 2.5 * z, 1, 10)`,
 so 5.0 = your 60-day mean) and is shared across the ring, glance, history, FIT
 `hrv_score`, and Intervals.icu `readiness`; while BUILDING it falls back to the
 absolute `(ln(rMSSD) - 1.5) * 2` formula, and previously saved records keep
@@ -573,12 +601,12 @@ Metric** setting decides the advice on ln(rMSSD) (default) or on normalised
 ln(rMSSD/RR). The Home bar, the HRV Trend and the Details page follow it:
 the 7-day mean and the normal range read in ms under ln(rMSSD), or as
 rMSSD/RR in % under the normalised metric (the same value as Intervals.icu's
-HRV:HR). Switching re-scores the history on the watch and in TrueHRV Cloud. In Lab (My data → Readiness
+HRV:HR). Switching re-scores the history on the watch and in TrueHRV Cloud. In Lab (My data, then Readiness
 metric) you can follow the watch or pick a metric for Lab only. Poor-signal
 readings (>10% artifacts or <20 valid beats) are discarded without advice,
 FIT save, or sync so you can check the strap and repeat the measurement.
 
-**Intervals.icu:** in Intervals.icu go to Settings → Developer Settings and
+**Intervals.icu.** In Intervals.icu go to Settings, then Developer Settings, and
 create an API key. In the TrueHRV settings (Garmin Connect) enable Sync to
 Intervals.icu, paste the key and keep Athlete ID at 0 (or enter yours). Your
 phone must be connected to the watch. Unsynced days are sent in batch from
@@ -586,17 +614,16 @@ the "Sync Intervals.icu" menu item. Every upload writes one line starting
 with the `TrueHRV` marker in the wellness `comments` field: the watch reads
 the day first and replaces only that line, so notes you write in
 Intervals.icu are kept, and a day it cannot read is left for a later retry.
-If Intervals.icu also downloads
-wellness from Garmin Connect, uncheck **Resting HR** and **HRV (rMSSD)** under
-*Settings → Connections → Garmin Connect → Wellness*; otherwise Garmin's daily
-summary can overwrite TrueHRV's same-session resting HR later in the day,
-skewing Intervals.icu's `HRV:HR` chart and watch restore. After a reinstall or
+Before uploading, sync Intervals.icu in the Lab once. It sets up
+`TrueHrvRmssd`, `TrueHrvSdnn` and `TrueHrvRhr` automatically. Keep your
+device's HRV and resting HR enabled for comparison in the Lab.
+After a reinstall or
 on a new watch, use **Restore from Intervals** in the watch menu to fetch the
 last 75 days (in 15-day chunks, or automatically day-by-day on watches that
 cannot read lists, where restore may take a few minutes): only days marked with
 `TrueHRV` are restored, so existing local days are never overwritten and
-Garmin's overnight values stay out of your morning baseline as long as
-**Resting HR** and **HRV (rMSSD)** are unchecked on the Garmin connection above.
+new readings use only the TrueHRV fields. Older marked days still use the
+original built-in fields, which may have changed since the measurement.
 When no day carries the marker, the item reads **0 TrueHRV days**: readings
 you keep in Intervals.icu from another app (Kubios in `hrv`, or a custom field)
 are not restored this way. Map those fields in TrueHRV Cloud and import them
@@ -605,7 +632,7 @@ fetches the last 75 days from the portal, imported readings included, and runs
 once right after linking. Not on the Forerunner 245, fēnix 6 / 6S, Enduro or
 Instinct 3 Solar 45 mm.
 
-**History and deleting readings:** the History screen (`UP` from Home, or
+**History and deleting readings.** The History screen (`UP` from Home, or
 `DOWN` from Trends) highlights the selected reading. `START` or a tap on the
 selected row (or on the hint line) deletes that reading (a tap on another row
 selects it first) and `MENU` deletes all readings, always after a
@@ -616,14 +643,31 @@ days back. Deleting days changes the baseline, the 60-day normal range and
 the consistency line, and with fewer than 4 valid days the baseline returns
 to BUILDING.
 
-**Low-memory watches:** on the Forerunner 245, fēnix 6 / 6S and Enduro (the
+**Low-memory watches.** On the Forerunner 245, fēnix 6 / 6S and Enduro (the
 128 KB class) TrueHRV keeps only the **last 7 days** of readings; all other
 watches keep 75. With 7 days Insights does not have enough data, so it does not
 open on these watches (**SELECT** on the Trend screen does nothing), and the
 normal range is built from those 7 days. If more days
 were already stored, the 7 most recent are kept when the app starts.
 
-**FIT:** up to 13 fields (0–12) are saved per test as a generic-sport activity.
+**Optical Compare.** Enabled by default and toggleable off in Settings, it records
+wrist optical intervals during the exact same supine window as your chest strap
+for benchmarking in FIT files and TrueHRV Cloud (including raw optical intervals `optical.rr` when linked to Cloud). Before measuring, open Garmin
+**Sensors & Accessories** and set every saved chest strap (ANT+ and Bluetooth)
+to Status Off. A saved strap left at Status On still counts when it is powered
+off, not worn, or not connected. Keep the strap worn: TrueHRV connects directly
+to the strap, and a native Status On entry can route strap intervals into
+Garmin's optical callback. TrueHRV verifies native pairing (`setup`) and
+compares the complete raw beat sequence 1-for-1 against the supine chest strap,
+including rejected beats. If the streams match identically (`issues & 32`),
+pairing is unverified (`setup != 3`, `issues & 16`), or coverage has gaps,
+optical rMSSD and RHR are excluded (`null`). Readiness, baseline, score, and
+watch history stay 100% chest-strap only.
+
+**FIT.** Up to 17 fields (0-16) are saved per test as a generic-sport activity.
+Fields 13-16 (`optical_rmssd`, `optical_rhr`, `optical_setup`, `optical_issues`)
+are added only when Optical Compare is enabled, and `optical_rmssd` /
+`optical_rhr` are written only when `optical_issues == 0`.
 The FIT session is closed and saved immediately when the measurement ends (before
 the check-in) so Garmin Connect's duration and beat-to-beat RR chart exclude
 check-in time. As a result, the FIT `readiness` field (field 7) reflects the
@@ -631,7 +675,7 @@ provisional pre-check-in advice, while the watch summary, history, and
 Intervals.icu include your check-in scores and tags. Turn it off with "Save FIT
 Activity".
 
-**Troubleshooting:** TrueHRV does not use the sensors saved on the watch. It
+**Troubleshooting.** TrueHRV does not use the sensors saved on the watch. It
 opens its own ANT+ channel and its own Bluetooth scan, so a strap that works in
 a watch activity may still not be found. After 20 s with no strap the screen
 reads "No strap yet" and cycles through what to try: wet the strap pads; free
@@ -642,6 +686,6 @@ straps that also send ANT+ (Garmin HRM 600, HRM-Pro, HRM-Dual, Polar H9/H10
 with ANT+ on, Wahoo TICKR). A Bluetooth-only strap such as the Polar H7 needs
 Auto or BLE Only and must not be connected to the phone. If the saved ANT+
 strap does not answer within 30 s, TrueHRV searches for any ANT+ strap;
-"Forget Paired Sensor" does it at once. High artifacts → tighten
-the strap, stay still, try the Strict filter. Intervals pending → check the
+"Forget Paired Sensor" does it at once. For high artifacts, tighten
+the strap, stay still, and try the Strict filter. For pending Intervals, check the
 phone connection and the API key.
