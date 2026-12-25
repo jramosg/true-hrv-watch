@@ -22,8 +22,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = "manifest.xml"
 PORTAL_CHAR_LIMIT = 4000
-APP_NAME_EN = "TrueHRV"
-APP_NAME_ES = "TrueHRV"
+APP_NAME_EN = "TrueHRV: HRV, Readiness & Recovery"
+APP_NAME_ES = "TrueHRV: HRV, VFC y Recuperación"
 UNICODE_ARROW_RE = re.compile(r"[\u2190-\u21ff\u27f0-\u27ff\u2900-\u297f]")
 FORBIDDEN_PROSE_CHARS = (
     ("\u2014", "em dash"),
