@@ -228,6 +228,9 @@ class SummaryView extends WatchUi.View {
                 var pend = WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
                 return (cs == 3 && pending > 0) ? (pend + " (" + pending.toString() + ")") : pend;
             }
+            if (cs == 7) {
+                return WatchUi.loadResource(Rez.Strings.CloudBackfill) as String;
+            }
             return WatchUi.loadResource(Rez.Strings.SummarySynced) as String;
         }
         if (_syncState == 1) { return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }

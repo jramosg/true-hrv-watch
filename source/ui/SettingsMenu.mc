@@ -287,6 +287,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     public function onBack() as Void {
+        Cloud.go(Cloud.OP_MENU_ADD, null, null);
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }

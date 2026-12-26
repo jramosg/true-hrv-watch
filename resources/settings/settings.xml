@@ -1,6 +1,6 @@
 <resources>
     <settings>
-        <setting propertyKey="@Properties.protocolType" title="@Strings.SetProtocolType">
+        <setting propertyKey="@Properties.protocolType" title="@Strings.MenuProtocol">
             <settingConfig type="list">
                 <listEntry value="0">@Strings.SetProtoMorning</listEntry>
                 <listEntry value="1">@Strings.SetProtoOrtho</listEntry>

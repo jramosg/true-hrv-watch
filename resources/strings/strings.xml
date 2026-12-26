@@ -29,7 +29,6 @@
         <string id="UnitLevel">lvl</string>
 
         <!-- Settings -->
-        <string id="SetProtocolType">Test Protocol</string>
         <string id="SetProtoMorning">Morning HRV</string>
         <string id="SetProtoOrtho">Orthostatic Test</string>
         <string id="SetOrthoPhase">Ortho Phase Length</string>
@@ -261,6 +260,8 @@
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
         <string id="CloudPending">pending</string>
+        <string id="CloudBackfill">Backfilling...</string>
+        <string id="CloudPhoneOffline">Phone offline</string>
         <string id="CloudOutboxFull">Outbox full</string>
         <string id="CloudOutboxOverflow">Queue full - reading lost</string>
         <string id="CloudNotLinked">Not linked - select</string>

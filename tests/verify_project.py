@@ -5792,6 +5792,8 @@ def check_cloud_manual_sync_and_queue_count():
                 return f"Sync error ({pending})" if (cs == 5 and pending > 0) else "Sync error"
             if cs == 3 or sync_state == 1:
                 return f"Sync: Pending ({pending})" if (cs == 3 and pending > 0) else "Sync: Pending"
+            if cs == 7:
+                return "Backfilling..."
             return "Sync: OK"
         if sync_state == 1:
             return "Sync: Pending"
@@ -5803,6 +5805,8 @@ def check_cloud_manual_sync_and_queue_count():
 
     assert mirror_summary_label(3, 3) == "Sync: Pending (3)"
     assert mirror_summary_label(3, 0) == "Sync: Pending"
+    assert mirror_summary_label(7, 0) == "Backfilling..."
+    assert mirror_summary_label(7, 0, sync_state=2) == "Backfilling..."
     assert mirror_summary_label(5, 2) == "Sync error (2)"
     assert mirror_summary_label(5, 2, sync_state=3) == "Sync error (2)"
     assert mirror_summary_label(6, 2) == "Sync error"
@@ -5811,6 +5815,124 @@ def check_cloud_manual_sync_and_queue_count():
 
     if len(ERRORS) == errors_before:
         ok("Manual Cloud sync, queue count labels, and SummaryView pending count verified")
+
+
+def check_cloud_sync_state_and_settings_rows():
+    """Verify unified backfill/outbox/offline Cloud status and SettingsMenu row sync."""
+    errors_before = len(ERRORS)
+    cloud_src = open(os.path.join(ROOT, "source/cloud/Cloud.mc"), "r", encoding="utf-8").read()
+    stub_src = open(os.path.join(ROOT, "source/cloud/CloudStub.mc"), "r", encoding="utf-8").read()
+    link_src = open(os.path.join(ROOT, "source/cloud/CloudLinkView.mc"), "r", encoding="utf-8").read()
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+    summary_src = open(os.path.join(ROOT, "source/ui/SummaryView.mc"), "r", encoding="utf-8").read()
+
+    # 1. New EN/ES strings exist and are concise for watch sublabels / SummaryView footer.
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_ids = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}
+    es_ids = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}
+    for key in ("CloudBackfill", "CloudPhoneOffline"):
+        for lang, table in (("EN", en_ids), ("ES", es_ids)):
+            val = table.get(key, "")
+            if not val:
+                fail(f"{lang} strings.xml missing non-empty {key}")
+            elif len(val) > 20:
+                fail(f"{lang} string {key} too long for watch sublabel ({len(val)} chars): {val!r}")
+
+    # 2. Cloud.mc unified status, forceResume, offline notice, and Settings menu sync.
+    for sym in (
+        "function isBackfillActive() as Boolean",
+        "return 7;",
+        "Rez.Strings.CloudBackfill",
+        "Rez.Strings.CloudPhoneOffline",
+        "public function forceResume() as Void",
+        "bf.forceResume();",
+        "function syncMenuRows() as Void",
+        "function detachSettingsMenu() as Void",
+        "function refreshCloudItem() as Void",
+    ):
+        if sym not in cloud_src:
+            fail(f"Cloud.mc missing expected unified sync symbol: {sym}")
+
+    # CloudSync.send() must report CloudPhoneOffline when phoneConnected is false.
+    send_body = mc_function_body(cloud_src, "send") or ""
+    if "Rez.Strings.CloudPhoneOffline" not in send_body:
+        fail("CloudSync.send() must report Rez.Strings.CloudPhoneOffline when phone is disconnected")
+
+    # 3. SummaryView, CloudLinkView, SettingsMenu, and CloudStub invariants.
+    if "if (cs == 7)" not in summary_src or "Rez.Strings.CloudBackfill" not in summary_src:
+        fail("SummaryView.mc must render Rez.Strings.CloudBackfill when cs == 7")
+    if "Cloud.syncMenuRows();" not in link_src:
+        fail("CloudLinkView.mc must call Cloud.syncMenuRows() when closing")
+    if "Cloud.go(Cloud.OP_MENU_ADD, null, null);" not in menu_src:
+        fail("SettingsMenu.mc must detach Cloud settings menu reference in onBack()")
+
+    cloud_ops = re.findall(r"const\s+(OP_\w+\s*=\s*\d+);", cloud_src)
+    stub_ops = re.findall(r"const\s+(OP_\w+\s*=\s*\d+);", stub_src)
+    if cloud_ops != stub_ops:
+        fail(f"Cloud.mc and CloudStub.mc OP_* constants diverged: {cloud_ops} vs {stub_ops}")
+
+    # 4. Behavioral mirror for statusCode / menuLabel / syncMenuLabel & SettingsMenu row sync.
+    def mirror_state(linked, plan_limit, forbidden, outbox, backfill, in_flight=False, failed=False):
+        if not linked:
+            return (1, "Not linked - select", None)
+        if plan_limit:
+            return (4, "Cloud: Plan limit", "Cloud: Plan limit")
+        if forbidden:
+            return (6, "Sync error", "Sync error")
+        if in_flight:
+            code = 3
+        elif outbox > 0:
+            code = 5 if failed else 3
+        elif backfill:
+            code = 7
+        else:
+            code = 2
+        if outbox > 0:
+            lbl = f"{outbox} pending"
+            return (code, lbl, lbl)
+        if backfill:
+            return (code, "Backfilling...", "Backfilling...")
+        return (code, "Linked - select to unlink", "All synced")
+
+    # Active backfill with empty outbox: unified across Summary (7) and Settings (Backfilling...)
+    assert mirror_state(True, False, False, 0, True) == (7, "Backfilling...", "Backfilling...")
+    # Outbox pending takes priority over backfill
+    assert mirror_state(True, False, False, 2, True) == (3, "2 pending", "2 pending")
+    # Plan limit & forbidden override backfill
+    assert mirror_state(True, True, False, 0, True) == (4, "Cloud: Plan limit", "Cloud: Plan limit")
+    assert mirror_state(True, False, True, 0, True) == (6, "Sync error", "Sync error")
+    # Idle linked
+    assert mirror_state(True, False, False, 0, False) == (2, "Linked - select to unlink", "All synced")
+
+    # SettingsMenu row synchronization mirror
+    rows = [":cloud", ":forget_sensor"]
+    def mirror_sync_rows(rows_list, linked):
+        if linked:
+            if ":cloud_sync" not in rows_list or ":cloud_restore" not in rows_list:
+                had_forget = ":forget_sensor" in rows_list
+                if had_forget:
+                    rows_list.remove(":forget_sensor")
+                if ":cloud_sync" not in rows_list:
+                    rows_list.append(":cloud_sync")
+                if ":cloud_restore" not in rows_list:
+                    rows_list.append(":cloud_restore")
+                if had_forget:
+                    rows_list.append(":forget_sensor")
+        else:
+            for k in (":cloud_sync", ":cloud_restore"):
+                if k in rows_list:
+                    rows_list.remove(k)
+
+    mirror_sync_rows(rows, True)
+    assert rows == [":cloud", ":cloud_sync", ":cloud_restore", ":forget_sensor"], rows
+    mirror_sync_rows(rows, True)  # idempotent
+    assert rows == [":cloud", ":cloud_sync", ":cloud_restore", ":forget_sensor"], rows
+    mirror_sync_rows(rows, False)
+    assert rows == [":cloud", ":forget_sensor"], rows
+
+    if len(ERRORS) == errors_before:
+        ok("Unified Cloud backfill/offline status and SettingsMenu row sync verified")
 
 
 def check_backfill_cache_config_hoist_and_sort_early_exit():
@@ -6117,6 +6239,7 @@ if __name__ == "__main__":
     check_cloud_outbox()
     check_cloud_pairing_backfill_and_plan_limits()
     check_cloud_manual_sync_and_queue_count()
+    check_cloud_sync_state_and_settings_rows()
     check_backfill_cache_config_hoist_and_sort_early_exit()
     check_search_diagnostics_and_sensor_label()
     check_ble_prefix_verification_bound()

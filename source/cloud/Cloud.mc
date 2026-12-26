@@ -58,6 +58,8 @@ module Cloud {
     var _unlinkItem as WatchUi.MenuItem? = null;
     // The settings item whose sublabel tracks a manual sync until completion.
     var _syncItem as WatchUi.MenuItem? = null;
+    // The open Settings menu whose Cloud rows stay in sync with link state.
+    var _settingsMenu as WatchUi.Menu2? = null;
     var _outboxOverflow as Boolean = false;
     var _planLimit as Boolean = false;
 
@@ -79,7 +81,11 @@ module Cloud {
         } else if (op == OP_FLUSH) {
             flush();
         } else if (op == OP_MENU_ADD) {
-            addMenuItem(a as WatchUi.Menu2);
+            if (a instanceof WatchUi.Menu2) {
+                addMenuItem(a as WatchUi.Menu2);
+            } else {
+                detachSettingsMenu();
+            }
         } else if (op == OP_MENU_SELECT) {
             onMenuSelect(a as WatchUi.MenuItem);
         } else if (op == OP_RESTORE) {
@@ -107,7 +113,8 @@ module Cloud {
     }
 
     // 0=unavailable, 1=unlinked, 2=linked/ok, 3=linked/pending,
-    // 4=linked/plan-limit, 5=linked/error, 6=linked/access denied
+    // 4=linked/plan-limit, 5=linked/error, 6=linked/access denied,
+    // 7=linked/backfill
     function statusCode(pending as Number) as Number {
         if (baseUrl().length() == 0) {
             return 0;
@@ -122,7 +129,7 @@ module Cloud {
             return 6;
         }
         var s = _sync;
-        if (_backfill != null || (s != null && s.isInFlight())) {
+        if (s != null && s.isInFlight()) {
             return 3;
         }
         if (pending > 0) {
@@ -131,10 +138,19 @@ module Cloud {
             }
             return 3;
         }
+        if (isBackfillActive()) {
+            return 7;
+        }
         return 2;
     }
 
+    function isBackfillActive() as Boolean {
+        var bf = _backfill;
+        return bf != null && bf.isCurrent();
+    }
+
     function addMenuItem(menu as WatchUi.Menu2) as Void {
+        _settingsMenu = menu;
         menu.addItem(new WatchUi.MenuItem(
             "TrueHRV Cloud",
             menuLabel(),
@@ -154,6 +170,78 @@ module Cloud {
                 :cloud_restore,
                 null
             ));
+        }
+    }
+
+    function detachSettingsMenu() as Void {
+        _settingsMenu = null;
+        _syncItem = null;
+        _unlinkItem = null;
+    }
+
+    function refreshCloudItem() as Void {
+        var menu = _settingsMenu;
+        if (menu == null) {
+            return;
+        }
+        var idx = menu.findItemById(:cloud);
+        if (idx >= 0) {
+            var item = menu.getItem(idx);
+            if (item != null) {
+                item.setSubLabel(menuLabel());
+            }
+        }
+    }
+
+    function syncMenuRows() as Void {
+        var menu = _settingsMenu;
+        if (menu == null) {
+            return;
+        }
+        refreshCloudItem();
+        var syncIdx = menu.findItemById(:cloud_sync);
+        var restoreIdx = menu.findItemById(:cloud_restore);
+        if (isLinked()) {
+            if (syncIdx >= 0) {
+                var si = menu.getItem(syncIdx);
+                if (si != null && _syncItem == null) {
+                    si.setSubLabel(syncMenuLabel());
+                }
+            }
+            if (syncIdx < 0 || restoreIdx < 0) {
+                var forgetIdx = menu.findItemById(:forget_sensor);
+                var forgetItem = (forgetIdx >= 0) ? menu.getItem(forgetIdx) : null;
+                if (forgetIdx >= 0) {
+                    menu.deleteItem(forgetIdx);
+                }
+                if (syncIdx < 0) {
+                    menu.addItem(new WatchUi.MenuItem(
+                        WatchUi.loadResource(Rez.Strings.MenuSyncCloud) as String,
+                        syncMenuLabel(),
+                        :cloud_sync,
+                        null
+                    ));
+                }
+                if (restoreIdx < 0) {
+                    menu.addItem(new WatchUi.MenuItem(
+                        WatchUi.loadResource(Rez.Strings.MenuRestoreCloud) as String,
+                        null,
+                        :cloud_restore,
+                        null
+                    ));
+                }
+                if (forgetItem != null) {
+                    menu.addItem(forgetItem);
+                }
+            }
+        } else {
+            if (syncIdx >= 0) {
+                menu.deleteItem(syncIdx);
+                restoreIdx = menu.findItemById(:cloud_restore);
+            }
+            if (restoreIdx >= 0) {
+                menu.deleteItem(restoreIdx);
+            }
         }
     }
 
@@ -449,6 +537,7 @@ module Cloud {
             Storage.deleteValue(AppConfig.CUSTOM_SKIP_STORE);
         } catch (ex) {
         }
+        syncMenuRows();
     }
 
     function isLinked() as Boolean {
@@ -899,6 +988,8 @@ module Cloud {
         }
         _forbidden = false;
         setPlanLimit(false);
+        startBackfill();
+        var bf = _backfill;
         var s = _sync;
         if (s == null || !s.isCurrent()) {
             if (s != null) {
@@ -907,7 +998,7 @@ module Cloud {
             s = new CloudSync();
             _sync = s;
         }
-        if (s.isInFlight()) {
+        if (s.isInFlight() || (bf != null && bf.isInFlight())) {
             if (item != null) {
                 _syncItem = item;
                 refreshSyncItem();
@@ -915,7 +1006,9 @@ module Cloud {
             }
             return;
         }
-        if (readOutbox().size() == 0) {
+        var hasOutbox = readOutbox().size() > 0;
+        var hasBackfill = isBackfillActive();
+        if (!hasOutbox && !hasBackfill) {
             _syncItem = null;
             flush();
             if (System.getDeviceSettings().phoneConnected && _restore == null) {
@@ -929,15 +1022,24 @@ module Cloud {
         }
         if (!System.getDeviceSettings().phoneConnected) {
             _syncItem = null;
-            s.flush();
+            if (hasOutbox) {
+                s.flush();
+            }
             if (item != null) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                item.setSubLabel(WatchUi.loadResource(Rez.Strings.CloudPhoneOffline) as String);
                 WatchUi.requestUpdate();
             }
             return;
         }
         _syncItem = item;
-        flush();
+        if (hasBackfill && bf != null) {
+            refreshSyncItem();
+            bf.forceResume();
+        }
+        if (hasOutbox) {
+            s.flush();
+        }
+        WatchUi.requestUpdate();
     }
 
     function finishSyncItem(resId as Lang.ResourceId) as Void {
@@ -959,6 +1061,12 @@ module Cloud {
     // --- Settings menu ---
 
     function syncMenuLabel() as String {
+        if (hasPlanLimit()) {
+            return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
+        }
+        if (_forbidden) {
+            return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+        }
         var pending = readOutbox().size();
         if (hasOutboxOverflow()) {
             return (WatchUi.loadResource(Rez.Strings.CloudOutboxFull) as String)
@@ -966,6 +1074,9 @@ module Cloud {
         }
         if (pending > 0) {
             return pending.toString() + " " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
+        }
+        if (isBackfillActive()) {
+            return WatchUi.loadResource(Rez.Strings.CloudBackfill) as String;
         }
         return WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String;
     }
@@ -991,6 +1102,9 @@ module Cloud {
         if (pending > 0) {
             return pending.toString() + " " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
         }
+        if (isBackfillActive()) {
+            return WatchUi.loadResource(Rez.Strings.CloudBackfill) as String;
+        }
         return WatchUi.loadResource(Rez.Strings.CloudLinked) as String;
     }
 
@@ -1003,6 +1117,7 @@ module Cloud {
         if (item != null) {
             item.setSubLabel(menuLabel());
         }
+        syncMenuRows();
         WatchUi.requestUpdate();
     }
 
@@ -1081,7 +1196,7 @@ class CloudSync {
             return;
         }
         if (!System.getDeviceSettings().phoneConnected) {
-            Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
+            Cloud.finishSyncItem(Rez.Strings.CloudPhoneOffline);
             scheduleRetry();
             return;
         }
@@ -1171,10 +1286,16 @@ class CloudSync {
                 Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
             }
             if (Cloud.readOutbox().size() == 0) {
-                Cloud.finishSyncItem(Rez.Strings.MenuSyncOk);
+                if (Cloud.isBackfillActive()) {
+                    Cloud.refreshSyncItem();
+                } else {
+                    Cloud.finishSyncItem(Rez.Strings.MenuSyncOk);
+                }
+                Cloud.refreshCloudItem();
                 WatchUi.requestUpdate();
             } else {
                 Cloud.refreshSyncItem();
+                Cloud.refreshCloudItem();
                 WatchUi.requestUpdate();
                 flush();
             }
@@ -1190,12 +1311,14 @@ class CloudSync {
             Cloud._forbidden = false;
             Cloud.setPlanLimit(true);
             Cloud.finishSyncItem(Rez.Strings.CloudPlanLimit);
+            Cloud.refreshCloudItem();
             WatchUi.requestUpdate();
         } else if (responseCode == 403) {
             cancelRetry();
             Cloud.setPlanLimit(false);
             Cloud._forbidden = true;
             Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
+            Cloud.refreshCloudItem();
             WatchUi.requestUpdate();
         } else {
             Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
@@ -1401,6 +1524,23 @@ class CloudBackfill {
             && Cloud.baseUrl().equals(_pending[1]);
     }
 
+    public function isInFlight() as Boolean {
+        return _inFlight;
+    }
+
+    public function hasPendingRetry() as Boolean {
+        return _timer != null;
+    }
+
+    public function forceResume() as Void {
+        var t = _timer;
+        if (t != null) {
+            t.stop();
+            _timer = null;
+        }
+        resume();
+    }
+
     public function cancel() as Void {
         _records = null;
         _stripCustom = false;
@@ -1433,6 +1573,7 @@ class CloudBackfill {
             return;
         }
         if (!System.getDeviceSettings().phoneConnected) {
+            Cloud.finishSyncItem(Rez.Strings.CloudPhoneOffline);
             retry();
             return;
         }
@@ -1442,10 +1583,17 @@ class CloudBackfill {
             try {
                 Storage.deleteValue(Cloud.BACKFILL_KEY);
             } catch (ex) {
+                Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
                 retry();
                 return;
             }
             Cloud._backfill = null;
+            if (Cloud.readOutbox().size() == 0) {
+                Cloud.finishSyncItem(Rez.Strings.MenuSyncOk);
+            } else {
+                Cloud.refreshSyncItem();
+            }
+            Cloud.refreshCloudItem();
             WatchUi.requestUpdate();
             Cloud.restore(null, false);
             return;
@@ -1466,6 +1614,7 @@ class CloudBackfill {
             );
         } catch (ex) {
             _inFlight = false;
+            Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
             retry();
         }
     }
@@ -1532,6 +1681,7 @@ class CloudBackfill {
             Storage.setValue(Cloud.BACKFILL_KEY, _pending);
         } catch (ex) {
             _pending[3] = cursor;
+            Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
             retry();
             return;
         }
@@ -1546,6 +1696,7 @@ class CloudBackfill {
         _singleDay = false;
         _stripCustom = false;
         _sentCustom = false;
+        Cloud.refreshSyncItem();
         resume();
     }
 
@@ -1557,15 +1708,18 @@ class CloudBackfill {
         }
         if (responseCode == 401) {
             _records = null;
+            Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
             Cloud.clearToken();
         } else if (responseCode == 402) {
             _records = null;
             Cloud._forbidden = false;
             Cloud.setPlanLimit(true);
+            Cloud.finishSyncItem(Rez.Strings.CloudPlanLimit);
         } else if (responseCode == 403) {
             _records = null;
             Cloud.setPlanLimit(false);
             Cloud._forbidden = true;
+            Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
         } else if (responseCode == 200) {
             Cloud.setPlanLimit(false);
             Cloud._forbidden = false;
@@ -1586,8 +1740,10 @@ class CloudBackfill {
         } else {
             // Connect IQ supplies no Retry-After header to this callback.
             // Wait out the backend's one-minute window, also when offline.
+            Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
             retry();
         }
+        Cloud.refreshCloudItem();
         WatchUi.requestUpdate();
     }
 }
