@@ -12,6 +12,53 @@ class SensorManager {
     private const ANT_PIN_S = 30;
     private const MAINTAIN_EVERY_S = 10;
 
+    public static function modeUsesAnt(mode as Number) as Boolean {
+        return mode == HrvModels.SENSOR_AUTO || mode == HrvModels.SENSOR_ANT;
+    }
+
+    public static function modeUsesBle(mode as Number) as Boolean {
+        return mode == HrvModels.SENSOR_AUTO || mode == HrvModels.SENSOR_BLE;
+    }
+
+    public static function needsRadioRestart(
+        running as Boolean,
+        lockedSource as String,
+        source as String,
+        modeEnabled as Boolean,
+        radioRunning as Boolean
+    ) as Boolean {
+        return acceptsSourceEvent(running, lockedSource, source) && modeEnabled && !radioRunning;
+    }
+
+    public static function shouldCountAntPin(
+        running as Boolean,
+        antId as Number,
+        antActive as Boolean,
+        antConnected as Boolean,
+        lockedSource as String
+    ) as Boolean {
+        return running && antId != 0 && antActive && !antConnected && lockedSource.length() == 0;
+    }
+
+    public static function shouldWidenAnt(antPinT as Number) as Boolean {
+        return antPinT >= ANT_PIN_S;
+    }
+
+    public static function acceptsSourceEvent(
+        running as Boolean,
+        lockedSource as String,
+        source as String
+    ) as Boolean {
+        return running && (lockedSource.length() == 0 || lockedSource.equals(source));
+    }
+
+    public static function bleNoRrFallbackStatus(antActive as Boolean, lockedSource as String) as Number {
+        if (antActive && lockedSource.length() == 0) {
+            return STATUS_SEARCHING;
+        }
+        return STATUS_ERROR_NO_RR;
+    }
+
     private var _ant as AntHrmReceiver?;
     private var _ble as BleHrmReceiver?;
     private var _delegate as MeasureView?;
@@ -74,36 +121,32 @@ class SensorManager {
         if (!_running) {
             return;
         }
-        var useAnt = (_mode == HrvModels.SENSOR_AUTO || _mode == HrvModels.SENSOR_ANT);
-        var useBle = (_mode == HrvModels.SENSOR_AUTO || _mode == HrvModels.SENSOR_BLE);
+        var useAnt = modeUsesAnt(_mode);
+        var useBle = modeUsesBle(_mode);
 
-        if (useAnt && (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_ANT))) {
-            var a = _ant;
-            if (a == null || !a.isRunning()) {
-                if (a != null) {
-                    var aErr = a.getLastError();
-                    if (aErr != ANT_E_NONE) {
-                        _lastAntErr = aErr;
-                    }
-                    a.stop();
-                    _ant = null;
+        var a = _ant;
+        if (needsRadioRestart(_running, _lockedSource, HrvModels.SRC_ANT, useAnt, a != null && a.isRunning())) {
+            if (a != null) {
+                var aErr = a.getLastError();
+                if (aErr != ANT_E_NONE) {
+                    _lastAntErr = aErr;
                 }
-                startAnt();
+                a.stop();
+                _ant = null;
             }
+            startAnt();
         }
-        if (useBle && !_bleNoRr && (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_BLE))) {
-            var b = _ble;
-            if (b == null || !b.isRunning()) {
-                if (b != null) {
-                    var bErr = b.getLastError();
-                    if (bErr != BLE_E_NONE) {
-                        _lastBleErr = bErr;
-                    }
-                    b.stop();
-                    _ble = null;
+        var b = _ble;
+        if (!_bleNoRr && needsRadioRestart(_running, _lockedSource, HrvModels.SRC_BLE, useBle, b != null && b.isRunning())) {
+            if (b != null) {
+                var bErr = b.getLastError();
+                if (bErr != BLE_E_NONE) {
+                    _lastBleErr = bErr;
                 }
-                startBle();
+                b.stop();
+                _ble = null;
             }
+            startBle();
         }
 
         if (_lockedSource.length() == 0 && _status != STATUS_ERROR_NO_RR) {
@@ -218,12 +261,11 @@ class SensorManager {
     // the device number of the open channel.
     private function widenAntSearch() as Void {
         var a = _ant;
-        if (!_running || _antId == 0 || a == null || a.isConnected()
-                || _lockedSource.length() > 0) {
+        if (a == null || !shouldCountAntPin(_running, _antId, true, a.isConnected(), _lockedSource)) {
             return;
         }
         _antPinT += 1;
-        if (_antPinT < ANT_PIN_S) {
+        if (!shouldWidenAnt(_antPinT)) {
             return;
         }
         _antId = 0;
@@ -264,10 +306,7 @@ class SensorManager {
     // --- Callbacks from AntHrmReceiver ---
 
     public function onAntConnected(label as String, deviceId as Number) as Void {
-        if (!_running) {
-            return;
-        }
-        if (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_ANT)) {
+        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_ANT)) {
             _sensorLabel = label;
             _status = STATUS_CONNECTED;
             _lastAntErr = ANT_E_NONE;
@@ -279,10 +318,7 @@ class SensorManager {
     }
 
     public function onAntSearchState() as Void {
-        if (!_running) {
-            return;
-        }
-        if (_lockedSource.equals(HrvModels.SRC_ANT) || _lockedSource.length() == 0) {
+        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_ANT)) {
             _status = STATUS_SEARCHING;
             notifyStatus();
         }
@@ -314,10 +350,7 @@ class SensorManager {
     // --- Callbacks from BleHrmReceiver ---
 
     public function onBleConnected(label as String) as Void {
-        if (!_running) {
-            return;
-        }
-        if (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_BLE)) {
+        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
             _sensorLabel = label;
             _status = STATUS_CONNECTED;
             _lastBleErr = BLE_E_NONE;
@@ -326,10 +359,7 @@ class SensorManager {
     }
 
     public function onBleDisconnected() as Void {
-        if (!_running) {
-            return;
-        }
-        if (_lockedSource.equals(HrvModels.SRC_BLE) || _lockedSource.length() == 0) {
+        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
             var d = _delegate;
             if (_lockedSource.equals(HrvModels.SRC_BLE) && d != null && !_bleGapOpen) {
                 _bleGapOpen = true;
@@ -390,10 +420,7 @@ class SensorManager {
     }
 
     public function onBleNoRrIntervals(label as String) as Void {
-        if (!_running) {
-            return;
-        }
-        if (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_BLE)) {
+        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
             var b = _ble;
             if (b != null) {
                 b.stop();
@@ -404,14 +431,9 @@ class SensorManager {
                 AppConfig.clearPreferredBleName();
             }
             // In AUTO mode, revert to searching if ANT+ is still active
-            if (_ant != null && _lockedSource.length() == 0) {
-                _status = STATUS_SEARCHING;
-                _sensorLabel = "";
-                notifyStatus();
-                return;
-            }
-            _status = STATUS_ERROR_NO_RR;
-            _sensorLabel = label;
+            var nextStatus = bleNoRrFallbackStatus(_ant != null, _lockedSource);
+            _status = nextStatus;
+            _sensorLabel = (nextStatus == STATUS_SEARCHING) ? "" : label;
             notifyStatus();
         }
     }
