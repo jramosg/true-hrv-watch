@@ -57,6 +57,45 @@ class MeasureView extends WatchUi.View {
     private var _started as Boolean = false;
     private var _stopCb as Method? = null;
 
+    // Cached localized strings loaded once in initialize()
+    private var _strSearching as String;
+    private var _strSearchingShort as String;
+    private var _strSearchingHint as String;
+    private var _strSearchingHintShort as String;
+    private var _strConnected as String;
+    private var _strConnectedShort as String;
+    private var _strWaitingBeat as String;
+    private var _strWaitingBeatShort as String;
+    private var _strConnecting as String;
+    private var _strReconnecting as String;
+    private var _strReconnectingShort as String;
+    private var _strCheckContact as String;
+    private var _strCheckContactShort as String;
+    private var _strBeats as String;
+    private var _strCancelConfirm as String;
+    private var _strPhaseTitle as String;
+    private var _strWarmup as String = "";
+    private var _strHoldStill as String = "";
+    private var _strStandUp as String = "";
+    private var _strStandPrompt as String = "";
+    private var _strStanding as String = "";
+    private var _strInhale as String = "";
+    private var _strExhale as String = "";
+
+    // Lazily cached rare error and help strings (zero heap cost during normal sessions)
+    private var _strNoStrap as String? = null;
+    private var _strNoStrapShort as String? = null;
+    private var _strErrRadioTitle as String? = null;
+    private var _strErrRadioPill as String? = null;
+    private var _strErrRadioHint as String? = null;
+    private var _strErrNoRrTitle as String? = null;
+    private var _strErrNoRrDesc as String? = null;
+    private var _cachedErrRes as ResourceId? = null;
+    private var _cachedErrStr as String? = null;
+    private var _cachedTipRes as ResourceId? = null;
+    private var _cachedTipText as String? = null;
+    private var _cachedTipShort as String? = null;
+
     public function initialize() {
         View.initialize();
         var artPct = AppConfig.getArtifactThresholdPct();
@@ -66,6 +105,38 @@ class MeasureView extends WatchUi.View {
         _recordSec = AppConfig.getMeasureDurationSec();
         _orthoPhaseSec = AppConfig.getOrthoPhaseSec();
         _guidedBreathing = AppConfig.isGuidedBreathing();
+
+        _strSearching = WatchUi.loadResource(Rez.Strings.MeasureSearching) as String;
+        _strSearchingShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingShort) as String;
+        _strSearchingHint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
+        _strSearchingHintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String;
+        _strConnected = WatchUi.loadResource(Rez.Strings.MeasureConnected) as String;
+        _strConnectedShort = WatchUi.loadResource(Rez.Strings.MeasureConnectedShort) as String;
+        _strWaitingBeat = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeat) as String;
+        _strWaitingBeatShort = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeatShort) as String;
+        _strConnecting = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
+        _strReconnecting = WatchUi.loadResource(Rez.Strings.MeasureReconnecting) as String;
+        _strReconnectingShort = WatchUi.loadResource(Rez.Strings.MeasureReconnectingShort) as String;
+        _strCheckContact = WatchUi.loadResource(Rez.Strings.MeasureCheckContact) as String;
+        _strCheckContactShort = WatchUi.loadResource(Rez.Strings.MeasureCheckContactShort) as String;
+        _strBeats = WatchUi.loadResource(Rez.Strings.MeasureBeats) as String;
+        _strCancelConfirm = WatchUi.loadResource(Rez.Strings.MeasureCancelConfirm) as String;
+        if (_warmupSec > 0) {
+            _strWarmup = WatchUi.loadResource(Rez.Strings.MeasureWarmup) as String;
+            _strHoldStill = WatchUi.loadResource(Rez.Strings.MeasureHoldStill) as String;
+        }
+        if (_isOrtho) {
+            _strPhaseTitle = WatchUi.loadResource(Rez.Strings.MeasureSupine) as String;
+            _strStandUp = WatchUi.loadResource(Rez.Strings.MeasureStandUp) as String;
+            _strStandPrompt = WatchUi.loadResource(Rez.Strings.MeasureStandPrompt) as String;
+            _strStanding = WatchUi.loadResource(Rez.Strings.MeasureStanding) as String;
+        } else {
+            _strPhaseTitle = WatchUi.loadResource(Rez.Strings.MeasureRecording) as String;
+        }
+        if (_guidedBreathing) {
+            _strInhale = WatchUi.loadResource(Rez.Strings.MeasureInhale) as String;
+            _strExhale = WatchUi.loadResource(Rez.Strings.MeasureExhale) as String;
+        }
 
         _supineCalc = new HrvCalculator(artPct);
         _standCalc = new HrvCalculator(artPct);
@@ -505,7 +576,7 @@ class MeasureView extends WatchUi.View {
             drawSensorBadge(dc, cx, h);
 
             dc.setColor(Theme.BLUE, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.25f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureWarmup) as String, null);
+            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.25f).toNumber(), Graphics.FONT_XTINY, _strWarmup, null);
 
             var rem = _warmupSec - _phaseElapsed;
             Theme.drawHeroMetric(dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 3) - 6) : (h * 0.40f).toNumber(), rem.toString(), "s", Theme.TEXT, Theme.MUTED, minDim);
@@ -514,15 +585,13 @@ class MeasureView extends WatchUi.View {
             var warmFootY = Theme.compact(dc) ? Theme.slot(dc, 5) : (h * ((minDim >= 400) ? 0.76f : 0.80f)).toNumber();
             if (_cancelArmed) {
                 dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureCancelConfirm) as String, null);
+                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY, _strCancelConfirm, null);
             } else if (_contactLost) {
                 dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY,
-                    WatchUi.loadResource(Rez.Strings.MeasureCheckContact) as String,
-                    WatchUi.loadResource(Rez.Strings.MeasureCheckContactShort) as String);
+                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY, _strCheckContact, _strCheckContactShort);
             } else {
                 dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureHoldStill) as String, null);
+                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY, _strHoldStill, null);
             }
             return;
         }
@@ -535,7 +604,7 @@ class MeasureView extends WatchUi.View {
             }
 
             dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.MeasureStandUp) as String, null);
+            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL, _strStandUp, null);
 
             var remStand = STAND_TRANSITION_SEC - _phaseElapsed;
             Theme.drawHeroMetric(dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 3) - 6) : (h * 0.41f).toNumber(), remStand.toString(), "s", Theme.TEXT, Theme.AMBER, minDim);
@@ -545,15 +614,13 @@ class MeasureView extends WatchUi.View {
                 drawLiveHrRr(dc, cx, h);
             } else if (_cancelArmed) {
                 dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureCancelConfirm) as String, null);
+                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY, _strCancelConfirm, null);
             } else if (_contactLost) {
                 dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY,
-                    WatchUi.loadResource(Rez.Strings.MeasureCheckContact) as String,
-                    WatchUi.loadResource(Rez.Strings.MeasureCheckContactShort) as String);
+                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY, _strCheckContact, _strCheckContactShort);
             } else {
                 dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureStandPrompt) as String, null);
+                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY, _strStandPrompt, null);
             }
 
             var standHrStr = (!_signalLost && _liveHr > 0) ? _liveHr.toString() : "--";
@@ -578,12 +645,7 @@ class MeasureView extends WatchUi.View {
             drawSensorBadge(dc, cx, h);
         }
 
-        var phaseTitle = WatchUi.loadResource(Rez.Strings.MeasureRecording) as String;
-        if (_isOrtho) {
-            phaseTitle = (_state == STATE_STANDING)
-                ? (WatchUi.loadResource(Rez.Strings.MeasureStanding) as String)
-                : (WatchUi.loadResource(Rez.Strings.MeasureSupine) as String);
-        }
+        var phaseTitle = (_state == STATE_STANDING) ? _strStanding : _strPhaseTitle;
         dc.setColor(ringClr, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_XTINY, phaseTitle, null);
 
@@ -608,15 +670,13 @@ class MeasureView extends WatchUi.View {
         var footY = Theme.compact(dc) ? Theme.slot(dc, 6) : (h * ((minDim >= 400) ? 0.80f : 0.83f)).toNumber();
         if (_cancelArmed) {
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureCancelConfirm) as String, null);
+            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, _strCancelConfirm, null);
         } else if (_contactLost) {
             dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.MeasureCheckContact) as String,
-                WatchUi.loadResource(Rez.Strings.MeasureCheckContactShort) as String);
+            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, _strCheckContact, _strCheckContactShort);
         } else {
             var statsTxt = activeCalc.getValidBeats().toString() + " " +
-                (WatchUi.loadResource(Rez.Strings.MeasureBeats) as String) + " • " +
+                _strBeats + " • " +
                 activeCalc.getArtifactCount().toString() + " art";
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, statsTxt, null);
@@ -630,9 +690,14 @@ class MeasureView extends WatchUi.View {
         var antOn = _sensorMgr.isAntActive();
         var bleOn = _sensorMgr.isBleActive();
         var noRadio = (!antOn && !bleOn) || (_sensorMgr.getStatus() == _sensorMgr.STATUS_ERROR_RADIO);
-        var errTxt = connected ? null : lastSearchError();
 
         if (noRadio) {
+            if (_strErrRadioTitle == null) {
+                _strErrRadioTitle = WatchUi.loadResource(Rez.Strings.MeasureErrRadioTitle) as String;
+                _strErrRadioPill = WatchUi.loadResource(Rez.Strings.MeasureErrRadioPill) as String;
+                _strErrRadioHint = WatchUi.loadResource(Rez.Strings.MeasureErrRadioHint) as String;
+            }
+            var radioErrTxt = connected ? null : lastSearchError();
             if (!compact) {
                 dc.setPenWidth(2);
                 dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
@@ -640,22 +705,22 @@ class MeasureView extends WatchUi.View {
             }
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
-                WatchUi.loadResource(Rez.Strings.MeasureErrRadioTitle) as String, null);
+                _strErrRadioTitle as String, null);
 
             Theme.drawPillBadge(
                 dc, cx, compact ? Theme.slot(dc, 3) : (h * 0.54f).toNumber(),
-                WatchUi.loadResource(Rez.Strings.MeasureErrRadioPill) as String,
+                _strErrRadioPill as String,
                 Theme.SURFACE, Theme.RED, Theme.TEXT, Graphics.FONT_XTINY
             );
 
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.74f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.MeasureErrRadioHint) as String, null);
+                _strErrRadioHint as String, null);
 
-            if (errTxt != null) {
+            if (radioErrTxt != null) {
                 dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
                 Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY,
-                    errTxt, null);
+                    radioErrTxt, null);
             }
             return;
         }
@@ -675,16 +740,22 @@ class MeasureView extends WatchUi.View {
         var bleBusy = (blePhase == BLE_CONNECT || blePhase == BLE_ENABLE
             || blePhase == BLE_RECONNECT);
         var help = (_searchTicks >= HELP_AFTER_S) && !connected;
-        var titleRes = connected
-            ? Rez.Strings.MeasureConnected
-            : (help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching);
-        var titleShortRes = connected
-            ? Rez.Strings.MeasureConnectedShort
-            : (help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort);
+        var title = _strSearching;
+        var titleShort = _strSearchingShort;
+        if (connected) {
+            title = _strConnected;
+            titleShort = _strConnectedShort;
+        } else if (help) {
+            if (_strNoStrap == null) {
+                _strNoStrap = WatchUi.loadResource(Rez.Strings.MeasureNoStrap) as String;
+                _strNoStrapShort = WatchUi.loadResource(Rez.Strings.MeasureNoStrapShort) as String;
+            }
+            title = _strNoStrap as String;
+            titleShort = _strNoStrapShort as String;
+        }
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
-            WatchUi.loadResource(titleRes) as String,
-            WatchUi.loadResource(titleShortRes) as String);
+            title, titleShort);
 
         if (!compact) {
             Theme.drawEcgPulse(dc, cx, (h * 0.44f).toNumber(), (w * 0.48f).toNumber(), (h * 0.08f).toNumber(), accent);
@@ -739,34 +810,47 @@ class MeasureView extends WatchUi.View {
 
         // While connected without a beat yet, or while a BLE device is
         // connecting, show that state instead of the generic search hint.
-        var hint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
-        var hintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
+        var hint = "";
+        var hintShort = null as String?;
         if (connected) {
-            hint = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeat) as String;
-            hintShort = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeatShort) as String;
+            hint = _strWaitingBeat;
+            hintShort = _strWaitingBeatShort;
         } else if (help) {
             var tip = searchTip((_searchTicks - HELP_AFTER_S) / HELP_STEP_S);
             if (tip != null) {
-                hint = WatchUi.loadResource(tip[0]) as String;
-                hintShort = WatchUi.loadResource(tip[1]) as String;
+                if (_cachedTipRes != tip[0]) {
+                    _cachedTipRes = tip[0];
+                    _cachedTipText = WatchUi.loadResource(tip[0]) as String;
+                    _cachedTipShort = WatchUi.loadResource(tip[1]) as String;
+                }
+                hint = _cachedTipText as String;
+                hintShort = _cachedTipShort;
+            } else {
+                hint = _strSearchingHint;
+                hintShort = _strSearchingHintShort;
             }
         } else if (bleBusy) {
-            hintShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
-            hint = hintShort + " " + _sensorMgr.getBleName();
+            hintShort = _strConnecting;
+            hint = _strConnecting + " " + _sensorMgr.getBleName();
+        } else {
+            hint = _strSearchingHint;
+            hintShort = _strSearchingHintShort;
         }
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.76f).toNumber(), Graphics.FONT_XTINY,
             hint, hintShort);
 
-        if (!bleBusy && errTxt != null) {
-            dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
-                errTxt, null);
-        } else if (help && bleBusy) {
-            var connShort = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
+        if (!bleBusy) {
+            var errTxt = connected ? null : lastSearchError();
+            if (errTxt != null) {
+                dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
+                Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
+                    errTxt, null);
+            }
+        } else if (help) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
-                connShort + " " + _sensorMgr.getBleName(), connShort);
+                _strConnecting + " " + _sensorMgr.getBleName(), _strConnecting);
         }
     }
 
@@ -788,7 +872,11 @@ class MeasureView extends WatchUi.View {
             else if (antErr == ANT_E_REOPEN) { resId = Rez.Strings.ErrAntReopen; }
         }
         if (resId != null) {
-            return WatchUi.loadResource(resId) as String;
+            if (_cachedErrRes != resId) {
+                _cachedErrRes = resId;
+                _cachedErrStr = WatchUi.loadResource(resId) as String;
+            }
+            return _cachedErrStr;
         }
         return null;
     }
@@ -816,9 +904,13 @@ class MeasureView extends WatchUi.View {
     }
 
     private function drawNoRrError(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number, penW as Number) as Void {
+        if (_strErrNoRrTitle == null) {
+            _strErrNoRrTitle = WatchUi.loadResource(Rez.Strings.MeasureErrNoRrTitle) as String;
+            _strErrNoRrDesc = WatchUi.loadResource(Rez.Strings.MeasureErrNoRrDesc) as String;
+        }
         Theme.drawProgressRing(dc, cx, cy, (minDim / 2) - penW, penW, 1.0f, Theme.RED);
         dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.29f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrTitle) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.29f).toNumber(), Graphics.FONT_SMALL, _strErrNoRrTitle as String, null);
 
         Theme.drawPillBadge(
             dc, cx, Theme.compact(dc) ? Theme.slot(dc, 3) : (h * 0.47f).toNumber(),
@@ -826,19 +918,17 @@ class MeasureView extends WatchUi.View {
         );
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.64f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureErrNoRrDesc) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.64f).toNumber(), Graphics.FONT_XTINY, _strErrNoRrDesc as String, null);
     }
 
     private function drawReconnectingBanner(dc as Graphics.Dc, h as Number) as Void {
-        var text = WatchUi.loadResource(Rez.Strings.MeasureReconnecting) as String;
-        var alt = WatchUi.loadResource(Rez.Strings.MeasureReconnectingShort) as String;
         dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(
             dc,
             Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.14f).toNumber(),
             Graphics.FONT_XTINY,
-            text,
-            alt
+            _strReconnecting,
+            _strReconnectingShort
         );
     }
 
@@ -898,9 +988,7 @@ class MeasureView extends WatchUi.View {
             return;
         }
 
-        var label = isInhale
-            ? (WatchUi.loadResource(Rez.Strings.MeasureInhale) as String)
-            : (WatchUi.loadResource(Rez.Strings.MeasureExhale) as String);
+        var label = isInhale ? _strInhale : _strExhale;
         dc.setColor(isInhale ? Theme.CYAN : Theme.BLUE, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.14f).toNumber(), Graphics.FONT_XTINY, label, null);
     }
