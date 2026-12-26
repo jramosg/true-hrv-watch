@@ -143,6 +143,8 @@
         <string id="MeasureExhale">Exhala</string>
         <string id="MeasureErrNoRrTitle">¡Sin datos RR!</string>
         <string id="MeasureErrNoRrDesc">Solo envía BPM (ej. COROS)</string>
+        <string id="MeasureErrNoRrHint">Prueba ANT+ o banda RR</string>
+        <string id="MeasureErrNoRrRetry">SELECT: Reintentar</string>
         <string id="MeasureCancelConfirm">BACK otra vez: salir</string>
         <string id="MeasureBeats">lat</string>
 
@@ -200,6 +202,9 @@
         <string id="SummaryFitOff">FIT: No</string>
         <string id="SummarySynced">Sync: OK</string>
         <string id="SummarySyncPending">Sync: Pend.</string>
+        <string id="SummaryCloudRelink">Cloud: Reenlazar</string>
+        <string id="SummaryCloudOffline">Cloud: Sin móvil</string>
+        <string id="SummaryCloudQueued">Cloud: En cola</string>
         <string id="SummaryOrthoTitle">Ortostático</string>
         <string id="SummarySupine">Tumbado</string>
         <string id="SummaryStanding">De Pie</string>
@@ -256,22 +261,15 @@
         <string id="MenuSyncNow">Sincronizar Intervals</string>
         <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>
         <string id="MenuForgetSensor">Olvidar Sensor</string>
-        <string id="MenuSyncCloud">Sincronizar Cloud</string>
-        <string id="MenuRestoreCloud">Restaurar de la nube</string>
-        <string id="CloudNoServer">Pon la URL en ajustes</string>
-        <string id="CloudLinked">Vinculado - elige p. desvincular</string>
-        <string id="CloudPending">pendientes</string>
-        <string id="CloudOutboxFull">Cola llena</string>
-        <string id="CloudOutboxOverflow">Cola llena - lectura perdida</string>
-        <string id="CloudNotLinked">Sin vincular - elige</string>
-        <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>
-        <string id="CloudLinkTitle">Vincular TrueHRV Cloud</string>
         <string id="CloudPlanLimit">Cloud: Límite del plan</string>
-        <string id="CloudLinkWaiting">Sube hasta 75 días sin RR</string>
-        <string id="CloudLinkDone">¡Vinculado!</string>
-        <string id="CloudLinkError">No se pudo vincular. Reintenta.</string>
         <string id="MenuSyncOk">Sincronizado</string>
         <string id="MenuSyncFail">Error sync</string>
+        <string id="SyncErrDisabled">Sync desact.</string>
+        <string id="SyncErrNoKey">Sin API key</string>
+        <string id="SyncErrOffline">Sin móvil</string>
+        <string id="SyncErrAuth">Error auth</string>
+        <string id="SyncErrRateLimit">Límite API</string>
+        <string id="SyncErrNetwork">Error red</string>
         <string id="MenuSyncNone">Todo al día</string>
         <string id="MenuRestoreOk">Restaurados</string>
         <string id="MenuRestoreNone">0 restaurados</string>

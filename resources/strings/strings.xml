@@ -143,6 +143,8 @@
         <string id="MeasureExhale">Exhale</string>
         <string id="MeasureErrNoRrTitle">No RR Intervals!</string>
         <string id="MeasureErrNoRrDesc">Only BPM (e.g. COROS)</string>
+        <string id="MeasureErrNoRrHint">Try ANT+ or RR strap</string>
+        <string id="MeasureErrNoRrRetry">SELECT: Retry</string>
         <string id="MeasureCancelConfirm">BACK again: cancel</string>
         <string id="MeasureBeats">beats</string>
 
@@ -200,6 +202,9 @@
         <string id="SummaryFitOff">FIT: Off</string>
         <string id="SummarySynced">Sync: OK</string>
         <string id="SummarySyncPending">Sync: Pending</string>
+        <string id="SummaryCloudRelink">Cloud: Re-link</string>
+        <string id="SummaryCloudOffline">Cloud: No phone</string>
+        <string id="SummaryCloudQueued">Cloud: Queued</string>
         <string id="SummaryOrthoTitle">Orthostatic</string>
         <string id="SummarySupine">Supine</string>
         <string id="SummaryStanding">Standing</string>
@@ -256,22 +261,15 @@
         <string id="MenuSyncNow">Sync Intervals.icu</string>
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
-        <string id="MenuSyncCloud">Sync Cloud now</string>
-        <string id="MenuRestoreCloud">Restore from Cloud</string>
-        <string id="CloudNoServer">Set URL in app settings</string>
-        <string id="CloudLinked">Linked - select to unlink</string>
-        <string id="CloudPending">pending</string>
-        <string id="CloudOutboxFull">Outbox full</string>
-        <string id="CloudOutboxOverflow">Queue full - reading lost</string>
-        <string id="CloudNotLinked">Not linked - select</string>
-        <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>
-        <string id="CloudLinkTitle">Link TrueHRV Cloud</string>
         <string id="CloudPlanLimit">Cloud: Plan limit</string>
-        <string id="CloudLinkWaiting">Uploads up to 75 days without RR</string>
-        <string id="CloudLinkDone">Linked!</string>
-        <string id="CloudLinkError">Could not link. Try again.</string>
         <string id="MenuSyncOk">Synced!</string>
         <string id="MenuSyncFail">Sync error</string>
+        <string id="SyncErrDisabled">Sync off</string>
+        <string id="SyncErrNoKey">No API key</string>
+        <string id="SyncErrOffline">No phone</string>
+        <string id="SyncErrAuth">Auth error</string>
+        <string id="SyncErrRateLimit">Rate limited</string>
+        <string id="SyncErrNetwork">Net error</string>
         <string id="MenuSyncNone">All synced</string>
         <string id="MenuRestoreOk">Restored</string>
         <string id="MenuRestoreNone">0 restored</string>

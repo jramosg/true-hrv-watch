@@ -35,6 +35,8 @@ def check_xml_and_resources():
         "resources/settings/settings.xml",
         "resources/strings/strings.xml",
         "resources-spa/strings/strings.xml",
+        "resources-cloud/strings/strings.xml",
+        "resources-cloud-spa/strings/strings.xml",
     ]
     parsed = {}
     for rel in xml_files:
@@ -64,6 +66,30 @@ def check_xml_and_resources():
         fail(f"Extra strings only in Spanish resources: {sorted(extra_es)}")
     if not missing_es and not extra_es:
         ok(f"EN/ES string parity verified ({len(en_ids)} keys each)")
+
+    cloud_en_ids = {}
+    if "resources-cloud/strings/strings.xml" in parsed and "resources-cloud-spa/strings/strings.xml" in parsed:
+        cloud_en_ids = {el.attrib["id"]: (el.text or "") for el in parsed["resources-cloud/strings/strings.xml"].findall(".//string")}
+        cloud_es_ids = {el.attrib["id"]: (el.text or "") for el in parsed["resources-cloud-spa/strings/strings.xml"].findall(".//string")}
+        overlap = set(en_ids.keys()) & set(cloud_en_ids.keys())
+        if overlap:
+            fail(f"Duplicate string IDs across default and cloud resources: {sorted(overlap)}")
+        missing_cloud_es = set(cloud_en_ids.keys()) - set(cloud_es_ids.keys())
+        extra_cloud_es = set(cloud_es_ids.keys()) - set(cloud_en_ids.keys())
+        if missing_cloud_es:
+            fail(f"Cloud strings missing in Spanish resources: {sorted(missing_cloud_es)}")
+        if extra_cloud_es:
+            fail(f"Extra cloud strings only in Spanish resources: {sorted(extra_cloud_es)}")
+        for key in sorted(cloud_en_ids.keys()):
+            en_placeholders = re.findall(r"\$\d+\$", cloud_en_ids[key])
+            es_placeholders = re.findall(r"\$\d+\$", cloud_es_ids.get(key, ""))
+            if en_placeholders != es_placeholders:
+                fail(f"Cloud placeholder mismatch for '{key}': EN={en_placeholders} ES={es_placeholders}")
+            es_val = cloud_es_ids.get(key, "")
+            if "?" in es_val and "¿" not in es_val:
+                fail(f"Cloud Spanish string '{key}' missing opening '¿': {es_val}")
+        if not overlap and not missing_cloud_es and not extra_cloud_es:
+            ok(f"Cloud EN/ES string parity verified ({len(cloud_en_ids)} keys each)")
 
     # Verify Lang.format placeholder parity ($1$, $2$, ...) and Spanish question marks
     for key in sorted(en_ids.keys()):
@@ -211,7 +237,7 @@ def check_xml_and_resources():
 
     check_release_metadata(parsed.get("manifest.xml"))
 
-    return en_ids
+    return en_ids, cloud_en_ids
 
 
 def _release_files_loader():
@@ -291,7 +317,9 @@ def check_release_metadata(manifest_root):
         ok(f"Prose punctuation check passed (0 em dashes, en dashes, or Unicode arrows across {len(sv.active_doc_files(version))} active docs and store portal fields)")
 
 
-def check_monkeyc_hygiene(en_ids):
+def check_monkeyc_hygiene(en_ids, cloud_en_ids=None):
+    cloud_en_ids = cloud_en_ids or {}
+    all_en_ids = set(en_ids.keys()) | set(cloud_en_ids.keys())
     mc_files = []
     for dirpath, _, filenames in os.walk(os.path.join(ROOT, "source")):
         for fn in filenames:
@@ -334,9 +362,11 @@ def check_monkeyc_hygiene(en_ids):
         if re.search(r"\bconst\s+var\b", stripped):
             fail(f"Invalid 'const var' syntax in {rel}")
 
-        # Verify Rez.Strings.* references exist
+        # Verify Rez.Strings.* references exist (non-cloud code must only use base Rez.Strings for fr245)
+        is_cloud_only_file = rel.startswith("source/cloud/") and rel != "source/cloud/CloudStub.mc"
+        allowed_ids = all_en_ids if is_cloud_only_file else en_ids
         for ref in re.findall(r"Rez\.Strings\.([A-Za-z0-9_]+)", src):
-            if ref not in en_ids:
+            if ref not in allowed_ids:
                 fail(f"{rel} references undefined Rez.Strings.{ref}")
 
     # Check GlanceView isolation
@@ -5271,6 +5301,124 @@ def check_cloud_pairing_backfill_and_plan_limits():
         ok("Cloud pairing, resumable backfill, separate 402/403, and SummaryView status verified")
 
 
+def check_recovery_and_typed_sync():
+    errors_before = len(ERRORS)
+    poor_del = open(os.path.join(ROOT, "source/ui/PoorSignalDelegate.mc"), "r", encoding="utf-8").read()
+    meas_del = open(os.path.join(ROOT, "source/ui/MeasureDelegate.mc"), "r", encoding="utf-8").read()
+    meas_view = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    cloud_src = open(os.path.join(ROOT, "source/cloud/Cloud.mc"), "r", encoding="utf-8").read()
+    stub_src = open(os.path.join(ROOT, "source/cloud/CloudStub.mc"), "r", encoding="utf-8").read()
+    link_src = open(os.path.join(ROOT, "source/cloud/CloudLinkView.mc"), "r", encoding="utf-8").read()
+    summary_src = open(os.path.join(ROOT, "source/ui/SummaryView.mc"), "r", encoding="utf-8").read()
+    intervals_src = open(os.path.join(ROOT, "source/export/IntervalsSync.mc"), "r", encoding="utf-8").read()
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+
+    # 1. Measurement recovery
+    for sym in ("WatchUi.switchToView", "new MeasureView()", "new MeasureDelegate(", "WatchUi.popView"):
+        if sym not in poor_del:
+            fail(f"PoorSignalDelegate.mc missing recovery symbol: {sym}")
+    if "function onSelect()" not in meas_del or "_view.onSelectPressed()" not in meas_del:
+        fail("MeasureDelegate.mc must route onSelect() to _view.onSelectPressed()")
+    for sym in (
+        "function onSelectPressed() as Boolean",
+        "_state == STATE_ERROR_NO_RR",
+        "_sensorMgr.stop();",
+        "_sensorMgr.start(_sensorMode);",
+        "Rez.Strings.MeasureErrNoRrHint",
+        "Rez.Strings.MeasureErrNoRrRetry",
+    ):
+        if sym not in meas_view:
+            fail(f"MeasureView.mc missing no-RR recovery symbol: {sym}")
+
+    # 2. Cloud auth expiry & typed sync status
+    for const_sym in (
+        "const OP_SET_STATUS_CB = 13;",
+        "const STATE_OFF = 0;",
+        "const STATE_UNLINKED = 1;",
+        "const STATE_OK = 2;",
+        "const STATE_PENDING = 3;",
+        "const STATE_PLAN_LIMIT = 4;",
+        "const STATE_RETRY_FAILED = 5;",
+        "const STATE_FORBIDDEN = 6;",
+        "const STATE_OFFLINE = 7;",
+        "const STATE_AUTH_EXPIRED = 8;",
+    ):
+        if const_sym not in cloud_src or const_sym not in stub_src:
+            fail(f"Cloud.mc and CloudStub.mc must both define: {const_sym}")
+    for sym in (
+        'const AUTH_EXPIRED_KEY = "cloud_auth_expired_v1";',
+        "function hasAuthExpired() as Boolean",
+        "function setAuthExpired(flag as Boolean) as Void",
+        "Cloud.setAuthExpired(true);",
+        "setAuthExpired(false);",
+        "Rez.Strings.CloudAuthExpired",
+        "Rez.Strings.CloudQueuedRetry",
+    ):
+        if sym not in cloud_src:
+            fail(f"Cloud.mc missing auth-expiry / menu status symbol: {sym}")
+    clear_match = re.search(r"\bfunction\s+clearToken\s*\(", cloud_src)
+    clear_body = extract_brace_block(cloud_src, clear_match.start()) if clear_match else ""
+    if "AUTH_EXPIRED_KEY" in clear_body:
+        fail("Cloud.clearToken() must not delete AUTH_EXPIRED_KEY (401 expiry must persist until re-link or unlink)")
+    for sym in (
+        "Cloud.OP_SET_STATUS_CB",
+        "function onHide() as Void",
+        "function onCloudStatus(code as Number) as Void",
+        "Rez.Strings.SummaryCloudRelink",
+        "Rez.Strings.SummaryCloudOffline",
+        "Rez.Strings.SummaryCloudQueued",
+        "IntervalsSync.errorLabel(_sync.lastError)",
+    ):
+        if sym not in summary_src:
+            fail(f"SummaryView.mc missing Cloud/Intervals typed status symbol: {sym}")
+
+    # 3. CloudLinkView pairing contract & recovery
+    for sym in (
+        "System.getDeviceSettings().phoneConnected",
+        "Rez.Strings.CloudLinkOffline",
+        "Rez.Strings.CloudLinkExpired",
+        "Rez.Strings.CloudLinkRetry",
+        "responseCode == 410",
+        '"expired_token"',
+        "responseCode == 429",
+        '"slow_down"',
+        "_interval += 5;",
+        '"authorization_pending"',
+        "function isError() as Boolean",
+        "function retry() as Void",
+        "if (_view.isError())",
+        "_view.retry();",
+    ):
+        if sym not in link_src:
+            fail(f"CloudLinkView.mc missing pairing recovery symbol: {sym}")
+    if "dc.drawText(" in link_src:
+        fail("CloudLinkView.mc must use Theme.drawFitted instead of raw dc.drawText")
+
+    # 4. Typed Intervals.icu errors
+    for sym in (
+        "const ERR_NONE = 0;",
+        "const ERR_DISABLED = 1;",
+        "const ERR_NO_KEY = 2;",
+        "const ERR_OFFLINE = 3;",
+        "const ERR_AUTH = 4;",
+        "const ERR_RATE_LIMIT = 5;",
+        "const ERR_NETWORK = 6;",
+        "public var lastError as Number = ERR_NONE;",
+        "function checkPreconditions() as Boolean",
+        "function classifyHttpError(responseCode as Number) as Number",
+        "function errorLabel(err as Number) as String",
+        "responseCode == 401 || responseCode == 403",
+        "responseCode == 429",
+    ):
+        if sym not in intervals_src:
+            fail(f"IntervalsSync.mc missing typed error symbol: {sym}")
+    if menu_src.count("IntervalsSync.errorLabel(_sync.lastError)") < 4:
+        fail("SettingsMenu.mc must render IntervalsSync.errorLabel(_sync.lastError) across sync and restore failure paths")
+
+    if len(ERRORS) == errors_before:
+        ok("Watch recovery actions, Cloud auth expiry, pairing contract, and typed IntervalsSync errors verified")
+
+
 def check_late_ble_unpair_and_app_stop_teardown():
     """Verify late BLE unpair when !_running and MeasureView TrueHrvApp.onStop() teardown."""
     errors_before = len(ERRORS)
@@ -6099,8 +6247,9 @@ def check_reserved_codes_parity():
 
 
 if __name__ == "__main__":
-    en_ids = check_xml_and_resources() or {}
-    check_monkeyc_hygiene(en_ids)
+    res = check_xml_and_resources()
+    en_ids, cloud_en_ids = res if res else ({}, {})
+    check_monkeyc_hygiene(en_ids, cloud_en_ids)
     check_sensor_gap_invariants()
     check_late_ble_unpair_and_app_stop_teardown()
     check_ble_contact_loss()
@@ -6116,6 +6265,7 @@ if __name__ == "__main__":
     check_warmup_beat_gate()
     check_cloud_outbox()
     check_cloud_pairing_backfill_and_plan_limits()
+    check_recovery_and_typed_sync()
     check_cloud_manual_sync_and_queue_count()
     check_backfill_cache_config_hoist_and_sort_early_exit()
     check_search_diagnostics_and_sensor_label()

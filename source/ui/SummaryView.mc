@@ -36,16 +36,27 @@ class SummaryView extends WatchUi.View {
     }
 
     public function onShow() as Void {
+        Cloud.go(Cloud.OP_SET_STATUS_CB, method(:onCloudStatus), null);
         if (!_syncStarted) {
             _syncStarted = true;
             Cloud.go(Cloud.OP_FLUSH, null, null);
-            if (AppConfig.isIntervalsEnabled() && AppConfig.getIntervalsApiKey().length() > 0) {
+            if (AppConfig.isIntervalsEnabled()) {
                 _syncState = 1;
                 if (!_sync.syncRecord(_record, method(:onSyncResult))) {
                     _syncState = 3;
                 }
             }
         }
+        cloudStatus();
+    }
+
+    public function onHide() as Void {
+        Cloud.go(Cloud.OP_SET_STATUS_CB, null, null);
+    }
+
+    public function onCloudStatus(code as Number) as Void {
+        _cloudState[0] = code;
+        WatchUi.requestUpdate();
     }
 
     public function onSyncResult(ok as Boolean) as Void {
@@ -194,15 +205,18 @@ class SummaryView extends WatchUi.View {
             : (WatchUi.loadResource(Rez.Strings.SummaryFitOff) as String);
         var cs = cloudStatus();
         var syncTxt = syncStatusLabel(cs);
+        var warnSync = (cs == Cloud.STATE_PLAN_LIMIT || cs == Cloud.STATE_AUTH_EXPIRED
+            || cs == Cloud.STATE_OFFLINE || cs == Cloud.STATE_RETRY_FAILED
+            || cs == Cloud.STATE_FORBIDDEN || _syncState == 3);
 
         if (minDim >= 400) {
             // Two lines: the 454 px AMOLED watches cannot fit both on one chord.
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, fitTxt, null);
-            dc.setColor((cs == 4) ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(warnSync ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.84f).toNumber(), Graphics.FONT_XTINY, syncTxt, null);
         } else {
-            dc.setColor((cs == 4) ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(warnSync ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, fitTxt + " • " + syncTxt, null);
         }
     }
@@ -215,24 +229,37 @@ class SummaryView extends WatchUi.View {
     }
 
     private function syncStatusLabel(cs as Number) as String {
-        if (cs >= 2) {
-            if (cs == 4) {
+        if (cs == Cloud.STATE_AUTH_EXPIRED) {
+            return WatchUi.loadResource(Rez.Strings.SummaryCloudRelink) as String;
+        }
+        if (cs >= Cloud.STATE_OK) {
+            if (cs == Cloud.STATE_PLAN_LIMIT) {
                 return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
             }
             var pending = _cloudState[1];
-            if (_syncState == 3 || cs == 5 || cs == 6) {
-                var fail = WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
-                return (cs == 5 && pending > 0) ? (fail + " (" + pending.toString() + ")") : fail;
+            if (_syncState == 3) {
+                return IntervalsSync.errorLabel(_sync.lastError);
             }
-            if (cs == 3 || _syncState == 1) {
+            if (cs == Cloud.STATE_FORBIDDEN) {
+                return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            }
+            if (cs == Cloud.STATE_OFFLINE) {
+                var off = WatchUi.loadResource(Rez.Strings.SummaryCloudOffline) as String;
+                return (pending > 0) ? (off + " (" + pending.toString() + ")") : off;
+            }
+            if (cs == Cloud.STATE_RETRY_FAILED) {
+                var queued = WatchUi.loadResource(Rez.Strings.SummaryCloudQueued) as String;
+                return (pending > 0) ? (queued + " (" + pending.toString() + ")") : queued;
+            }
+            if (cs == Cloud.STATE_PENDING || _syncState == 1) {
                 var pend = WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String;
-                return (cs == 3 && pending > 0) ? (pend + " (" + pending.toString() + ")") : pend;
+                return (cs == Cloud.STATE_PENDING && pending > 0) ? (pend + " (" + pending.toString() + ")") : pend;
             }
             return WatchUi.loadResource(Rez.Strings.SummarySynced) as String;
         }
         if (_syncState == 1) { return WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String; }
         if (_syncState == 2) { return WatchUi.loadResource(Rez.Strings.SummarySynced) as String; }
-        if (_syncState == 3) { return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
+        if (_syncState == 3) { return IntervalsSync.errorLabel(_sync.lastError); }
         return "Sync: Off";
     }
 

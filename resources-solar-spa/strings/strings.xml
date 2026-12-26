@@ -16,6 +16,10 @@
         <string id="MeasureStandPrompt">De pie, calma</string>
         <string id="MeasureErrNoRrTitle">¡Sin RR!</string>
         <string id="MeasureErrNoRrDesc">Solo BPM</string>
+        <string id="MeasureErrNoRrHint">Prueba ANT+</string>
+        <string id="MeasureErrNoRrRetry">SELECT: Reint.</string>
+        <string id="SummaryCloudRelink">Reenlazar</string>
+        <string id="SummaryCloudOffline">Sin móvil</string>
         <string id="MeasureCancelConfirm">BACK: salir</string>
         <string id="MeasureCheckContact">Revisa banda</string>
         <string id="MeasureCheckContactShort">Revisa banda</string>

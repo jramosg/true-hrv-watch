@@ -209,7 +209,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             if (res == 0) {
                 item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String);
             } else if (res < 0) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                item.setSubLabel(IntervalsSync.errorLabel(_sync.lastError));
             } else {
                 item.setSubLabel("...");
             }
@@ -223,7 +223,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 _restoring = true;
                 item.setSubLabel("1/" + _sync.RESTORE_CHUNKS.toString() + "...");
             } else {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                item.setSubLabel(IntervalsSync.errorLabel(_sync.lastError));
             }
         } else if (id == :cloud) {
             Cloud.go(Cloud.OP_MENU_SELECT, item, null);
@@ -250,7 +250,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (si != null) {
             si.setSubLabel(ok
                 ? (WatchUi.loadResource(Rez.Strings.MenuSyncOk) as String)
-                : (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String));
+                : IntervalsSync.errorLabel(_sync.lastError));
             WatchUi.requestUpdate();
         }
     }
@@ -277,10 +277,13 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                     : Rez.Strings.MenuRestoreNone) as String);
             }
         } else {
+            var errTxt = _fromIntervals
+                ? IntervalsSync.errorLabel(_sync.lastError)
+                : (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
             if (restoredCount > 0) {
-                ri.setSubLabel("+" + restoredCount.toString() + " (" + (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String) + ")");
+                ri.setSubLabel("+" + restoredCount.toString() + " (" + errTxt + ")");
             } else {
-                ri.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                ri.setSubLabel(errTxt);
             }
         }
         WatchUi.requestUpdate();
