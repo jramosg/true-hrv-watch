@@ -225,6 +225,8 @@ class MeasureView extends WatchUi.View {
             _contactLost = false;
             _noBeatSec = 0;
             _dropAlerted = false;
+        } else if (status == _sensorMgr.STATUS_SEARCHING && _state == STATE_SEARCHING) {
+            _contactLost = false;
         } else if (status == _sensorMgr.STATUS_SEARCHING && isActivePhase()) {
             markSignalLost();
         }
@@ -626,7 +628,8 @@ class MeasureView extends WatchUi.View {
     private function drawSearching(dc as Graphics.Dc, cx as Number, cy as Number, w as Number, h as Number, minDim as Number) as Void {
         var compact = Theme.compact(dc);
         var connected = (_sensorMgr.getStatus() == _sensorMgr.STATUS_CONNECTED);
-        var accent = connected ? Theme.GREEN : Theme.CYAN;
+        var contactLost = connected && _contactLost;
+        var accent = contactLost ? Theme.AMBER : (connected ? Theme.GREEN : Theme.CYAN);
         var antOn = _sensorMgr.isAntActive();
         var bleOn = _sensorMgr.isBleActive();
         var noRadio = (!antOn && !bleOn) || (_sensorMgr.getStatus() == _sensorMgr.STATUS_ERROR_RADIO);
@@ -675,13 +678,17 @@ class MeasureView extends WatchUi.View {
         var bleBusy = (blePhase == BLE_CONNECT || blePhase == BLE_ENABLE
             || blePhase == BLE_RECONNECT);
         var help = (_searchTicks >= HELP_AFTER_S) && !connected;
-        var titleRes = connected
-            ? Rez.Strings.MeasureConnected
-            : (help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching);
-        var titleShortRes = connected
-            ? Rez.Strings.MeasureConnectedShort
-            : (help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort);
-        dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
+        var titleRes = contactLost
+            ? Rez.Strings.MeasureCheckContact
+            : (connected
+                ? Rez.Strings.MeasureConnected
+                : (help ? Rez.Strings.MeasureNoStrap : Rez.Strings.MeasureSearching));
+        var titleShortRes = contactLost
+            ? Rez.Strings.MeasureCheckContactShort
+            : (connected
+                ? Rez.Strings.MeasureConnectedShort
+                : (help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort));
+        dc.setColor(contactLost ? Theme.AMBER : Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
             WatchUi.loadResource(titleRes) as String,
             WatchUi.loadResource(titleShortRes) as String);
@@ -741,7 +748,10 @@ class MeasureView extends WatchUi.View {
         // connecting, show that state instead of the generic search hint.
         var hint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
         var hintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
-        if (connected) {
+        if (contactLost) {
+            hint = WatchUi.loadResource(Rez.Strings.TipWetPads) as String;
+            hintShort = WatchUi.loadResource(Rez.Strings.TipWetPadsShort) as String;
+        } else if (connected) {
             hint = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeat) as String;
             hintShort = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeatShort) as String;
         } else if (help) {

@@ -82,6 +82,23 @@ const BLE_MATCH_EXACT = 2;
 function bleShouldVerifyName(match as Number, searchSec as Number) as Boolean {
     return match == BLE_MATCH_PREFIX && searchSec < BLE_VERIFY_S;
 }
+
+// Pre-lock contact-loss packets ((flags & 0x06) == 0x04 with _proven == null)
+// must not reset _quietT so QUIET_S (30 s) drops an unworn dry strap.
+function bleShouldResetQuiet(flags as Number, isProven as Boolean) as Boolean {
+    return ((flags & 0x06) != 0x04) || isProven;
+}
+
+// Skip the 12 s quiet-link resubscribe while _contactLost is true so the dry
+// strap hits QUIET_S (30 s) and resumes scanning.
+function bleShouldResubscribeQuiet(
+    quietSec as Number,
+    retrySec as Number,
+    resubscribed as Boolean,
+    contactLost as Boolean
+) as Boolean {
+    return quietSec >= retrySec && !resubscribed && !contactLost;
+}
 // Last failure (getLastError(), for diagnostics).
 const BLE_E_NONE = 0;
 const BLE_E_PROFILE = 1;  // HR profile registration failed
@@ -523,10 +540,13 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             if (_quietT >= QUIET_S) {
                 _err = BLE_E_DROP;
                 dropDevice();
-                _contactLost = false;
+                if (_contactLost) {
+                    _listener.onBleContactChanged(false);
+                    _contactLost = false;
+                }
                 _listener.onBleDisconnected();
                 beginScan();
-            } else if (_quietT >= QUIET_RETRY_S && !_resubscribed) {
+            } else if (bleShouldResubscribeQuiet(_quietT, QUIET_RETRY_S, _resubscribed, _contactLost)) {
                 // Subscribe again, once, in case the notification
                 // subscription was lost; the link stays up.
                 freeGattForResubscribe();
@@ -904,7 +924,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 // and tick() gives up after RECONNECT_S.
                 _gattBusy = GATT_NONE;
                 setPhase(BLE_RECONNECT);
-                _contactLost = false;
+                if (_contactLost) {
+                    _listener.onBleContactChanged(false);
+                    _contactLost = false;
+                }
                 _listener.onBleDisconnected();
             } else if (_phase == BLE_ENABLE) {
                 // Dropped before notifications were on: the listener was never
@@ -993,8 +1016,6 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 || characteristic.getService().getDevice() != _device) {
             return;
         }
-        _quietT = 0;
-        _resubscribed = false;
         parseHeartRateMeasurement(value);
     }
 
@@ -1005,7 +1026,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     // from skip and cooldown; all other given-up candidates enter a temporary
     // cooldown so nearby straps can connect before retrying.
     private function giveUpDevice(skip as Boolean) as Void {
-        _contactLost = false;
+        if (_contactLost) {
+            _listener.onBleContactChanged(false);
+            _contactLost = false;
+        }
         var c = _candidate;
         if (c != null) {
             var proven = _proven;
@@ -1165,6 +1189,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         idx += 1;
 
         var contactLost = (flags & 0x06) == 0x04;
+        if (bleShouldResetQuiet(flags, _proven != null)) {
+            _quietT = 0;
+            _resubscribed = false;
+        }
         if (contactLost) {
             if (!_contactLost) {
                 _contactLost = true;
