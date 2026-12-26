@@ -259,11 +259,11 @@
         <string id="MenuSyncCloud">Sincronizar Cloud</string>
         <string id="MenuRestoreCloud">Restaurar de la nube</string>
         <string id="CloudNoServer">Pon la URL en ajustes</string>
-        <string id="CloudLinked">Vinculado - elige p. desvincular</string>
+        <string id="CloudLinked">Vinculado. Elige p. desvincular</string>
         <string id="CloudPending">pendientes</string>
         <string id="CloudOutboxFull">Cola llena</string>
-        <string id="CloudOutboxOverflow">Cola llena - lectura perdida</string>
-        <string id="CloudNotLinked">Sin vincular - elige</string>
+        <string id="CloudOutboxOverflow">Cola llena. Lectura perdida</string>
+        <string id="CloudNotLinked">Sin vincular. Elige</string>
         <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Vincular TrueHRV Cloud</string>
         <string id="CloudPlanLimit">Cloud: Límite del plan</string>
