@@ -560,7 +560,7 @@ class MeasureView extends WatchUi.View {
             var peakHrStr = (_peakStandHr > 0) ? _peakStandHr.toString() : "--";
             Theme.drawPillBadge(
                 dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 5) + 3) : (h * 0.77f).toNumber(),
-                "HR " + standHrStr + "  •  Peak " + peakHrStr,
+                Lang.format(WatchUi.loadResource(Rez.Strings.MeasureStandPill) as String, [standHrStr, peakHrStr]),
                 Theme.SURFACE, Theme.AMBER, Theme.CYAN, Graphics.FONT_XTINY
             );
             return;

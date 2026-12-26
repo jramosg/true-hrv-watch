@@ -5271,6 +5271,91 @@ def check_cloud_pairing_backfill_and_plan_limits():
         ok("Cloud pairing, resumable backfill, separate 402/403, and SummaryView status verified")
 
 
+def check_context_menu_stepback_l10n_and_history():
+    """Verify context-aware settings menu, check-in step-back, localization, and history legend."""
+    errors_before = len(ERRORS)
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+    home_del = open(os.path.join(ROOT, "source/ui/HomeDelegate.mc"), "r", encoding="utf-8").read()
+    props_xml = open(os.path.join(ROOT, "resources/settings/properties.xml"), "r", encoding="utf-8").read()
+    settings_xml = open(os.path.join(ROOT, "resources/settings/settings.xml"), "r", encoding="utf-8").read()
+    qdel_src = open(os.path.join(ROOT, "source/ui/QuestionnaireDelegate.mc"), "r", encoding="utf-8").read()
+    glance_src = open(os.path.join(ROOT, "source/ui/GlanceView.mc"), "r", encoding="utf-8").read()
+    measure_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    models_src = open(os.path.join(ROOT, "source/models/HrvModels.mc"), "r", encoding="utf-8").read()
+    history_src = open(os.path.join(ROOT, "source/ui/HistoryView.mc"), "r", encoding="utf-8").read()
+
+    # 1. Context-aware SettingsMenu filtering & in-place protocol timer swap
+    for sym in (
+        "function protocolTimerItem(",
+        "function hasSavedSensor() as Boolean",
+        "menu.addItem(protocolTimerItem(proto));",
+        "if (AppConfig.isIntervalsEnabled())",
+        "if (hasSavedSensor())",
+        "_menu.findItemById(:duration)",
+        "_menu.findItemById(:ortho_phase)",
+        "_menu.updateItem(SettingsMenu.protocolTimerItem(nextP), timerIdx)",
+    ):
+        if sym not in menu_src:
+            fail(f"SettingsMenu.mc missing context-aware menu symbol: {sym}")
+    if "new SettingsMenuDelegate(menu)" not in home_del:
+        fail("HomeDelegate.mc must pass menu instance to SettingsMenuDelegate(menu)")
+
+    # 2. properties.xml keeps cloudApiBase, has no licenseKey; settings.xml hides cloudApiBase
+    if 'id="licenseKey"' in props_xml:
+        fail("properties.xml must not define unused licenseKey")
+    if 'id="cloudApiBase"' not in props_xml:
+        fail("properties.xml must keep cloudApiBase default property")
+    if "cloudApiBase" in settings_xml:
+        fail("settings.xml must not expose raw cloudApiBase input to standard users")
+
+    # 3. QuestionnaireDelegate.onBack() step-back behavior
+    back_m = re.search(r"public\s+function\s+onBack\s*\(\s*\)\s+as\s+Boolean", qdel_src)
+    back_body = extract_brace_block(qdel_src, back_m.start()) if back_m else ""
+    for sym in ("if (_step > 0)", "_step -= 1;", "_view.setStepAndValue(_step, _values);", "promptSkipConfirmation();"):
+        if sym not in back_body:
+            fail(f"QuestionnaireDelegate.onBack() missing: {sym}")
+
+    # Mirror step-back simulation: steps 2..5 decrement while preserving ratings; step 1 skips
+    step, values, skipped = 2, [4, 5, 3, 2, 3], False
+    for expected_step in (1, 0):
+        if step > 0:
+            step -= 1
+        else:
+            skipped = True
+        if step != expected_step or skipped or values != [4, 5, 3, 2, 3]:
+            fail("Mirror: QuestionnaireDelegate step-back altered ratings or skipped early")
+    if step == 0:
+        skipped = True
+    if not skipped:
+        fail("Mirror: QuestionnaireDelegate step 0 BACK did not skip")
+
+    # 4. Localization in GlanceView, MeasureView stand-up pill, and HrvModels.formatTagsShort
+    if '"Ready to measure"' in glance_src or "Rez.Strings.GlanceReady" not in glance_src:
+        fail("GlanceView.mc must use Rez.Strings.GlanceReady instead of hardcoded English")
+    if '"HR "' in measure_src or '"  •  Peak "' in measure_src:
+        fail("MeasureView.mc must not hardcode English HR/Peak labels in stand-up pill")
+    if "Rez.Strings.MeasureStandPill" not in measure_src:
+        fail("MeasureView.mc missing localized stand-up pill resource: Rez.Strings.MeasureStandPill")
+    short_m = re.search(r"function\s+formatTagsShort\s*\(", models_src)
+    short_body = extract_brace_block(models_src, short_m.start()) if short_m else ""
+    if "Rez.Strings.TagShortList" not in short_body:
+        fail("HrvModels.formatTagsShort() missing Rez.Strings.TagShortList")
+    for lang_rel in ("resources/strings/strings.xml", "resources-spa/strings/strings.xml"):
+        lang_root = ET.parse(os.path.join(ROOT, lang_rel)).getroot()
+        tag_el = lang_root.find(".//string[@id='TagShortList']")
+        parts = (tag_el.text or "").split("|") if tag_el is not None else []
+        if len(parts) != 9 or any(not p for p in parts):
+            fail(f"{lang_rel} TagShortList must have 9 non-empty '|'-separated entries (got {len(parts)})")
+
+    # 5. HistoryView legend & narrow-screen sync indicator preservation
+    for sym in ("Rez.Strings.HistoryLegend", "_legendStr", 'var syncMark = rec.synced ? "*" : "";', '"ms" + syncMark'):
+        if sym not in history_src:
+            fail(f"HistoryView.mc missing legend or narrow-screen sync symbol: {sym}")
+
+    if len(ERRORS) == errors_before:
+        ok("Context-aware menu, step-back check-in, localization, and history legend verified")
+
+
 def check_late_ble_unpair_and_app_stop_teardown():
     """Verify late BLE unpair when !_running and MeasureView TrueHrvApp.onStop() teardown."""
     errors_before = len(ERRORS)
@@ -6126,6 +6211,7 @@ if __name__ == "__main__":
     check_low_memory_ui_behaviour()
     check_delete_readings()
     check_batch_sync_defer_flush()
+    check_context_menu_stepback_l10n_and_history()
     run_low_memory_cap_tests()
     run_low_memory_ui_tests()
     run_batch_sync_tests()

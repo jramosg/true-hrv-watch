@@ -17,6 +17,7 @@ class HistoryView extends WatchUi.View {
     private var _headerStr as String;
     private var _emptyStr as String;
     private var _hintStr as String;
+    private var _legendStr as String;
 
     public function initialize() {
         // Compact screens: the rows start below the subscreen.
@@ -26,6 +27,7 @@ class HistoryView extends WatchUi.View {
         _emptyStr = WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String;
         var isTouch = System.getDeviceSettings().isTouchScreen;
         _hintStr = WatchUi.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
+        _legendStr = WatchUi.loadResource(Rez.Strings.HistoryLegend) as String;
     }
 
     // The history is loaded once, on the first show. Returning from a
@@ -228,14 +230,15 @@ class HistoryView extends WatchUi.View {
             if (rec.ortho) { leftTxt += " O"; }
             if (rec.tags != 0) { leftTxt += rec.ortho ? "#" : " #"; }
 
+            var syncMark = rec.synced ? "*" : "";
             var rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + "bpm";
             if (rec.synced) { rightTxt += " *"; }
 
             var leftW = dc.getTextWidthInPixels(leftTxt, Graphics.FONT_XTINY);
             if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW) {
-                rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + (rec.synced ? "*" : "");
+                rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + syncMark;
                 if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW) {
-                    rightTxt = rec.rmssd.format("%.0f") + "ms";
+                    rightTxt = rec.rmssd.format("%.0f") + "ms" + syncMark;
                 }
             }
 
@@ -253,10 +256,13 @@ class HistoryView extends WatchUi.View {
             y += _rowStep;
         }
 
+        var legendY = Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.775f).toNumber();
+        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+        Theme.drawFitted(dc, legendY, Graphics.FONT_XTINY, _legendStr, null);
+
         var hintY = Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.855f).toNumber();
         _hintTopY = hintY - (fontH / 2) - 4;
         _hintBotY = hintY + (fontH / 2) + 4;
-        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, hintY, Graphics.FONT_XTINY, _hintStr, null);
     }
 }

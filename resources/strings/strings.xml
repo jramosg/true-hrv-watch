@@ -39,7 +39,6 @@
         <string id="SetDur90">90 seconds</string>
         <string id="SetDur120">120 seconds</string>
         <string id="SetDur180">180 seconds</string>
-        <string id="SetWarmup">Stabilization Warmup</string>
         <string id="SetWarmup0">None (0 s)</string>
         <string id="SetWarmup10">10 seconds</string>
         <string id="SetWarmup15">15 seconds</string>
@@ -56,10 +55,8 @@
         <string id="SetOpticalCompare">Optical Compare</string>
         <string id="SetReadinessMetric">Readiness Metric</string>
         <string id="SetMetricNorm">Normalised ln(rMSSD/RR)</string>
-        <string id="SetIntervalsEnabled">Sync to Intervals.icu</string>
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
         <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
-        <string id="SetCloudApiBase">TrueHRV Cloud server URL (optional)</string>
         <string id="SetCustomSlot1">Custom Slot 1</string>
         <string id="SetCustomSlot2">Custom Slot 2</string>
         <string id="SetCustomSlot3">Custom Slot 3</string>
@@ -86,6 +83,7 @@
         <string id="QualityPoor">Poor</string>
 
         <!-- Glance & Home -->
+        <string id="GlanceReady">Ready to measure</string>
         <string id="ProtoMorningShort">MORNING</string>
         <string id="ProtoOrthoShort">ORTHO</string>
         <string id="HomeStartCue">START: Measure</string>
@@ -145,6 +143,7 @@
         <string id="MeasureErrNoRrDesc">Only BPM (e.g. COROS)</string>
         <string id="MeasureCancelConfirm">BACK again: cancel</string>
         <string id="MeasureBeats">beats</string>
+        <string id="MeasureStandPill">HR $1$  •  Peak $2$</string>
 
         <!-- Poor Signal Gate -->
         <string id="PoorSignalTitle">Poor signal</string>
@@ -187,6 +186,7 @@
         <string id="TagInjury">Injury / Pain</string>
         <string id="TagCycle">Menstrual Cycle</string>
         <string id="TagLowIntake">Low Intake / Dieting</string>
+        <string id="TagShortList">Alc|Sick|Trv|Hard|Meal|Caff|Inj|Cyc|Fuel</string>
         <string id="TagDone">Save &amp; Finish</string>
 
         <!-- Summary -->
@@ -236,6 +236,7 @@
         <string id="InsightsTagLowIntake">Low Intake</string>
         <string id="HistoryTitle">History</string>
         <string id="HistoryEmpty">No history recorded yet</string>
+        <string id="HistoryLegend">O Ortho • # Tags • * Sync</string>
         <string id="HistoryDeleteHint">START: Delete</string>
         <string id="HistoryDeleteHintTouch">Tap: Delete</string>
         <string id="DeleteConfirmOne">Delete $1$ ($2$ ms) from watch?</string>

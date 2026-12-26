@@ -39,7 +39,6 @@
         <string id="SetDur90">90 segundos</string>
         <string id="SetDur120">120 segundos</string>
         <string id="SetDur180">180 segundos</string>
-        <string id="SetWarmup">Estabilización previa</string>
         <string id="SetWarmup0">Sin espera (0 s)</string>
         <string id="SetWarmup10">10 segundos</string>
         <string id="SetWarmup15">15 segundos</string>
@@ -56,10 +55,8 @@
         <string id="SetOpticalCompare">Comparar óptico</string>
         <string id="SetReadinessMetric">Métrica de disposición</string>
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>
-        <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
         <string id="SetIntervalsApiKey">API Key de Intervals.icu</string>
-        <string id="SetCloudApiBase">URL del servidor TrueHRV Cloud (opcional)</string>
         <string id="SetCustomSlot1">Campo extra 1</string>
         <string id="SetCustomSlot2">Campo extra 2</string>
         <string id="SetCustomSlot3">Campo extra 3</string>
@@ -86,6 +83,7 @@
         <string id="QualityPoor">Pobre</string>
 
         <!-- Glance & Home -->
+        <string id="GlanceReady">Listo para medir</string>
         <string id="ProtoMorningShort">MATINAL</string>
         <string id="ProtoOrthoShort">ORTOST.</string>
         <string id="HomeStartCue">START: Medir</string>
@@ -145,6 +143,7 @@
         <string id="MeasureErrNoRrDesc">Solo envía BPM (ej. COROS)</string>
         <string id="MeasureCancelConfirm">BACK otra vez: salir</string>
         <string id="MeasureBeats">lat</string>
+        <string id="MeasureStandPill">FC $1$  •  Pico $2$</string>
 
         <!-- Poor Signal Gate -->
         <string id="PoorSignalTitle">Señal pobre</string>
@@ -187,6 +186,7 @@
         <string id="TagInjury">Lesión / Molestia</string>
         <string id="TagCycle">Ciclo menstrual</string>
         <string id="TagLowIntake">Ingesta baja / Dieta</string>
+        <string id="TagShortList">Alc|Enf|Viaje|Duro|Cena|Caf|Les|Ciclo|Dieta</string>
         <string id="TagDone">Guardar y Ver</string>
 
         <!-- Summary -->
@@ -236,6 +236,7 @@
         <string id="InsightsTagLowIntake">Ingesta baja</string>
         <string id="HistoryTitle">Historial</string>
         <string id="HistoryEmpty">Aún no hay registros</string>
+        <string id="HistoryLegend">O Ort • # Etiq • * Sync</string>
         <string id="HistoryDeleteHint">START: Eliminar</string>
         <string id="HistoryDeleteHintTouch">Tocar: Eliminar</string>
         <string id="DeleteConfirmOne">¿Eliminar $1$ ($2$ ms) del reloj?</string>

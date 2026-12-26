@@ -29,6 +29,7 @@
         <string id="PoorSignalTitle">Señal</string>
         <string id="SummaryDetailsTitle">Datos</string>
         <string id="HistoryTitle">Historial</string>
+        <string id="HistoryLegend">O:Ort #:Et *Sy</string>
         <string id="MeasureWarmup">Ajustando</string>
         <string id="InsightsTitle">Etiquetas</string>
         <string id="TrendsTitle">Tend. $1$d</string>

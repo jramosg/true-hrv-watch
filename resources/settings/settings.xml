@@ -20,7 +20,7 @@
                 <listEntry value="120">@Strings.SetOrtho120</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.warmupSec" title="@Strings.SetWarmup">
+        <setting propertyKey="@Properties.warmupSec" title="@Strings.MenuWarmup">
             <settingConfig type="list">
                 <listEntry value="0">@Strings.SetWarmup0</listEntry>
                 <listEntry value="10">@Strings.SetWarmup10</listEntry>
@@ -62,16 +62,13 @@
         <setting propertyKey="@Properties.watchCheckin" title="@Strings.MenuWatchCheckin">
             <settingConfig type="boolean"/>
         </setting>
-        <setting propertyKey="@Properties.intervalsEnabled" title="@Strings.SetIntervalsEnabled">
+        <setting propertyKey="@Properties.intervalsEnabled" title="@Strings.MenuSyncNow">
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.intervalsAthleteId" title="@Strings.SetIntervalsAthleteId">
             <settingConfig type="alphaNumeric"/>
         </setting>
         <setting propertyKey="@Properties.intervalsApiKey" title="@Strings.SetIntervalsApiKey">
-            <settingConfig type="alphaNumeric"/>
-        </setting>
-        <setting propertyKey="@Properties.cloudApiBase" title="@Strings.SetCloudApiBase">
             <settingConfig type="alphaNumeric"/>
         </setting>
         <group id="checkinQuestions" title="@Strings.QuestTitle">
