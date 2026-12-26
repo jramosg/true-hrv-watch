@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -34,12 +35,12 @@ class TrendsView extends WatchUi.View {
         var metric = (status != null) ? status.metric : HrvModels.METRIC_LN_RMSSD;
         var norm = metric == HrvModels.METRIC_NORMALISED;
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(WatchUi.loadResource(
+        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(Application.loadResource(
             norm ? Rez.Strings.TrendsTitleNorm : Rez.Strings.TrendsTitle) as String, [shown]), null);
 
         if (recent.size() < 2 || status == null) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.TrendsNoData) as String, null);
+            Theme.drawFitted(dc, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(Rez.Strings.TrendsNoData) as String, null);
             return;
         }
 
@@ -137,7 +138,7 @@ class TrendsView extends WatchUi.View {
         // Footer
         var footer = "7d: " +
             BaselineEngine.displayValue(status.decBase7, metric) +
-            " • " + (WatchUi.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
+            " • " + (Application.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
             BaselineEngine.displayRange(status.decSwcLow, status.decSwcHigh, metric);
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, (h * 0.79f).toNumber(), Graphics.FONT_XTINY, footer, null);

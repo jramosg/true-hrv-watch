@@ -333,6 +333,8 @@ def check_monkeyc_hygiene(en_ids):
             fail(f"Invalid Connect IQ StringUtil API encodeBase64 in {rel}")
         if re.search(r"\bconst\s+var\b", stripped):
             fail(f"Invalid 'const var' syntax in {rel}")
+        if "WatchUi.loadResource" in stripped:
+            fail(f"Deprecated WatchUi.loadResource usage in {rel}; use Application.loadResource")
 
         # Verify Rez.Strings.* references exist
         for ref in re.findall(r"Rez\.Strings\.([A-Za-z0-9_]+)", src):

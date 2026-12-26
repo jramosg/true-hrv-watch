@@ -1,95 +1,96 @@
+import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
 module SettingsMenu {
     function createMenu() as WatchUi.Menu2 {
-        var menu = new WatchUi.Menu2({ :title => WatchUi.loadResource(Rez.Strings.MenuTitle) as String });
+        var menu = new WatchUi.Menu2({ :title => Application.loadResource(Rez.Strings.MenuTitle) as String });
 
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuProtocol) as String,
+            Application.loadResource(Rez.Strings.MenuProtocol) as String,
             protocolLabel(AppConfig.getProtocolType()),
             :protocol,
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuDuration) as String,
+            Application.loadResource(Rez.Strings.MenuDuration) as String,
             AppConfig.getMeasureDurationSec().toString() + " s",
             :duration,
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuOrthoPhase) as String,
+            Application.loadResource(Rez.Strings.MenuOrthoPhase) as String,
             orthoLabel(AppConfig.getOrthoPhaseSec()),
             :ortho_phase,
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuWarmup) as String,
+            Application.loadResource(Rez.Strings.MenuWarmup) as String,
             AppConfig.getWarmupSec().toString() + " s",
             :warmup,
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuSensorMode) as String,
+            Application.loadResource(Rez.Strings.MenuSensorMode) as String,
             sensorModeLabel(AppConfig.getSensorMode()),
             :sensor_mode,
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuArtifact) as String,
+            Application.loadResource(Rez.Strings.MenuArtifact) as String,
             AppConfig.getArtifactThresholdPct().toString() + "%",
             :artifact,
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.SetReadinessMetric) as String,
+            Application.loadResource(Rez.Strings.SetReadinessMetric) as String,
             metricLabel(AppConfig.getReadinessMetric()),
             :readiness_metric,
             null
         ));
         menu.addItem(new WatchUi.ToggleMenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuBreathing) as String,
+            Application.loadResource(Rez.Strings.MenuBreathing) as String,
             null,
             :breathing,
             AppConfig.isGuidedBreathing(),
             null
         ));
         menu.addItem(new WatchUi.ToggleMenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuSaveFit) as String,
+            Application.loadResource(Rez.Strings.MenuSaveFit) as String,
             null,
             :save_fit,
             AppConfig.isSaveFitActivity(),
             null
         ));
         menu.addItem(new WatchUi.ToggleMenuItem(
-            WatchUi.loadResource(Rez.Strings.SetOpticalCompare) as String,
+            Application.loadResource(Rez.Strings.SetOpticalCompare) as String,
             null,
             :optical_compare,
             AppConfig.isOpticalCompareEnabled(),
             null
         ));
         menu.addItem(new WatchUi.ToggleMenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuWatchCheckin) as String,
+            Application.loadResource(Rez.Strings.MenuWatchCheckin) as String,
             null,
             :watch_checkin,
             AppConfig.isWatchCheckinEnabled(),
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuSyncNow) as String,
+            Application.loadResource(Rez.Strings.MenuSyncNow) as String,
             null,
             :sync_now,
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuRestoreIntervals) as String,
+            Application.loadResource(Rez.Strings.MenuRestoreIntervals) as String,
             null,
             :restore_intervals,
             null
         ));
         Cloud.go(Cloud.OP_MENU_ADD, menu, null);
         menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.MenuForgetSensor) as String,
+            Application.loadResource(Rez.Strings.MenuForgetSensor) as String,
             savedSensorLabel(),
             :forget_sensor,
             null
@@ -100,26 +101,26 @@ module SettingsMenu {
 
     function protocolLabel(proto as Number) as String {
         return (proto == HrvModels.PROTOCOL_ORTHO)
-            ? (WatchUi.loadResource(Rez.Strings.SetProtoOrtho) as String)
-            : (WatchUi.loadResource(Rez.Strings.SetProtoMorning) as String);
+            ? (Application.loadResource(Rez.Strings.SetProtoOrtho) as String)
+            : (Application.loadResource(Rez.Strings.SetProtoMorning) as String);
     }
 
     function orthoLabel(sec as Number) as String {
         return (sec == 90)
-            ? (WatchUi.loadResource(Rez.Strings.SetOrtho90) as String)
-            : (WatchUi.loadResource(Rez.Strings.SetOrtho120) as String);
+            ? (Application.loadResource(Rez.Strings.SetOrtho90) as String)
+            : (Application.loadResource(Rez.Strings.SetOrtho120) as String);
     }
 
     function metricLabel(metric as Number) as String {
         return (metric == HrvModels.METRIC_NORMALISED)
-            ? (WatchUi.loadResource(Rez.Strings.MenuMetricNormShort) as String)
-            : (WatchUi.loadResource(Rez.Strings.FitLnRmssdLabel) as String);
+            ? (Application.loadResource(Rez.Strings.MenuMetricNormShort) as String)
+            : (Application.loadResource(Rez.Strings.FitLnRmssdLabel) as String);
     }
 
     function sensorModeLabel(mode as Number) as String {
-        if (mode == HrvModels.SENSOR_ANT) { return WatchUi.loadResource(Rez.Strings.SetModeAnt) as String; }
-        if (mode == HrvModels.SENSOR_BLE) { return WatchUi.loadResource(Rez.Strings.SetModeBle) as String; }
-        return WatchUi.loadResource(Rez.Strings.SetModeAuto) as String;
+        if (mode == HrvModels.SENSOR_ANT) { return Application.loadResource(Rez.Strings.SetModeAnt) as String; }
+        if (mode == HrvModels.SENSOR_BLE) { return Application.loadResource(Rez.Strings.SetModeBle) as String; }
+        return Application.loadResource(Rez.Strings.SetModeAuto) as String;
     }
 
     function savedSensorLabel() as String {
@@ -136,7 +137,7 @@ module SettingsMenu {
             label += bleName;
         }
         if (label.length() == 0) {
-            return WatchUi.loadResource(Rez.Strings.MenuSensorNone) as String;
+            return Application.loadResource(Rez.Strings.MenuSensorNone) as String;
         }
         return label;
     }
@@ -207,9 +208,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             _syncItem = item;
             var res = _sync.syncNextUnsynced(method(:onSyncComplete), 0);
             if (res == 0) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncNone) as String);
             } else if (res < 0) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncFail) as String);
             } else {
                 item.setSubLabel("...");
             }
@@ -223,7 +224,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 _restoring = true;
                 item.setSubLabel("1/" + _sync.RESTORE_CHUNKS.toString() + "...");
             } else {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncFail) as String);
             }
         } else if (id == :cloud) {
             Cloud.go(Cloud.OP_MENU_SELECT, item, null);
@@ -241,7 +242,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             Cloud.go(Cloud.OP_RESTORE, method(:onRestoreProgress), null);
         } else if (id == :forget_sensor) {
             AppConfig.clearPreferredSensors();
-            item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSensorCleared) as String);
+            item.setSubLabel(Application.loadResource(Rez.Strings.MenuSensorCleared) as String);
         }
     }
 
@@ -249,8 +250,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         var si = _syncItem;
         if (si != null) {
             si.setSubLabel(ok
-                ? (WatchUi.loadResource(Rez.Strings.MenuSyncOk) as String)
-                : (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String));
+                ? (Application.loadResource(Rez.Strings.MenuSyncOk) as String)
+                : (Application.loadResource(Rez.Strings.MenuSyncFail) as String));
             WatchUi.requestUpdate();
         }
     }
@@ -267,20 +268,20 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             ri.setSubLabel((chunkIdx + 1).toString() + "/" + totalChunks.toString() + " (+" + restoredCount.toString() + ")");
         } else if (ok) {
             if (restoredCount > 0) {
-                ri.setSubLabel("+" + restoredCount.toString() + " " + (WatchUi.loadResource(Rez.Strings.MenuRestoreOk) as String));
+                ri.setSubLabel("+" + restoredCount.toString() + " " + (Application.loadResource(Rez.Strings.MenuRestoreOk) as String));
             } else {
                 // Intervals restore reads only days with the TrueHRV line;
                 // when it found none, say so: Kubios and others stay out.
-                ri.setSubLabel(WatchUi.loadResource(
+                ri.setSubLabel(Application.loadResource(
                     (_fromIntervals && _sync.restoreSeen == 0)
                     ? Rez.Strings.MenuRestoreNoneIntervals
                     : Rez.Strings.MenuRestoreNone) as String);
             }
         } else {
             if (restoredCount > 0) {
-                ri.setSubLabel("+" + restoredCount.toString() + " (" + (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String) + ")");
+                ri.setSubLabel("+" + restoredCount.toString() + " (" + (Application.loadResource(Rez.Strings.MenuSyncFail) as String) + ")");
             } else {
-                ri.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                ri.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncFail) as String);
             }
         }
         WatchUi.requestUpdate();

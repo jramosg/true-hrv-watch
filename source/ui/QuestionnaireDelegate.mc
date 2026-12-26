@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Lang;
 import Toybox.Time;
 import Toybox.WatchUi;
@@ -96,7 +97,7 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
     protected function promptSkipConfirmation() as Void {
         WatchUi.pushView(
             new WatchUi.Confirmation(
-                WatchUi.loadResource(Rez.Strings.QuestSkipConfirm) as String
+                Application.loadResource(Rez.Strings.QuestSkipConfirm) as String
             ),
             new SkipConfirmDelegate(self),
             WatchUi.SLIDE_LEFT
@@ -126,25 +127,25 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function openTagsMenu() as Void {
-        var menu = new WatchUi.Menu2({ :title => WatchUi.loadResource(Rez.Strings.QuestTagsTitle) as String });
-        menu.addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.TagDone) as String, null, :save_top, null));
+        var menu = new WatchUi.Menu2({ :title => Application.loadResource(Rez.Strings.QuestTagsTitle) as String });
+        menu.addItem(new WatchUi.MenuItem(Application.loadResource(Rez.Strings.TagDone) as String, null, :save_top, null));
         for (var i = 0; i < _customToggles.size(); i++) {
             var tg = _customToggles[i] as Array;
             var sub = (tg.size() >= 4 && tg[3] == 1)
-                ? (WatchUi.loadResource(Rez.Strings.QuestPrevDay) as String)
+                ? (Application.loadResource(Rez.Strings.QuestPrevDay) as String)
                 : null;
             menu.addItem(new WatchUi.ToggleMenuItem(tg[1] as String, sub, i, (_customToggleMask & (1 << i)) != 0, null));
         }
         menu.addItem(new WatchUi.ToggleMenuItem("Alcohol", null, :tag_alc, (_tagsMask & HrvModels.TAG_ALCOHOL) != 0, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagSick) as String, null, :tag_sick, (_tagsMask & HrvModels.TAG_SICK) != 0, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagTravel) as String, null, :tag_trv, (_tagsMask & HrvModels.TAG_TRAVEL) != 0, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagHardTrain) as String, null, :tag_hard, (_tagsMask & HrvModels.TAG_HARD_TRAIN) != 0, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagLateMeal) as String, null, :tag_meal, (_tagsMask & HrvModels.TAG_LATE_MEAL) != 0, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagCaffeine) as String, null, :tag_caff, (_tagsMask & HrvModels.TAG_CAFFEINE) != 0, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagInjury) as String, null, :tag_inj, (_tagsMask & HrvModels.TAG_INJURY) != 0, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagCycle) as String, null, :tag_cyc, (_tagsMask & HrvModels.TAG_CYCLE) != 0, null));
-        menu.addItem(new WatchUi.ToggleMenuItem(WatchUi.loadResource(Rez.Strings.TagLowIntake) as String, null, :tag_fuel, (_tagsMask & HrvModels.TAG_LOW_INTAKE) != 0, null));
-        menu.addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.TagDone) as String, null, :save_bot, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.TagSick) as String, null, :tag_sick, (_tagsMask & HrvModels.TAG_SICK) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.TagTravel) as String, null, :tag_trv, (_tagsMask & HrvModels.TAG_TRAVEL) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.TagHardTrain) as String, null, :tag_hard, (_tagsMask & HrvModels.TAG_HARD_TRAIN) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.TagLateMeal) as String, null, :tag_meal, (_tagsMask & HrvModels.TAG_LATE_MEAL) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.TagCaffeine) as String, null, :tag_caff, (_tagsMask & HrvModels.TAG_CAFFEINE) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.TagInjury) as String, null, :tag_inj, (_tagsMask & HrvModels.TAG_INJURY) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.TagCycle) as String, null, :tag_cyc, (_tagsMask & HrvModels.TAG_CYCLE) != 0, null));
+        menu.addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.TagLowIntake) as String, null, :tag_fuel, (_tagsMask & HrvModels.TAG_LOW_INTAKE) != 0, null));
+        menu.addItem(new WatchUi.MenuItem(Application.loadResource(Rez.Strings.TagDone) as String, null, :save_bot, null));
 
         WatchUi.pushView(menu, new TagsMenuDelegate(self), WatchUi.SLIDE_LEFT);
     }
