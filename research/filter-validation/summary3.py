@@ -48,7 +48,7 @@ for thr in THRS:
                         xs['det'].append(x['det_ev']); xs['leak'].append(x['leak10']); xs['abs'].append(abs(x['bias_a']))
             cols[f] = (m(xs['fr']), sum(xs['poor']), m(xs['det']), sum(xs['leak']), m(xs['abs']), len(xs['fr']))
         n = cols['legacy'][5]
-        t3 = lambda i, fmt: " / ".join(fmt.format(cols[f][i]) for f in FIL)
+        t3 = lambda i, fmt, cols=cols: " / ".join(fmt.format(cols[f][i]) for f in FIL)
         out.append(f"{g:36s} {n:6d} | {t3(0,'{:5.2f}'):>20s} | {t3(1,'{:d}'):>13s} | {t3(2,'{:5.1f}'):>20s} | {t3(3,'{:d}'):>17s} | {t3(4,'{:5.1f}'):>20s}")
 open(prefix + "_groups.txt", "w").write("\n".join(out)); print("\n".join(out))
 

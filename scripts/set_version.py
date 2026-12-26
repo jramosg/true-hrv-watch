@@ -12,12 +12,13 @@ historical release notes are preserved cleanly. Mentions of the old version that
 are not part of that list (prose such as "v1.1.0 or later") are printed so
 they can be reviewed by hand.
 """
-from datetime import date
+
 import os
 import re
 import shutil
 import subprocess
 import sys
+from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = "manifest.xml"
@@ -112,7 +113,9 @@ def validate_portal_field(label, text):
     if not text.strip():
         raise ValueError(f"{label} is empty")
     if "<" in text or ">" in text:
-        raise ValueError(f"{label} contains angle brackets (< or >), rejected by Connect IQ Portal")
+        raise ValueError(
+            f"{label} contains angle brackets (< or >), rejected by Connect IQ Portal"
+        )
     if len(text) > PORTAL_CHAR_LIMIT:
         raise ValueError(f"{label} exceeds {PORTAL_CHAR_LIMIT} chars ({len(text)})")
     hits = find_forbidden_prose_chars(text)
@@ -218,8 +221,8 @@ def main(argv):
     _copy_store_folder(old, new)
 
     seen_files = set()
-    for (o_path, o_text), (n_path, n_text) in zip(
-        release_files(old), release_files(new)
+    for (_o_path, o_text), (n_path, n_text) in zip(
+        release_files(old), release_files(new), strict=True
     ):
         if n_path == "CHANGELOG.md":
             # Keep previous CHANGELOG heading intact; prepend a new section instead.
@@ -227,7 +230,10 @@ def main(argv):
             if f"## [{new}] - " not in changelog:
                 stub = f"## [Unreleased]\n\n## [{new}] - {date.today().isoformat()}\n\n"
                 if "## [Unreleased]" in changelog:
-                    write("CHANGELOG.md", changelog.replace("## [Unreleased]", stub.rstrip(), 1))
+                    write(
+                        "CHANGELOG.md",
+                        changelog.replace("## [Unreleased]", stub.rstrip(), 1),
+                    )
                 else:
                     write("CHANGELOG.md", stub + changelog)
             continue

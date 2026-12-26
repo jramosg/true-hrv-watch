@@ -3,7 +3,7 @@ N-tagged beats) for beats accepted by NEW-only / LEGACY-only / both."""
 import collections, os, random, statistics as st, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import run_study as R, gen
+import run_study as R
 S = R.scenarios()
 thr = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 bins = [0, .15, .20, .25, .30, .35, .40, .50, .70, 9]

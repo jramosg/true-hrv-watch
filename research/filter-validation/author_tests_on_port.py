@@ -3,7 +3,6 @@ the float32 Monkey C port (pre-gate NewCalc) to verify device float32 semantics.
 import math, os, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mc_port
 from mc_port import NewCalc
 def feed(c, xs): return [c.add_beat(x) for x in xs]
 res = []

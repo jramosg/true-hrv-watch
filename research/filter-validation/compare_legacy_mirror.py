@@ -60,7 +60,7 @@ for f32 in (False, True):
             for it in st:
                 if it[0] == "g": r.add_gap(); p.add_gap()
                 else: ra.append(r.add_beat(it[1])); pa.append(p.add_beat(it[1]))
-            d = sum(1 for x, y in zip(ra, pa) if x != y); beats += len(ra)
+            d = sum(1 for x, y in zip(ra, pa, strict=False) if x != y); beats += len(ra)
             nd += d; ns_ += (d > 0)
     print(f"legacy mirror vs LegacyCalc ({'f32' if f32 else 'f64'}): beats {beats}, diverging stream-runs {ns_}, differing decisions {nd}")
 mc_port.F32 = True

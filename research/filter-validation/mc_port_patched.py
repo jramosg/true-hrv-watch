@@ -3,8 +3,6 @@ MAD_WIDEN_MIN_FRAC = 0.05).  Written directly from the .mc text, line by line,
 including the literal bubble sort (sortFloatPrefix) and the _sortScratch
 array.  Float32 emulation via mc_port.f (double op + round to binary32 is
 exact for + - * / ; see mc_port.py)."""
-import math
-import mc_port
 from mc_port import f, absf, minf, _Base
 
 

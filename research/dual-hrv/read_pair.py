@@ -73,10 +73,10 @@ def check_summary(source, beats, session):
         return
     if (kept < 20 or kept * 10 < len(beats) * 9 or beats[0].received > 3000
             or beats[-1].received < 57000 or any(b.flags & (GAP | INVALID) for b in beats)
-            or any(b.received - a.received > 3000 for a, b in zip(beats, beats[1:]))
+            or any(b.received - a.received > 3000 for a, b in zip(beats, beats[1:], strict=False))
             or abs(sum(b.ms(source) for b in beats) - 60000) > 3000):
         raise ValueError(f"{source} summary has insufficient coverage or quality")
-    diffs = [(b.ms(source) - a.ms(source)) ** 2 for a, b in zip(beats, beats[1:])
+    diffs = [(b.ms(source) - a.ms(source)) ** 2 for a, b in zip(beats, beats[1:], strict=False)
              if a.flags & KEPT and b.flags & KEPT and not b.flags & GAP]
     if not diffs or not math.isclose(math.sqrt(sum(diffs) / len(diffs)), value,
                                      rel_tol=1e-5, abs_tol=0.001):

@@ -171,7 +171,7 @@ def main():
             a = strip_vol(os.path.join(HERE, "sim-%s-%s.txt" % (d0, variant)))
             b = strip_vol(os.path.join(HERE, "sim-%s-%s.txt" % (d1, variant)))
             out.append("%s vs %s identical output lines (%s): %d/%d"
-                       % (d0, d1, variant, sum(x == y for x, y in zip(a, b)), len(a)))
+                       % (d0, d1, variant, sum(x == y for x, y in zip(a, b, strict=False)), len(a)))
         out.append("")
 
     # gate effect: simulator prev vs simulator new

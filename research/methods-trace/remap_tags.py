@@ -269,7 +269,7 @@ def main():
             "  (changed since %s)" % cache[path][0]))
     lines.append("")
     lines.append("REVIEW LIST (tag part, doc line, reason, old code):")
-    for path, m, (a, b), why, old_rev, newhull in review:
+    for path, m, (a, b), why, _old_rev, newhull in review:
         docline = text.count("\n", 0, m.start()) + 1
         lines.append("")
         lines.append("METHODS.md:%d  %s:%s  part %s  [%s]" % (
