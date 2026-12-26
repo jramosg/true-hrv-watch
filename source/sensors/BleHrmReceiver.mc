@@ -247,7 +247,7 @@ function bleNameMatches(devName as String?, preferred as String?) as Number {
 // Names of heart rate sensors that may leave the HR service out of the packet
 // that carries their name. A device picked by name is only kept if it turns
 // out to have the HR service once connected.
-const BLE_HR_NAMES = ["RHYTHM", "TICKR", "HRM", "HEART", "POLAR H"];
+const BLE_HR_NAMES = ["RHYTHM", "TICKR", "HRM", "HEART", "POLAR H", "POLAR VERITY SENSE"];
 
 function bleLooksLikeHrName(name as String?) as Boolean {
     if (name == null) {
@@ -260,6 +260,45 @@ function bleLooksLikeHrName(name as String?) as Boolean {
         }
     }
     return false;
+}
+
+// A model name may be followed by the factory's eight-digit hexadecimal ID.
+function bleHasPolarModel(name as String, model as String) as Boolean {
+    if (name.equals(model)) {
+        return true;
+    }
+    if (name.length() != model.length() + 9 || name.find(model + " ") != 0) {
+        return false;
+    }
+    var chars = name.toCharArray();
+    for (var i = model.length() + 1; i < chars.size(); i++) {
+        var c = chars[i].toNumber();
+        if ((c < 48 || c > 57) && (c < 65 || c > 70)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function bleModelFromName(name as String) as Number {
+    var upper = name.toUpper();
+    if (bleHasPolarModel(upper, "POLAR H10")) {
+        return HrvModels.MODEL_POLAR_H10;
+    }
+    if (bleHasPolarModel(upper, "POLAR VERITY SENSE")) {
+        return HrvModels.MODEL_POLAR_VERITY_SENSE;
+    }
+    return HrvModels.MODEL_UNKNOWN;
+}
+
+const BLE_MODEL_CONFLICT = -1;
+
+function bleMergeModel(previous as Number, current as Number, sameDevice as Boolean) as Number {
+    if (!sameDevice || (previous != HrvModels.MODEL_UNKNOWN
+            && current != HrvModels.MODEL_UNKNOWN && current != previous)) {
+        return BLE_MODEL_CONFLICT;
+    }
+    return previous == HrvModels.MODEL_UNKNOWN ? current : previous;
 }
 
 class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
@@ -347,6 +386,9 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private var _profileThrew as Boolean = false;
     private var _preferredName as String = "";
     private var _deviceName as String = "BLE HRM";
+    private var _candidateModel as Number = HrvModels.MODEL_UNKNOWN;
+    private var _recordedCandidate as BluetoothLowEnergy.ScanResult? = null;
+    private var _readingModel as Number = HrvModels.MODEL_UNKNOWN;
     private var _noRrPackets as Number = 0;
     private var _emittedNoRrError as Boolean = false;
     private var _contactLost as Boolean = false;
@@ -372,11 +414,14 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         var cleanPref = bleCleanName(preferredName);
         _preferredName = (cleanPref != null) ? cleanPref : "";
         _deviceName = "BLE HRM";
+        _candidateModel = HrvModels.MODEL_UNKNOWN;
+        _readingModel = HrvModels.MODEL_UNKNOWN;
         _scanning = false;
         _gattBusy = GATT_NONE;
         _device = null;
         _candidate = null;
         _proven = null;
+        _recordedCandidate = null;
         _byName = false;
         _verifyName = false;
         _nameFails = 0;
@@ -425,6 +470,13 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             stopScan();
         }
         dropDevice();
+        // Garmin retains the delegate. Release the receiver before loading
+        // history, but keep handling late scan and pairing callbacks.
+        if (_phase == BLE_STREAM) {
+            try {
+                BluetoothLowEnergy.setDelegate(new BluetoothLowEnergy.BleDelegate());
+            } catch (ex) {}
+        }
         _phase = BLE_IDLE;
         _searchT = 0;
         _verifyName = false;
@@ -434,6 +486,7 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         // Release the kept ScanResults (heap on the 128 KB watches).
         _candidate = null;
         _proven = null;
+        _recordedCandidate = null;
         for (var i = 0; i < SKIP_MAX; i++) {
             _skip[i] = null;
         }
@@ -446,6 +499,22 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
 
     public function getDeviceLabel() as String {
         return _deviceName;
+    }
+
+    // Called only for a beat accepted into the primary reading.
+    public function noteRecordedBeat() as Void {
+        var candidate = _candidate;
+        if (candidate == null || _readingModel == BLE_MODEL_CONFLICT) {
+            return;
+        }
+        var recorded = _recordedCandidate;
+        _readingModel = bleMergeModel(_readingModel, _candidateModel,
+            recorded == null || recorded == candidate || recorded.isSameDevice(candidate));
+        _recordedCandidate = candidate;
+    }
+
+    public function getReadingModel() as Number {
+        return HrvModels.fitSensorModel(HrvModels.SRC_BLE, _readingModel);
     }
 
     public function getPhase() as Number {
@@ -513,7 +582,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                 enableHrNotifications();
             }
         } else if (_phase == BLE_STREAM) {
-            if (_deviceName.equals("BLE HRM") && _phaseT <= 10) {
+            if ((_deviceName.equals("BLE HRM") || _candidateModel == HrvModels.MODEL_UNKNOWN)
+                    && _phaseT <= 10) {
                 var dev = _device;
                 if (dev != null) {
                     updateDeviceName(bleCleanName(dev.getName()));
@@ -773,8 +843,11 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     }
 
     private function updateDeviceName(name as String?) as Void {
-        if (name != null && (_deviceName.equals("BLE HRM") || name.length() > _deviceName.length())) {
-            _deviceName = name;
+        if (name != null) {
+            _candidateModel = bleMergeModel(_candidateModel, bleModelFromName(name), true);
+            if (_deviceName.equals("BLE HRM") || name.length() > _deviceName.length()) {
+                _deviceName = name;
+            }
         }
     }
 
@@ -795,7 +868,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
     private function pairWith(res as BluetoothLowEnergy.ScanResult, byName as Boolean, verifyName as Boolean) as Void {
         stopScan();
         var c = _candidate;
-        if (c == null || !c.isSameDevice(res)) {
+        var sameCandidate = c != null && c.isSameDevice(res);
+        if (!sameCandidate) {
             _nameFails = 0;
             _pairRetried = false;
         }
@@ -806,10 +880,12 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _verifyName = verifyName && !isProven;
         _enableDrops = 0;
         _sawHrService = false;
+        _candidateModel = HrvModels.MODEL_UNKNOWN;
         var name = scanDeviceName(res);
         if (name != null) {
             _deviceName = name;
-        } else if (!isProven) {
+            _candidateModel = bleModelFromName(name);
+        } else if (!sameCandidate) {
             _deviceName = "BLE HRM";
         }
         var dev = null as BluetoothLowEnergy.Device?;

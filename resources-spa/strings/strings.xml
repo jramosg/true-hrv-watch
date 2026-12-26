@@ -21,6 +21,8 @@
         <string id="FitOptRhrLabel">FC Rep. Óptico</string>
         <string id="FitOptSetupLabel">Config. Óptico</string>
         <string id="FitOptIssuesLabel">Avisos Óptico</string>
+        <string id="FitSensorSourceLabel">Origen Sensor</string>
+        <string id="FitSensorModelLabel">Modelo del sensor</string>
         <string id="UnitMs">ms</string>
         <string id="UnitLn">ln</string>
         <string id="UnitPts">pts</string>
@@ -29,10 +31,8 @@
         <string id="UnitLevel">nvl</string>
 
         <!-- Settings -->
-        <string id="SetProtocolType">Protocolo de test</string>
         <string id="SetProtoMorning">HRV Matutino</string>
         <string id="SetProtoOrtho">Test Ortostático</string>
-        <string id="SetOrthoPhase">Fase Ortostático</string>
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
         <string id="SetDur60">60 segundos</string>
@@ -45,14 +45,14 @@
         <string id="SetWarmup15">15 segundos</string>
         <string id="SetWarmup30">30 segundos</string>
         <string id="SetWarmup45">45 segundos</string>
-        <string id="SetSensorMode">Modo de sensor externo</string>
         <string id="SetModeAuto">Auto (ANT+ y BLE)</string>
         <string id="SetModeAnt">Solo ANT+</string>
         <string id="SetModeBle">Solo BLE</string>
+        <string id="SetModeWatch">Sensor del reloj</string>
+        <string id="WatchWarnConfirm">Banda o muñeca|Muñeca menos precisa|Túmbate sin moverte</string>
         <string id="SetArtStrict">Estricto (15%)</string>
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Permisivo (25%)</string>
-        <string id="SetGuidedBreathing">Respiración guiada (6/min)</string>
         <string id="SetOpticalCompare">Comparar óptico</string>
         <string id="SetReadinessMetric">Métrica de disposición</string>
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>
@@ -91,7 +91,6 @@
         <string id="HomeStartCue">START: Medir</string>
         <string id="HomeNoData">Sin mediciones</string>
         <string id="HomeNoDataSub">Con la banda, pulsa START</string>
-        <string id="HomeNoDataSubShort">Pulsa START</string>
         <string id="HomeBaselineLabel">Base 7d</string>
         <string id="HomeDaysLabel">días</string>
 
@@ -117,9 +116,11 @@
         <string id="TipPhoneBtShort">Apaga BT</string>
         <string id="TipModeAnt">Prueba Sensor: Solo ANT+</string>
         <string id="TipModeAuto">Prueba Sensor: Auto</string>
-        <string id="TipModeAutoShort">Modo Auto</string>
         <string id="TipWetPads">Moja los electrodos</string>
         <string id="TipWetPadsShort">Moja banda</string>
+        <string id="TipUseWatch">START: Reloj</string>
+        <string id="MeasureWatchOrtho">Ortostático requiere banda</string>
+        <string id="MeasureWatchNoIbi">Sin IBI en reloj. Usa banda</string>
         <string id="MeasureErrRadioTitle">Error radio</string>
         <string id="MeasureErrRadioPill">Sin radio</string>
         <string id="MeasureErrRadioHint">Reinicia reloj</string>
@@ -246,8 +247,7 @@
         <string id="MenuProtocol">Protocolo</string>
         <string id="MenuOrthoPhase">Fase Ortost.</string>
         <string id="MenuDuration">Duración</string>
-        <string id="MenuWarmup">Estabilización</string>
-        <string id="MenuSensorMode">Protocolo Sensor</string>
+        <string id="MenuSensorMode">Modo de sensor</string>
         <string id="MenuArtifact">Filtro Artefactos</string>
         <string id="MenuBreathing">Resp. Guiada</string>
         <string id="MenuSaveFit">Guardar FIT</string>

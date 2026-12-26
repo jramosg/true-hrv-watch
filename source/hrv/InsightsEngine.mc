@@ -10,6 +10,7 @@ module InsightsEngine {
     const CONSISTENCY_RECENT_DAYS = 7;
     const CONSISTENCY_AMBER_MIN = 5;
 
+    (:insights)
     class TagInsight {
         public var tagMask as Number = 0;
         public var effectPct as Float = 0.0f;
@@ -36,12 +37,14 @@ module InsightsEngine {
         }
     }
 
+    (:insights)
     function isLowSample(nTagged as Number) as Boolean {
         return nTagged < LOW_SAMPLE_THRESHOLD;
     }
 
     // Computes typical percentage difference in rMSSD on days with each lifestyle tag
     // (excluding Sick and Injury) vs eligible untagged days in the athlete's history.
+    (:insights)
     function computeTagInsights(history as Array<HrvModels.DailyRecord>) as Array<TagInsight> {
         var results = [] as Array<TagInsight>;
         var total = history.size();
@@ -49,6 +52,7 @@ module InsightsEngine {
             return results;
         }
 
+        var family = HrvModels.sensorFamily(history[total - 1].src);
         var candidateTags = [
             HrvModels.TAG_ALCOHOL,
             HrvModels.TAG_TRAVEL,
@@ -70,7 +74,8 @@ module InsightsEngine {
             for (var i = 0; i < total; i++) {
                 var r = history[i];
                 // isBaselineEligible already drops poor-signal, Sick and Injury days
-                if (!BaselineEngine.isBaselineEligible(r, HrvModels.METRIC_LN_RMSSD)) {
+                if (HrvModels.sensorFamily(r.src) != family
+                        || !BaselineEngine.isBaselineEligible(r, HrvModels.METRIC_LN_RMSSD)) {
                     continue;
                 }
                 if ((r.tags & mask) != 0) {
@@ -200,6 +205,7 @@ module InsightsEngine {
         return b - 48;
     }
 
+    (:insights)
     function absFloat(v as Float) as Float {
         return (v < 0.0f) ? -v : v;
     }

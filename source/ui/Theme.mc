@@ -5,26 +5,86 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 module Theme {
-    var BG as Number = 0x000000;
+    function drawLabel(dc as Graphics.Dc, y as Number, color as Number,
+            text as String, alt as String?) as Void {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        drawFitted(dc, y, Graphics.FONT_XTINY, text, alt);
+    }
+
+    (:regular)
+    function isWide(minDim as Number) as Boolean { return minDim >= 400; }
+
+    (:lowmem)
+    function isWide(minDim as Number) as Boolean { return false; }
+
+    // Only the Solar layout changes its palette at runtime.
+    const BG = 0x000000;
+    (:solar)
     var SURFACE as Number = 0x161B22;
+    (:nosolar)
+    const SURFACE = 0x161B22;
+    (:solar)
     var TRACK as Number = 0x262E38;
+    (:nosolar)
+    const TRACK = 0x262E38;
+    (:solar)
     var DIVIDER as Number = 0x232C36;
+    (:nosolar)
+    const DIVIDER = 0x232C36;
+    (:solar)
     var BORDER as Number = 0x3A4552;
+    (:nosolar)
+    const BORDER = 0x3A4552;
+    (:solar)
     var SUBTLE_RING as Number = 0x1B222A;
+    (:nosolar)
+    const SUBTLE_RING = 0x1B222A;
+    (:solar)
     var BAND_FILL as Number = 0x11382C;
+    (:nosolar)
+    const BAND_FILL = 0x11382C;
+    (:solar)
     var BAND_EDGE as Number = 0x1E5E49;
+    (:nosolar)
+    const BAND_EDGE = 0x1E5E49;
+    (:solar)
     var HALO_GREEN as Number = 0x0C4A2E;
+    (:nosolar)
+    const HALO_GREEN = 0x0C4A2E;
     const TEXT = 0xFFFFFF;
 
     // The printed ring around a subscreen reaches this far past its box.
     const SUB_RING = 10;
 
+    (:solar)
     var MUTED as Number = 0x9E9E9E;
+    (:nosolar)
+    const MUTED = 0x9E9E9E;
+    (:solar)
     var GREEN as Number = 0x00E676;
+    (:nosolar)
+    const GREEN = 0x00E676;
+    (:solar)
     var AMBER as Number = 0xFFB300;
+    (:nosolar)
+    const AMBER = 0xFFB300;
+    (:solar)
     var RED as Number = 0xFF5252;
+    (:nosolar)
+    const RED = 0xFF5252;
+    (:solar)
     var BLUE as Number = 0x29B6F6;
+    (:nosolar)
+    const BLUE = 0x29B6F6;
+    (:solar)
     var CYAN as Number = 0x00E5FF;
+    (:nosolar)
+    const CYAN = 0x00E5FF;
+
+    (:solar)
+    var semiOctagon as Boolean = false;
+    (:nosolar)
+    const semiOctagon = false;
 
     // Monochrome (1 bit) screens, the Instinct line: every colour is drawn
     // black or white, so a grey or an accent colour can vanish into the
@@ -32,8 +92,9 @@ module Theme {
     // Call once at start.
     (:solar)
     function adaptToDisplay() as Void {
-        if (System.getDeviceSettings().screenShape
-            != System.SCREEN_SHAPE_SEMI_OCTAGON) {
+        semiOctagon = System.getDeviceSettings().screenShape
+            == System.SCREEN_SHAPE_SEMI_OCTAGON;
+        if (!semiOctagon) {
             return;
         }
         SURFACE = 0x000000;
@@ -218,23 +279,23 @@ module Theme {
     }
 
     function adviceTitle(code as Number) as String {
-        if (code == HrvModels.ADVICE_GREEN) { return WatchUi.loadResource(Rez.Strings.AdviceGreenTitle) as String; }
-        if (code == HrvModels.ADVICE_AMBER) { return WatchUi.loadResource(Rez.Strings.AdviceAmberTitle) as String; }
-        if (code == HrvModels.ADVICE_RED) { return WatchUi.loadResource(Rez.Strings.AdviceRedTitle) as String; }
-        return WatchUi.loadResource(Rez.Strings.AdviceBuildingTitle) as String;
+        if (code == HrvModels.ADVICE_GREEN) { return uiText(Rez.Strings.AdviceGreenTitle); }
+        if (code == HrvModels.ADVICE_AMBER) { return uiText(Rez.Strings.AdviceAmberTitle); }
+        if (code == HrvModels.ADVICE_RED) { return uiText(Rez.Strings.AdviceRedTitle); }
+        return uiText(Rez.Strings.AdviceBuildingTitle);
     }
 
     function adviceDesc(code as Number) as String {
-        if (code == HrvModels.ADVICE_GREEN) { return WatchUi.loadResource(Rez.Strings.AdviceGreenDesc) as String; }
-        if (code == HrvModels.ADVICE_AMBER) { return WatchUi.loadResource(Rez.Strings.AdviceAmberDesc) as String; }
-        if (code == HrvModels.ADVICE_RED) { return WatchUi.loadResource(Rez.Strings.AdviceRedDesc) as String; }
-        return WatchUi.loadResource(Rez.Strings.AdviceBuildingDesc) as String;
+        if (code == HrvModels.ADVICE_GREEN) { return uiText(Rez.Strings.AdviceGreenDesc); }
+        if (code == HrvModels.ADVICE_AMBER) { return uiText(Rez.Strings.AdviceAmberDesc); }
+        if (code == HrvModels.ADVICE_RED) { return uiText(Rez.Strings.AdviceRedDesc); }
+        return uiText(Rez.Strings.AdviceBuildingDesc);
     }
 
     // The advice line, or the reason when the reason needs its own words.
     function statusDesc(status as HrvModels.BaselineStatus) as String {
         if (status.reasonCode == HrvModels.REASON_HIGH_HRV_LOW_HR) {
-            return WatchUi.loadResource(Rez.Strings.AdviceHighHrvLowHrDesc) as String;
+            return uiText(Rez.Strings.AdviceHighHrvLowHrDesc);
         }
         return adviceDesc(status.adviceCode);
     }
@@ -242,15 +303,15 @@ module Theme {
     // A shorter advice line for screens where statusDesc does not fit, or null.
     function statusDescShort(status as HrvModels.BaselineStatus) as String or Null {
         if (status.reasonCode == HrvModels.REASON_HIGH_HRV_LOW_HR) {
-            return WatchUi.loadResource(Rez.Strings.AdviceHighHrvLowHrShort) as String;
+            return uiText(Rez.Strings.AdviceHighHrvLowHrShort);
         }
         return null;
     }
 
     function qualityLabel(q as Number) as String {
-        if (q == HrvModels.QUALITY_GOOD) { return WatchUi.loadResource(Rez.Strings.QualityGood) as String; }
-        if (q == HrvModels.QUALITY_FAIR) { return WatchUi.loadResource(Rez.Strings.QualityFair) as String; }
-        return WatchUi.loadResource(Rez.Strings.QualityPoor) as String;
+        if (q == HrvModels.QUALITY_GOOD) { return uiText(Rez.Strings.QualityGood); }
+        if (q == HrvModels.QUALITY_FAIR) { return uiText(Rez.Strings.QualityFair); }
+        return uiText(Rez.Strings.QualityPoor);
     }
 
     function qualityColor(q as Number) as Number {
@@ -260,9 +321,9 @@ module Theme {
     }
 
     function rangePosLabel(pos as Number) as String {
-        if (pos > 0) { return WatchUi.loadResource(Rez.Strings.SummaryRangeAbove) as String; }
-        if (pos < 0) { return WatchUi.loadResource(Rez.Strings.SummaryRangeBelow) as String; }
-        return WatchUi.loadResource(Rez.Strings.SummaryRangeWithin) as String;
+        if (pos > 0) { return uiText(Rez.Strings.SummaryRangeAbove); }
+        if (pos < 0) { return uiText(Rez.Strings.SummaryRangeBelow); }
+        return uiText(Rez.Strings.SummaryRangeWithin);
     }
 
     function rangePosColor(pos as Number) as Number {
@@ -271,14 +332,15 @@ module Theme {
         return MUTED;
     }
 
+    (:insights)
     function insightTagLabel(mask as Number) as String {
         if (mask == HrvModels.TAG_ALCOHOL) { return "Alcohol"; }
-        if (mask == HrvModels.TAG_TRAVEL) { return WatchUi.loadResource(Rez.Strings.TagTravel) as String; }
-        if (mask == HrvModels.TAG_HARD_TRAIN) { return WatchUi.loadResource(Rez.Strings.InsightsTagHard) as String; }
-        if (mask == HrvModels.TAG_LATE_MEAL) { return WatchUi.loadResource(Rez.Strings.TagLateMeal) as String; }
-        if (mask == HrvModels.TAG_CAFFEINE) { return WatchUi.loadResource(Rez.Strings.InsightsTagCaff) as String; }
-        if (mask == HrvModels.TAG_CYCLE) { return WatchUi.loadResource(Rez.Strings.InsightsTagCycle) as String; }
-        if (mask == HrvModels.TAG_LOW_INTAKE) { return WatchUi.loadResource(Rez.Strings.InsightsTagLowIntake) as String; }
+        if (mask == HrvModels.TAG_TRAVEL) { return uiText(Rez.Strings.TagTravel); }
+        if (mask == HrvModels.TAG_HARD_TRAIN) { return uiText(Rez.Strings.InsightsTagHard); }
+        if (mask == HrvModels.TAG_LATE_MEAL) { return uiText(Rez.Strings.TagLateMeal); }
+        if (mask == HrvModels.TAG_CAFFEINE) { return uiText(Rez.Strings.InsightsTagCaff); }
+        if (mask == HrvModels.TAG_CYCLE) { return uiText(Rez.Strings.InsightsTagCycle); }
+        if (mask == HrvModels.TAG_LOW_INTAKE) { return uiText(Rez.Strings.InsightsTagLowIntake); }
         return "";
     }
 
@@ -304,8 +366,7 @@ module Theme {
         color as Number
     ) as Void {
         // A circle makes no sense on a semi-octagon screen with a subscreen.
-        if (System.getDeviceSettings().screenShape
-            == System.SCREEN_SHAPE_SEMI_OCTAGON) {
+        if (semiOctagon) {
             return;
         }
         dc.setPenWidth(penWidth);
@@ -417,40 +478,31 @@ module Theme {
         var minY = subscreenBottom() + (height / 2);
         cy = (cy > minY) ? cy : minY;
         var x0 = cx - (width / 2);
-        var w = width.toFloat();
-        var h = height.toFloat();
-        var pts = [
-            [0.00f, 0.00f],
-            [0.24f, 0.00f],
-            [0.31f, -0.22f],
-            [0.37f, 0.00f],
-            [0.43f, 0.24f],
-            [0.49f, -1.00f],
-            [0.56f, 0.55f],
-            [0.62f, 0.00f],
-            [0.72f, -0.28f],
-            [0.80f, 0.00f],
-            [1.00f, 0.00f]
-        ] as Array<Array<Float> >;
-
+        // Percentage pairs, with the vertical origin at 100.
+        var pts = [24,100, 31,78, 37,100, 43,124, 49,0, 56,155,
+                   62,100, 72,72, 80,100, 100,100]b;
         dc.setPenWidth(2);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < pts.size() - 1; i++) {
-            var px1 = x0 + Math.round(pts[i][0] * w).toNumber();
-            var py1 = cy + Math.round(pts[i][1] * h).toNumber();
-            var px2 = x0 + Math.round(pts[i + 1][0] * w).toNumber();
-            var py2 = cy + Math.round(pts[i + 1][1] * h).toNumber();
-            dc.drawLine(px1, py1, px2, py2);
+        var x = x0;
+        var y = cy;
+        for (var i = 0; i < pts.size(); i += 2) {
+            var nextX = x0 + (pts[i] * width + 50) / 100;
+            var nextY = cy - height + (pts[i + 1] * height + 50) / 100;
+            dc.drawLine(x, y, nextX, nextY);
+            x = nextX;
+            y = nextY;
         }
     }
 
+    (:regular)
     function formatDeleteConfirm(rec as HrvModels.DailyRecord) as String {
-        var tmpl = WatchUi.loadResource(Rez.Strings.DeleteConfirmOne) as String;
+        var tmpl = uiText(Rez.Strings.DeleteConfirmOne);
         return Lang.format(tmpl, [HistoryStore.formatShortDate(rec.date), rec.rmssd.format("%.0f")]);
     }
 
+    (:regular)
     function formatDeleteAllConfirm(count as Number) as String {
-        var tmpl = WatchUi.loadResource(Rez.Strings.DeleteConfirmAll) as String;
+        var tmpl = uiText(Rez.Strings.DeleteConfirmAll);
         return Lang.format(tmpl, [count.toString()]);
     }
 
@@ -495,4 +547,8 @@ module Theme {
         dc.drawText(w / 2, y, font, t,
                     Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
+}
+
+function uiText(id as Lang.ResourceId) as String {
+    return WatchUi.loadResource(id) as String;
 }

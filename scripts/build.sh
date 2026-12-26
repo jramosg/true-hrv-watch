@@ -54,13 +54,29 @@ elif [[ -n "${1:-}" ]]; then
     DEVICE="$1"
 fi
 
+JUNGLE="$ROOT_DIR/monkey.jungle"
+DEVICE_FLAGS=(-l 2)
+case "$MODE:$DEVICE" in
+    export:*|*:fr245|*:fenix6|*:fenix6s|*:enduro)
+        # These four devices run out of memory in HomeView without source
+        # optimization. The SDK still compiles and signs the final program.
+        OPT_DIR="$ROOT_DIR/scripts/low-memory"
+        if [[ ! -d "$OPT_DIR/node_modules/@markw65/monkeyc-optimizer" ]]; then
+            npm ci --prefix "$OPT_DIR" --ignore-scripts --no-audit --no-fund
+        fi
+        node "$OPT_DIR/generate.mjs" "$SDK_DIR" "$MODE" "$DEVICE"
+        JUNGLE="$JUNGLE;$OUT_DIR/low-memory/sources.jungle"
+        DEVICE_FLAGS=(-r)
+        ;;
+esac
+
 if [[ "$MODE" == "export" ]]; then
     IQ_PATH="$OUT_DIR/TrueHRV.iq"
     echo "Exportando paquete multi-dispositivo .iq -> $IQ_PATH"
     "$MONKEYC" \
         -e \
         -o "$IQ_PATH" \
-        -f "$ROOT_DIR/monkey.jungle" \
+        -f "$JUNGLE" \
         -y "$KEY_FILE" \
         -r \
         -w
@@ -71,10 +87,10 @@ else
     echo "Compilando para dispositivo '$DEVICE' usando SDK $SDK_DIR ..."
     "$MONKEYC" \
         -d "$DEVICE" \
-        -f "$ROOT_DIR/monkey.jungle" \
+        -f "$JUNGLE" \
         -o "$PRG_PATH" \
         -y "$KEY_FILE" \
-        -l 2 \
+        "${DEVICE_FLAGS[@]}" \
         -w
     echo "OK: Compilado en $PRG_PATH"
 
