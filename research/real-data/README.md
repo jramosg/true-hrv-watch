@@ -1,8 +1,8 @@
-# Real-Device FIT Decoding & Timeline Analysis (`real-data/`)
+# Real-device FIT decoding and timeline analysis (`real-data/`)
 
 Minimal zero-dependency FIT protocol decoder with Connect IQ developer-field support (`fitdec.py`) and timeline inspection scripts (`analyze.py`, `summarize.py`) used to audit FIT files recorded by TrueHRV on physical Garmin watches.
 
-## Dataset Location & Privacy Warning
+## Dataset location and privacy warning
 
 > **Privacy Warning:** The four pilot morning HRV FIT recordings committed on `main` under `research/real-data/fit/` (see `research/real-data/fit/README.md` on `main`) contain **personal health data and the watch serial number** from the author's Garmin fenix 7 Pro Solar (firmware 26.09).
 > - **Keep this repository PRIVATE.**
@@ -11,9 +11,9 @@ Minimal zero-dependency FIT protocol decoder with Connect IQ developer-field sup
 
 By default, `analyze.py` looks for `.fit` files in `research/real-data/fit/`. (If running from a development branch or worktree branched prior to the `main` commit that added `research/real-data/fit/`, pass a local directory of `.fit` files as an explicit argument.)
 
-## Exporting Additional FIT Files from Garmin Connect
+## Exporting additional FIT files from Garmin Connect
 
-1. Open [Garmin Connect Web](https://connect.garmin.com/) and navigate to **Activities -> All Activities**.
+1. Open [Garmin Connect Web](https://connect.garmin.com/) and navigate to **Activities**, then **All Activities**.
 2. Open the morning TrueHRV activity (note: watches running firmware that maps `SPORT_GENERIC` to `training` display it as *Training* or *Strength Training*).
 3. Click the gear icon (top right) and select **Export Original** (downloads a `<activity_id>.zip` archive containing `<activity_id>_ACTIVITY.fit`).
 4. Unzip one or more `.fit` files into a local folder and pass that folder to `analyze.py` or a single file to `summarize.py`.
@@ -21,9 +21,9 @@ By default, `analyze.py` looks for `.fit` files in `research/real-data/fit/`. (I
 ## Requirements
 
 - **Python 3.9+** standard library (`struct`, `argparse`, `math`, `collections`) for `fitdec.py`, `summarize.py`, and all text diagnostics in `analyze.py`.
-- **Optional — `matplotlib`**: required **only** to render the `rr_overview.png` timeline figure in `analyze.py`. If `matplotlib` is not installed (or if `--no-plot` is passed), `analyze.py` prints the full console analysis and skips plot generation cleanly.
+- **Optional.** `matplotlib` is required **only** to render the `rr_overview.png` timeline figure in `analyze.py`. If `matplotlib` is not installed (or if `--no-plot` is passed), `analyze.py` prints the full console analysis and skips plot generation cleanly.
 
-## Exact Commands & Runtime Estimates
+## Exact commands and runtime estimates
 
 Run from the repository root (< 1 s for console output; ~1–2 s with `matplotlib` plot):
 
@@ -41,7 +41,7 @@ python3 -B research/real-data/analyze.py /path/to/exported_fits --out /tmp/rr_ov
 python3 -B research/real-data/summarize.py research/real-data/fit/25212234499_ACTIVITY.fit
 ```
 
-## Expected Output
+## Expected output
 
 For each `.fit` file, `analyze.py` prints:
 - Total elapsed session duration (`total_elapsed_time`) and 1 Hz `record` count.

@@ -17,11 +17,14 @@
         <string id="MeasureErrNoRrTitle">¡Sin RR!</string>
         <string id="MeasureErrNoRrDesc">Solo BPM</string>
         <string id="MeasureCancelConfirm">BACK: salir</string>
+        <string id="MeasureCheckContact">Revisa banda</string>
+        <string id="MeasureCheckContactShort">Revisa banda</string>
         <string id="PoorSignalHint1">Ajusta la banda</string>
         <string id="PoorSignalHint2">Quédate quieto</string>
         <string id="PoorSignalAction">Repite</string>
         <string id="QuestHint">UP/DN • SELECT</string>
         <string id="QuestSkip">BACK: saltar</string>
+        <string id="QuestBack">BACK: atrás</string>
         <string id="SummaryTitle">Resumen</string>
         <string id="PoorSignalTitle">Señal</string>
         <string id="SummaryDetailsTitle">Datos</string>

@@ -17,6 +17,10 @@
         <string id="FitStandHrLabel">FC De Pie</string>
         <string id="FitPeakHrLabel">Pico FC Pie</string>
         <string id="FitDeltaHrLabel">Delta FC Ort.</string>
+        <string id="FitOptRmssdLabel">rMSSD Óptico</string>
+        <string id="FitOptRhrLabel">FC Rep. Óptico</string>
+        <string id="FitOptSetupLabel">Config. Óptico</string>
+        <string id="FitOptIssuesLabel">Avisos Óptico</string>
         <string id="UnitMs">ms</string>
         <string id="UnitLn">ln</string>
         <string id="UnitPts">pts</string>
@@ -31,7 +35,6 @@
         <string id="SetOrthoPhase">Fase Ortostático</string>
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
-        <string id="SetMeasureDuration">Duración de medición</string>
         <string id="SetDur60">60 segundos</string>
         <string id="SetDur90">90 segundos</string>
         <string id="SetDur120">120 segundos</string>
@@ -42,25 +45,28 @@
         <string id="SetWarmup15">15 segundos</string>
         <string id="SetWarmup30">30 segundos</string>
         <string id="SetWarmup45">45 segundos</string>
-        <string id="SetWarmup60">60 segundos</string>
         <string id="SetSensorMode">Modo de sensor externo</string>
         <string id="SetModeAuto">Auto (ANT+ y BLE)</string>
         <string id="SetModeAnt">Solo ANT+</string>
         <string id="SetModeBle">Solo BLE</string>
-        <string id="SetArtifactFilter">Filtro de artefactos</string>
         <string id="SetArtStrict">Estricto (15%)</string>
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Permisivo (25%)</string>
-        <string id="SetWatchCheckin">Check-in en el reloj</string>
         <string id="SetGuidedBreathing">Respiración guiada (6/min)</string>
-        <string id="SetSaveFit">Guardar actividad FIT</string>
+        <string id="SetOpticalCompare">Comparar óptico</string>
         <string id="SetReadinessMetric">Métrica de disposición</string>
-        <string id="SetMetricLn">ln(rMSSD)</string>
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>
         <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
         <string id="SetIntervalsApiKey">API Key de Intervals.icu</string>
         <string id="SetCloudApiBase">URL del servidor TrueHRV Cloud (opcional)</string>
+        <string id="SetCustomSlot1">Campo extra 1</string>
+        <string id="SetCustomSlot2">Campo extra 2</string>
+        <string id="SetCustomSlot3">Campo extra 3</string>
+        <string id="SetSlotCode">Código campo Intervals.icu</string>
+        <string id="SetSlotLabel">Etiqueta reloj</string>
+        <string id="SetSlotOptions">Opciones (separadas por coma)</string>
+        <string id="SetSlotPrevDay">Día anterior</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">CALIBRANDO</string>
@@ -80,7 +86,6 @@
         <string id="QualityPoor">Pobre</string>
 
         <!-- Glance & Home -->
-        <string id="GlanceReady">Listo para medir</string>
         <string id="ProtoMorningShort">MATINAL</string>
         <string id="ProtoOrthoShort">ORTOST.</string>
         <string id="HomeStartCue">START: Medir</string>
@@ -88,7 +93,6 @@
         <string id="HomeNoDataSub">Con la banda, pulsa START</string>
         <string id="HomeNoDataSubShort">Pulsa START</string>
         <string id="HomeBaselineLabel">Base 7d</string>
-        <string id="HomeNormalRange">Normal</string>
         <string id="HomeDaysLabel">días</string>
 
         <!-- Measure -->
@@ -99,6 +103,8 @@
         <string id="MeasureConnecting">Conectando</string>
         <string id="MeasureReconnecting">Reconectando...</string>
         <string id="MeasureReconnectingShort">Reconect.</string>
+        <string id="MeasureCheckContact">Revisa contacto banda</string>
+        <string id="MeasureCheckContactShort">Revisa banda</string>
 
         <string id="MeasureConnected">Banda Conectada</string>
         <string id="MeasureConnectedShort">Conectada</string>
@@ -110,7 +116,6 @@
         <string id="TipPhoneBt">Apaga el BT del móvil</string>
         <string id="TipPhoneBtShort">Apaga BT</string>
         <string id="TipModeAnt">Prueba Sensor: Solo ANT+</string>
-        <string id="TipModeAntShort">Solo ANT+</string>
         <string id="TipModeAuto">Prueba Sensor: Auto</string>
         <string id="TipModeAutoShort">Modo Auto</string>
         <string id="TipWetPads">Moja los electrodos</string>
@@ -140,7 +145,6 @@
         <string id="MeasureErrNoRrDesc">Solo envía BPM (ej. COROS)</string>
         <string id="MeasureCancelConfirm">BACK otra vez: salir</string>
         <string id="MeasureBeats">lat</string>
-        <string id="MeasureArtifacts">art</string>
 
         <!-- Poor Signal Gate -->
         <string id="PoorSignalTitle">Señal pobre</string>
@@ -161,6 +165,10 @@
         <string id="QuestTagsTitle">Factores hoy</string>
         <string id="QuestHint">UP/DN • SELECT sigue</string>
         <string id="QuestSkip">BACK saltar</string>
+        <string id="QuestBack">BACK anterior</string>
+        <string id="QuestSkipConfirm">¿Omitir check-in?</string>
+        <string id="QuestSlotSkip">Omitir</string>
+        <string id="QuestPrevDay">ayer</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
         <string id="ScaleModerate">Moderado</string>
@@ -171,7 +179,6 @@
         <string id="SleepOk">Regular</string>
         <string id="SleepGood">Bueno</string>
         <string id="SleepGreat">Excelente</string>
-        <string id="TagAlcohol">Alcohol</string>
         <string id="TagTravel">Viaje</string>
         <string id="TagSick">Enfermo / Resfriado</string>
         <string id="TagHardTrain">Entreno duro ayer</string>
@@ -185,18 +192,13 @@
         <!-- Summary -->
         <string id="SummaryTitle">Resumen Matutino</string>
         <string id="SummaryDetailsTitle">Detalles</string>
-        <string id="SummaryRmssd">rMSSD</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
-        <string id="SummarySdnn">SDNN</string>
-        <string id="SummaryPnn50">pNN50</string>
         <string id="SummaryQuality">Calidad</string>
         <string id="SummaryTags">Etiquetas</string>
-        <string id="SummarySensor">Sensor</string>
         <string id="SummaryFitSaved">FIT: Guardado</string>
         <string id="SummaryFitOff">FIT: No</string>
         <string id="SummarySynced">Sync: OK</string>
-        <string id="SummaryNotSynced">Sync: Off</string>
         <string id="SummarySyncPending">Sync: Pend.</string>
         <string id="SummaryOrthoTitle">Ortostático</string>
         <string id="SummarySupine">Tumbado</string>
@@ -220,7 +222,6 @@
         <string id="TrendsTitle">Tendencia $1$d</string>
         <string id="TrendsTitleNorm">rMSSD/RR $1$d</string>
         <string id="TrendsNoData">Mide 2+ días para gráficas</string>
-        <string id="TrendsBase7d">7d</string>
         <string id="TrendsRange">Rango</string>
         <string id="InsightsTitle">Tus etiquetas</string>
         <string id="InsightsSubtitle">Cambio típico con etiqueta</string>
@@ -251,24 +252,24 @@
         <string id="MenuBreathing">Resp. Guiada</string>
         <string id="MenuSaveFit">Guardar FIT</string>
         <string id="MenuWatchCheckin">Check-in en reloj</string>
-        <string id="MenuReadinessMetric">Métrica de disposición</string>
         <string id="MenuMetricNormShort">Normalizada</string>
         <string id="MenuSyncNow">Sincronizar Intervals</string>
         <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>
         <string id="MenuForgetSensor">Olvidar Sensor</string>
-        <string id="MenuCloud">TrueHRV Cloud</string>
+        <string id="MenuSyncCloud">Sincronizar Cloud</string>
         <string id="MenuRestoreCloud">Restaurar de la nube</string>
         <string id="CloudNoServer">Pon la URL en ajustes</string>
         <string id="CloudLinked">Vinculado - elige p. desvincular</string>
+        <string id="CloudPending">pendientes</string>
+        <string id="CloudOutboxFull">Cola llena</string>
         <string id="CloudOutboxOverflow">Cola llena - lectura perdida</string>
         <string id="CloudNotLinked">Sin vincular - elige</string>
         <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Vincular TrueHRV Cloud</string>
-        <string id="CloudLinkWaiting">Introduce el código ahí</string>
+        <string id="CloudPlanLimit">Cloud: Límite del plan</string>
+        <string id="CloudLinkWaiting">Sube hasta 75 días sin RR</string>
         <string id="CloudLinkDone">¡Vinculado!</string>
         <string id="CloudLinkError">No se pudo vincular. Reintenta.</string>
-        <string id="MenuOn">Sí</string>
-        <string id="MenuOff">No</string>
         <string id="MenuSyncOk">Sincronizado</string>
         <string id="MenuSyncFail">Error sync</string>
         <string id="MenuSyncNone">Todo al día</string>

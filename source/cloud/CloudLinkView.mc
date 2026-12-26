@@ -18,6 +18,8 @@ class CloudLinkView extends WatchUi.View {
 
     private var _stage as Number = 0;
     private var _requested as Boolean = false;
+    private var _visible as Boolean = false;
+    private var _base as String = "";
     private var _userCode as String = "";
     private var _deviceCode as String = "";
     private var _url as String = "";
@@ -32,7 +34,9 @@ class CloudLinkView extends WatchUi.View {
     }
 
     public function onShow() as Void {
+        _visible = true;
         if (!_requested) {
+            _base = Cloud.baseUrl();
             _requested = true;
             requestCode();
         } else if (_stage == STAGE_WAIT) {
@@ -43,6 +47,7 @@ class CloudLinkView extends WatchUi.View {
     // The timer holds a Method pointing back at this view; stopping it here
     // breaks that cycle so the view can be freed.
     public function onHide() as Void {
+        _visible = false;
         stopTimer();
     }
 
@@ -58,7 +63,7 @@ class CloudLinkView extends WatchUi.View {
         var body = { "name" => "Garmin", "model" => System.getDeviceSettings().partNumber };
         try {
             Communications.makeWebRequest(
-                Cloud.baseUrl() + "/v1/device/code", body, jsonOptions(), method(:onCode)
+                _base + "/v1/device/code", body, jsonOptions(), method(:onCode)
             );
         } catch (ex) {
             fail();
@@ -66,6 +71,10 @@ class CloudLinkView extends WatchUi.View {
     }
 
     public function onCode(responseCode as Number, data as Dictionary or String or Null) as Void {
+        if (!_visible || !_base.equals(Cloud.baseUrl())) {
+            fail();
+            return;
+        }
         if (responseCode == 200 && data instanceof Dictionary) {
             var d = data as Dictionary;
             var userCode = d.get("user_code");
@@ -123,14 +132,14 @@ class CloudLinkView extends WatchUi.View {
         if (_polling) {
             return;
         }
-        if (Time.now().value() > _deadline) {
+        if (!_base.equals(Cloud.baseUrl()) || Time.now().value() > _deadline) {
             fail();
             return;
         }
         _polling = true;
         try {
             Communications.makeWebRequest(
-                Cloud.baseUrl() + "/v1/device/token", { "device_code" => _deviceCode }, jsonOptions(), method(:onToken)
+                _base + "/v1/device/token", { "device_code" => _deviceCode }, jsonOptions(), method(:onToken)
             );
         } catch (ex) {
             _polling = false;
@@ -139,12 +148,14 @@ class CloudLinkView extends WatchUi.View {
 
     public function onToken(responseCode as Number, data as Dictionary or String or Null) as Void {
         _polling = false;
+        if (!_visible || !_base.equals(Cloud.baseUrl())) {
+            fail();
+            return;
+        }
         if (responseCode == 200 && data instanceof Dictionary) {
             var token = (data as Dictionary).get("access_token");
-            if (token instanceof String) {
-                Cloud.saveToken(token as String);
-                // A new or reset watch starts with the portal's history.
-                Cloud.restore(null, false);
+            if (token instanceof String && !Cloud.isLinked()
+                    && Cloud.completeLink(token as String)) {
                 stopTimer();
                 _stage = STAGE_DONE;
                 if (Attention has :vibrate) {
@@ -192,9 +203,8 @@ class CloudLinkView extends WatchUi.View {
             dc.drawText(cx, (h * 0.52f).toNumber(), Graphics.FONT_MEDIUM, _userCode,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.CloudLinkWaiting) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
+                WatchUi.loadResource(Rez.Strings.CloudLinkWaiting) as String, null);
         } else if (_stage == STAGE_DONE) {
             dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_MEDIUM,

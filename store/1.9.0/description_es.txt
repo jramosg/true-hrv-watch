@@ -1,0 +1,49 @@
+Test diario de HRV (VFC, variabilidad de la frecuencia cardiaca) y recuperación con tu reloj Garmin y banda pectoral. Pulsa START y recibe una guía Verde, Ámbar o Roja en un minuto.
+
+La HRV o VFC mide los pequeños cambios de tiempo entre latidos. Valores altos frente a tu rango normal suelen indicar descanso. Valores bajos pueden señalar fatiga, mal sueño o estrés.
+
+¿POR QUÉ UNA BANDA PECTORAL?
+Los sensores de muñeca estiman el pulso con luz y pueden perder precisión latido a latido. TrueHRV lee intervalos RR reales directo de una banda ANT+ o Bluetooth. Si no hay banda, espera en vez de estimar con la muñeca. Comparar óptico viene activado para registrar la muñeca en paralelo; nunca cambia tu consejo. Desactívalo en Ajustes cuando quieras.
+
+TU GUÍA DIARIA
+• Verde (PROCEED): Entrena según lo planeado.
+• Ámbar (REDUCE): Opta por baja intensidad.
+• Rojo (REST): Prioriza descanso y recuperación.
+
+DOS TESTS SENCILLOS
+• HRV matutina: Túmbate quieto 60, 90, 120 o 180 segundos.
+• Test ortostático (tumbado y de pie): Túmbate (90 o 120 s), ponte de pie cuando vibre (15 s) y quédate quieto (90 o 120 s) para ver cómo responde tu corazón.
+• Guía opcional de respiración (6 resp/min) y espera previa de 0 a 60 s.
+
+BANDAS COMPATIBLES (SIN MÓVIL)
+Polar H10, Polar H9, Polar Verity Sense, Garmin HRM-Pro, Garmin HRM-Dual, Wahoo TICKR y otras bandas ANT+ o Bluetooth con intervalos RR. Brazaletes solo BPM (como COROS HRM) muestran "¡Sin datos RR!" en vez de inventar cifras. Si no encuentra banda, cierra apps del móvil con Bluetooth o usa solo ANT+.
+
+TU LÍNEA BASE, NO PROMEDIOS GENERALES
+• Compara hoy con tu rango de 60 días y tendencia de 7 días, con nota 1-10 (5,0 es tu media). Se calibra tras 4+ días válidos.
+• Confirmación a dos días: un día aislado algo bajo sigue en Verde y hace falta un segundo día bajo, FC alta, tendencia a la baja o salto alto al ponerse de pie para pasar a Rojo.
+• Enfermedad o lesión no alteran tu línea base. HRV alta sostenida con FC baja marca Ámbar para revisar comida y carga.
+
+SEÑAL LIMPIA Y HONESTA
+• Descarta latidos fuera de 30-200 lpm, picos (15%, 20% o 25%) y cortes sin datos falsos, respetando cambios naturales al respirar despacio.
+• Lecturas con más de 10% de artefactos o menos de 20 latidos válidos se descartan para ajustar la banda y repetir.
+
+CHECK-IN RÁPIDO E IMPACTO DE HÁBITOS
+• Valora sueño, fatiga, agujetas, estrés y disposición (1-5) más 9 etiquetas. Tus etiquetas compara tu HRV en días con cada etiqueta frente a días sin ella.
+• O desactiva "Check-in en reloj" para terminar en 10 segundos en la web con sueño y entrenos pre-rellenados.
+
+APP WEB GRATUITA Y REGISTRO (TRUE LABS)
+• Crea tu cuenta gratis: https://truelabs.jonramos.dev/es/app/
+• Más info: https://truelabs.jonramos.dev/es/
+• Vincula tu reloj: https://truelabs.jonramos.dev/link
+• Tendencias 180+ días, Poincaré, espectro, replay (10-35%), subida reanudable (75 días), restaurar en reloj nuevo e Intervals.icu por deporte.
+• Lab de Zona 2 en entreno (TrueAlpha1): https://truelabs.jonramos.dev/alpha1/es/
+
+TUS DATOS, CON O SIN INTERNET
+• Actividad FIT opcional con hasta 17 campos: rMSSD, ln(rMSSD), SDNN, pNN50, FC en reposo, CV 7 días y datos ópticos.
+• Sincronización y restauración directa con Intervals.icu en campos propios de TrueHRV para respetar la HRV y FC de tu reloj.
+• Funciona 100% offline. Sin anuncios ni analítica.
+
+RELOJES COMPATIBLES Y AVISO LEGAL
+Forerunner (70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fēnix 5 Plus / 6 / 7 / 8 / 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6 e Instinct AMOLED y Solar. Iconos AMOLED incluidos.
+
+No es un producto sanitario ni diagnostica o trata enfermedades. App independiente sin afiliación con Garmin, Polar, Wahoo, COROS ni Intervals.icu.
