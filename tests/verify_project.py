@@ -598,7 +598,7 @@ def check_insights_and_consistency():
     trends_del_src = open(os.path.join(ROOT, "source/ui/TrendsDelegate.mc"), "r", encoding="utf-8").read()
     home_src = open(os.path.join(ROOT, "source/ui/HomeView.mc"), "r", encoding="utf-8").read()
 
-    for sym in ("Theme.drawSubtleBorder", "Theme.drawDivider", "Theme.insightTagLabel", "Theme.effectColor", "InsightsEngine.computeTagInsights"):
+    for sym in ("Theme.prepareCanvas(dc, true)", "Theme.drawDivider", "Theme.insightTagLabel", "Theme.effectColor", "InsightsEngine.computeTagInsights"):
         if sym not in view_src:
             fail(f"InsightsView.mc missing expected symbol: {sym}")
     for sym in ("function onBack()", "WatchUi.popView"):

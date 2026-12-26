@@ -294,6 +294,12 @@ class IntervalsSync {
             sanitizeAthleteId(AppConfig.getIntervalsAthleteId()) + "/wellness/" + date;
     }
 
+    private function wellnessQueryUrl(oldest as String, newest as String, fields as String) as String {
+        return "https://intervals.icu/api/v1/athlete/" +
+            sanitizeAthleteId(AppConfig.getIntervalsAthleteId()) +
+            "/wellness?oldest=" + oldest + "&newest=" + newest + "&fields=" + fields;
+    }
+
     private function startUpload(rec as HrvModels.DailyRecord, callback as Method?, batchMode as Boolean) as Boolean {
         if (!canConnect()) {
             return false;
@@ -308,13 +314,11 @@ class IntervalsSync {
         _pendingRec = rec;
         _dayCheck = false;
         clearCustomRetry();
-        return readDay("https://intervals.icu/api/v1/athlete/" +
-            sanitizeAthleteId(AppConfig.getIntervalsAthleteId()) +
-            "/wellness?oldest=" + rec.date + "&newest=" + rec.date + "&fields=TrueHrvRmssd,comments")
+        return readDay(wellnessQueryUrl(rec.date, rec.date, "TrueHrvRmssd,comments"))
             || abortUpload();
     }
 
-    private function readDay(url as String) as Boolean {
+    private function sendGet(url as String, callback as Method) as Boolean {
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_GET,
             :headers => {
@@ -324,12 +328,16 @@ class IntervalsSync {
         };
         _inFlight = true;
         try {
-            Communications.makeWebRequest(url, null, options, method(:onCheckResponse));
+            Communications.makeWebRequest(url, null, options, callback);
             return true;
         } catch (ex) {
             _inFlight = false;
             return false;
         }
+    }
+
+    private function readDay(url as String) as Boolean {
+        return sendGet(url, method(:onCheckResponse));
     }
 
     public function onCheckResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
@@ -578,28 +586,10 @@ class IntervalsSync {
         var oldestStr = HistoryStore.formatDateKey(oldestMoment);
         var newestStr = HistoryStore.formatDateKey(newestMoment);
 
-        var athleteId = sanitizeAthleteId(AppConfig.getIntervalsAthleteId());
-        var url = "https://intervals.icu/api/v1/athlete/" + athleteId +
-            "/wellness?oldest=" + oldestStr + "&newest=" + newestStr +
-            "&fields=" + WELLNESS_FIELDS;
-        var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
-
-        var options = {
-            :method => Communications.HTTP_REQUEST_METHOD_GET,
-            :headers => {
-                "Authorization" => "Basic " + b64
-            },
-            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-        };
-
-        _inFlight = true;
-        try {
-            Communications.makeWebRequest(url, null, options, method(:onRestoreResponse));
-            return true;
-        } catch (ex) {
-            _inFlight = false;
-            return false;
-        }
+        return sendGet(
+            wellnessQueryUrl(oldestStr, newestStr, WELLNESS_FIELDS),
+            method(:onRestoreResponse)
+        );
     }
 
     public function onRestoreResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
@@ -710,27 +700,7 @@ class IntervalsSync {
         if (!canConnect()) {
             return false;
         }
-
-        var athleteId = sanitizeAthleteId(AppConfig.getIntervalsAthleteId());
-        var url = "https://intervals.icu/api/v1/athlete/" + athleteId + "/wellness/" + dateStr;
-        var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
-
-        var options = {
-            :method => Communications.HTTP_REQUEST_METHOD_GET,
-            :headers => {
-                "Authorization" => "Basic " + b64
-            },
-            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-        };
-
-        _inFlight = true;
-        try {
-            Communications.makeWebRequest(url, null, options, method(:onRestoreDayResponse));
-            return true;
-        } catch (ex) {
-            _inFlight = false;
-            return false;
-        }
+        return sendGet(wellnessUrl(dateStr), method(:onRestoreDayResponse));
     }
 
     public function onRestoreDayResponse(responseCode as Number, data as Dictionary or String or Null) as Void {

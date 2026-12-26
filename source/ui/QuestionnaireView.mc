@@ -57,21 +57,15 @@ class QuestionnaireView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
     public function onUpdate(dc as Graphics.Dc) as Void {
-        Theme.enableAA(dc);
-
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var cx = w / 2;
-        var cy = h / 2;
-        var minDim = (w < h) ? w : h;
-
-        dc.setColor(Theme.BG, Theme.BG);
-        dc.clear();
+        var g = Theme.prepareCanvas(dc, true);
         var total = steps.size();
         if (total == 0 || _step >= total) {
             return;
         }
-        Theme.drawSubtleBorder(dc, cx, cy, minDim);
+        var w = g[0];
+        var h = g[1];
+        var cx = g[2];
+        var minDim = g[4];
 
         var stepId = steps[_step];
         var stepFrac = (_step + 1).toString() + "/" + total.toString();
