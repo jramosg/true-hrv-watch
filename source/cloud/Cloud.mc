@@ -1306,6 +1306,7 @@ class CloudRestore {
             finish(false);
             return;
         }
+        Cloud.setPlanLimit(false);
         Cloud.saveSkip(data);
         Cloud.saveCheckinConfig(data);
         var days = (data as Dictionary).get("days");

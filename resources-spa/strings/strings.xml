@@ -266,7 +266,7 @@
         <string id="CloudNotLinked">Sin vincular - elige</string>
         <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Vincular TrueHRV Cloud</string>
-        <string id="CloudPlanLimit">Cloud: Límite del plan</string>
+        <string id="CloudPlanLimit">Requiere Pro - mejora en web</string>
         <string id="CloudLinkWaiting">Sube hasta 75 días sin RR</string>
         <string id="CloudLinkDone">¡Vinculado!</string>
         <string id="CloudLinkError">No se pudo vincular. Reintenta.</string>
