@@ -1,6 +1,6 @@
 # TrueHRV
 
-Morning HRV and a guided orthostatic test on your Garmin watch, measured with a chest strap.
+Morning HRV and a guided orthostatic test on your Garmin watch, with a direct chest strap or optional Watch Sensor for Morning HRV.
 
 [![CI](https://github.com/jramosg/true-hrv-watch/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv-watch/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
@@ -8,9 +8,9 @@ Morning HRV and a guided orthostatic test on your Garmin watch, measured with a 
 
 ![TrueHRV hero](store/hero_image_1440x720.jpg)
 
-TrueHRV is a native Connect IQ app written in Monkey C. You wear a chest strap, press START, and about a minute later the watch tells you to proceed, reduce or rest. It runs on 98 watch families: fēnix 5 Plus/6/7/8/9/E, Epix 2, Enduro, Forerunner, MARQ, Venu, Vivoactive, Instinct AMOLED and Solar, Descent, D2 and Approach.
+TrueHRV is a native Connect IQ app written in Monkey C. You choose a sensor, press START, and about a minute later the watch tells you to proceed, reduce or rest. It runs on 98 watch families: fēnix 5 Plus/6/7/8/9/E, Epix 2, Enduro, Forerunner, MARQ, Venu, Vivoactive, Instinct AMOLED and Solar, Descent, D2 and Approach.
 
-The app never reads the optical wrist sensor. Every number comes from real beat-to-beat (RR) intervals sent over ANT+ or Bluetooth LE. If the strap sends only BPM, the watch shows "No RR Intervals!" and refuses to invent a result.
+Auto connects directly over ANT+ or Bluetooth LE. For Morning HRV, choose **Settings, Sensor Mode, Watch Sensor** to use Garmin's beat intervals from an already connected strap or the wrist. Lie still on your back. Garmin does not identify the physical sensor for each beat, so these readings are labeled WATCH and use a separate baseline. Orthostatic tests require a direct strap. If the strap sends only BPM, the watch shows "No RR Intervals!" and refuses to invent a result.
 
 <p align="center">
   <img src="store/screenshots/screen_1_readiness.jpg" width="160" alt="Readiness" />
@@ -66,7 +66,7 @@ Any strap that broadcasts standard ANT+ Heart Rate or the BLE Heart Rate Service
 
 ### Strap not found?
 
-TrueHRV never uses the sensors saved on the watch: it opens its own ANT+ channel and its own Bluetooth scan. A strap that shows up in a watch activity can still be missing here. After 20 s without a strap the watch shows "No strap yet" and cycles through what to try:
+In direct mode TrueHRV opens its own ANT+ channel and its own Bluetooth scan. A strap that shows up in a watch activity can still be missing here. After 20 s without a strap the watch shows "No strap yet" and cycles through what to try:
 
 1. **Wet the strap pads.** Many straps (Garmin HRM 600, HRM-Pro, Polar H9/H10) only transmit once they detect a heartbeat.
 2. **Free the strap from the phone.** A Bluetooth strap connected to a phone app (Garmin Connect, Polar Beat/Flow, Zwift, Strava…) often stops advertising and the watch cannot see it. Close that app or turn off the phone's Bluetooth while measuring.
@@ -83,6 +83,10 @@ Get TrueHRV from the [Connect IQ Store](https://apps.garmin.com/apps/b790225f-3c
 ## Build from source
 
 You need the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) (installed through SDK Manager, with device files) and Python 3.
+
+For Store exports and individual builds of Forerunner 245, fēnix 6, fēnix 6S and Enduro, use Node.js 22+ and npm. The build script installs the locked source optimizer on first use and generates source overrides for these four devices under `bin/low-memory`. Garmin's compiler handles signing. Building these models directly from `monkey.jungle` alone can exhaust memory at startup.
+
+These four devices retain Watch Sensor and direct strap recording. History is read-only and Optical Compare is unavailable.
 
 ```bash
 # One-time: create a local signing key (git-ignored, never commit it)

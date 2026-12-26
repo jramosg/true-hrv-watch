@@ -1,0 +1,33 @@
+Check morning HRV (heart rate variability), readiness and recovery on your Garmin. Use a chest strap or choose Watch Sensor for a lying-down test.
+
+HRV measures the time between heartbeats. TrueHRV compares your reading with your personal range and gives a Green, Amber or Red readiness guide.
+
+CHOOSE YOUR SENSOR
+• Auto looks for a strap over ANT+ and Bluetooth. A direct strap gives consistent beat timing and is required for the orthostatic test.
+• For Morning HRV, choose Settings, Sensor Mode, Watch Sensor on compatible models. Garmin may use a strap connected to the watch or the wrist. The app shows a warning, labels those readings WATCH and keeps their baseline separate. Wrist readings can be less precise.
+• Optical Compare can record a second Garmin signal alongside a direct reading. This secondary signal is for comparison only.
+• On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable.
+
+TWO TESTS
+• Morning HRV: Lie still for 60, 90, 120 or 180 seconds.
+• Orthostatic test: Lie still for 90 or 120 seconds, stand at the vibration cue and stay still for 90 or 120 seconds. See supine and standing rMSSD, resting and peak heart rate and the change on standing.
+• Optional breathing guide at six breaths per minute and a settling period up to 60 seconds.
+
+SENSORS THAT SEND BEAT INTERVALS
+Use a Polar H10, Polar H9, Polar Verity Sense, Garmin HRM-Pro, Garmin HRM-Dual, Wahoo TICKR or another standard ANT+ or Bluetooth sensor that sends RR intervals. Bluetooth direct recognizes Polar H10 and Verity Sense by name. If a sensor sends only beats per minute, the app cannot calculate HRV.
+
+PERSONAL BASELINE AND CHECK-IN
+• Compare your reading with your 60-day range and 7-day trend. The baseline needs at least four valid days. Sick and Injury days stay out of the range.
+• Record sleep, fatigue, soreness, stress, readiness and lifestyle tags. Use custom check-in switches from TrueHRV Cloud in Lifestyle Tags.
+• Review your HRV history and trends on the watch. Tag Insights compares readings on days with and without each tag on supported watches.
+
+YOUR DATA, ONLINE OR OFFLINE
+• Save a FIT activity with beat intervals, HRV metrics, sensor source and recognized Bluetooth model.
+• Send readings to dedicated TrueHRV fields in Intervals.icu without replacing Garmin's overnight HRV or resting heart rate.
+• Link TrueHRV Cloud for longer trends, charts, sync, restore and export. Sign up free at https://truelabs.jonramos.dev/en/app/ and pair at https://truelabs.jonramos.dev/link.
+• The watch app works offline, with no ads or analytics.
+
+COMPATIBLE WATCHES
+Check the device list on this page. Supported families include Forerunner, fēnix, epix, Enduro, MARQ, Descent, D2, Approach, Venu, vívoactive and Instinct.
+
+TrueHRV is a wellness and training tool. It does not diagnose, treat or prevent any condition. TrueHRV is independent of Garmin, Polar, Wahoo, COROS and Intervals.icu.

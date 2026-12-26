@@ -103,18 +103,17 @@ module BaselineEngine {
         status.todayRhr = todayRecord.rhr;
 
         // Build clean chronological list excluding duplicate of today, poor-quality, and sick/injury days
-        var priorValid = [] as Array<HrvModels.DailyRecord>;
+        var family = HrvModels.sensorFamily(todayRecord.src);
+        var allValid = [] as Array<HrvModels.DailyRecord>;
         for (var i = 0; i < history.size(); i++) {
             var r = history[i];
-            if (!r.date.equals(todayRecord.date) && isBaselineEligible(r, metric)) {
-                priorValid.add(r);
+            if (HrvModels.sensorFamily(r.src) == family
+                    && !r.date.equals(todayRecord.date) && isBaselineEligible(r, metric)) {
+                allValid.add(r);
             }
         }
 
-        var allValid = [] as Array<HrvModels.DailyRecord>;
-        for (var i = 0; i < priorValid.size(); i++) {
-            allValid.add(priorValid[i]);
-        }
+        var priorCount = allValid.size();
         if (isBaselineEligible(todayRecord, metric)) {
             allValid.add(todayRecord);
         }
@@ -151,14 +150,9 @@ module BaselineEngine {
         // 7-day coefficient of variation (display-only, requires >= 4 eligible samples)
         if (count7 >= MIN_CV_SAMPLES && status.baseline7d > 0.0f) {
             var var7Ln = 0.0f;
-            var seen7 = 0;
-            for (var i = allValid.size() - 1; i >= 0 && seen7 < count7; i--) {
-                var rec = allValid[i];
-                if (todayRecord.ts <= 0 || rec.ts >= cutoff7) {
-                    var dl7 = rec.lnRmssd - status.baseline7d;
-                    var7Ln += dl7 * dl7;
-                    seen7 += 1;
-                }
+            for (var i = 0; i < count7; i++) {
+                var dl7 = win7[i].lnRmssd - status.baseline7d;
+                var7Ln += dl7 * dl7;
             }
             var sd7 = Math.sqrt(var7Ln / (count7 - 1).toFloat()).toFloat();
             status.cv7 = (sd7 / status.baseline7d) * 100.0f;
@@ -169,11 +163,11 @@ module BaselineEngine {
         }
 
         // 60-day normal range (use prior records if >= 4, else include today)
-        var refSource = (priorValid.size() >= 4) ? priorValid : allValid;
+        var refCount = (priorCount >= 4) ? priorCount : allValid.size();
         var refWindow = [] as Array<HrvModels.DailyRecord>;
         var cutoff60 = todayRecord.ts - (60 * SEC_PER_DAY);
-        for (var i = refSource.size() - 1; i >= 0 && refWindow.size() < 60; i--) {
-            var rec = refSource[i];
+        for (var i = refCount - 1; i >= 0 && refWindow.size() < 60; i--) {
+            var rec = allValid[i];
             if (todayRecord.ts <= 0 || rec.ts >= cutoff60) {
                 refWindow.add(rec);
             }
@@ -278,8 +272,8 @@ module BaselineEngine {
         var prevLn = 0.0f;
         var prevVal = 0.0f;
         var hasPrev = false;
-        if (priorValid.size() > 0) {
-            var lastPrior = priorValid[priorValid.size() - 1];
+        if (priorCount > 0) {
+            var lastPrior = allValid[priorCount - 1];
             if (todayRecord.ts <= 0 || (todayRecord.ts - lastPrior.ts) <= (MAX_CONFIRM_GAP_DAYS * SEC_PER_DAY)) {
                 hasPrev = true;
                 prevLn = lastPrior.lnRmssd;

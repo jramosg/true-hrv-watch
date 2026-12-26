@@ -3,6 +3,7 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.WatchUi;
 
+(:insights)
 class InsightsView extends WatchUi.View {
     private var _visibleRows as Number = 4;
     private var _insights as Array<InsightsEngine.TagInsight>;
@@ -46,26 +47,23 @@ class InsightsView extends WatchUi.View {
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.145f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.InsightsTitle) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.145f).toNumber(), Graphics.FONT_SMALL, uiText(Rez.Strings.InsightsTitle), null);
 
         var count = _insights.size();
         if (count == 0) {
-            dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.42f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.InsightsEmpty1) as String, null);
-            Theme.drawFitted(dc, (h * 0.52f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.InsightsEmpty2) as String, null);
+            Theme.drawLabel(dc, (h * 0.42f).toNumber(), Theme.TEXT, uiText(Rez.Strings.InsightsEmpty1), null);
+            Theme.drawFitted(dc, (h * 0.52f).toNumber(), Graphics.FONT_XTINY, uiText(Rez.Strings.InsightsEmpty2), null);
 
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.67f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.InsightsEmptyHint) as String, null);
+            Theme.drawLabel(dc, (h * 0.67f).toNumber(), Theme.MUTED, uiText(Rez.Strings.InsightsEmptyHint), null);
             return;
         }
 
         if (!Theme.compact(dc)) {
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.235f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.InsightsSubtitle) as String, null);
+            Theme.drawLabel(dc, (h * 0.235f).toNumber(), Theme.MUTED, uiText(Rez.Strings.InsightsSubtitle), null);
         }
 
         // Wider rows on the 454 px AMOLED watches so a tag label never meets its value.
-        var wide = (minDim >= 400);
+        var wide = (Theme.isWide(minDim));
         var leftX = (w * (wide ? 0.10f : 0.13f)).toNumber();
         var rightX = (w * (wide ? 0.90f : 0.87f)).toNumber();
         var y = Theme.compact(dc) ? Theme.slot(dc, 3) : (h * 0.35f).toNumber();
@@ -103,11 +101,9 @@ class InsightsView extends WatchUi.View {
         }
 
         if (hasLowSample) {
-            dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.855f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.InsightsLowSample) as String, null);
+            Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.855f).toNumber(), Theme.AMBER, uiText(Rez.Strings.InsightsLowSample), null);
         } else {
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.855f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.InsightsAssocNote) as String, null);
+            Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.855f).toNumber(), Theme.MUTED, uiText(Rez.Strings.InsightsAssocNote), null);
         }
     }
 }

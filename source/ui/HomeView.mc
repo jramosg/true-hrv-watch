@@ -39,9 +39,10 @@ class HomeView extends WatchUi.View {
         dc.setColor(Theme.BG, Theme.BG);
         dc.clear();
 
-        var history = HistoryStore.loadAll();
-        var status = BaselineEngine.computeLatestStatus(history);
-        var latest = (history.size() > 0) ? history[history.size() - 1] : null;
+        var metrics = loadMetrics();
+        var latest = metrics[0];
+        var status = metrics[1];
+        var consistency = metrics[2];
 
         var ringColor = (status != null) ? Theme.adviceColor(status.adviceCode) : Theme.BLUE;
         var ringProgress = (latest != null) ? (latest.score / 10.0f) : 0.25f;
@@ -52,8 +53,8 @@ class HomeView extends WatchUi.View {
         // Top cyan header
         var isOrtho = (AppConfig.getProtocolType() == HrvModels.PROTOCOL_ORTHO);
         var protoLabel = isOrtho
-            ? (WatchUi.loadResource(Rez.Strings.ProtoOrthoShort) as String)
-            : (WatchUi.loadResource(Rez.Strings.ProtoMorningShort) as String);
+            ? (uiText(Rez.Strings.ProtoOrthoShort))
+            : (uiText(Rez.Strings.ProtoMorningShort));
 
         // The 454 px AMOLED watches only have room for the protocol label here.
         var compact = Theme.compact(dc);
@@ -62,24 +63,22 @@ class HomeView extends WatchUi.View {
             dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
             var headerY = (h * 0.15f).toNumber();
             Theme.drawFitted(dc, headerY, Graphics.FONT_XTINY,
-                (minDim >= 400) ? protoLabel : ("TrueHRV • " + protoLabel),
+                (Theme.isWide(minDim)) ? protoLabel : ("TrueHRV • " + protoLabel),
                 protoLabel);
         }
 
-        if (latest == null || status == null) {
+        if (latest == null || status == null || consistency == null) {
             Theme.drawEcgPulse(dc, cx, (h * 0.38f).toNumber(), (w * 0.56f).toNumber(), (h * 0.09f).toNumber(), Theme.GREEN);
 
             dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.55f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.HomeNoData) as String, null);
+            Theme.drawFitted(dc, (h * 0.55f).toNumber(), Graphics.FONT_SMALL, uiText(Rez.Strings.HomeNoData), null);
 
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.67f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.HomeNoDataSub) as String,
-                WatchUi.loadResource(Rez.Strings.HomeNoDataSubShort) as String);
+            Theme.drawLabel(dc, (h * 0.67f).toNumber(), Theme.MUTED, WatchUi.loadResource(AppConfig.getSensorMode() == HrvModels.SENSOR_WATCH
+                    ? Rez.Strings.SetModeWatch : Rez.Strings.HomeNoDataSub) as String,
+                uiText(Rez.Strings.HomeStartCue));
         } else {
             // Readiness headline
-            dc.setColor(ringColor, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_XTINY, Theme.adviceTitle(status.adviceCode), null);
+            Theme.drawLabel(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), ringColor, Theme.adviceTitle(status.adviceCode), null);
 
             // Hero metric: large digit + crisp " ms"
             Theme.drawHeroMetric(
@@ -90,32 +89,43 @@ class HomeView extends WatchUi.View {
 
             // Score + RHR row
             var subLine = latest.score.format("%.1f") + "/10  •  " + latest.rhr.format("%.0f") + " bpm";
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.52f).toNumber(), Graphics.FONT_XTINY, subLine, null);
+            Theme.drawLabel(dc, compact ? Theme.slot(dc, 4) : (h * 0.52f).toNumber(), Theme.MUTED, subLine, null);
 
             // 7d baseline vs 60d normal range bar
             drawBaselineBar(dc, w, h, minDim, status);
 
             // 14-day consistency indicator (amber when < 5 of last 7 days).
             // Watches that keep fewer than 14 records show the last 7 days.
-            var todayKey = HistoryStore.formatDateKey(Time.now());
-            var consistency = InsightsEngine.computeConsistency(history, todayKey);
             var shortWin = (HistoryStore.maxRecords() < InsightsEngine.CONSISTENCY_WINDOW_DAYS);
             var consTxt = (shortWin ? consistency.days7 : consistency.days14).toString() + "/" +
                 (shortWin ? InsightsEngine.CONSISTENCY_RECENT_DAYS : InsightsEngine.CONSISTENCY_WINDOW_DAYS).toString() + " " +
-                (WatchUi.loadResource(Rez.Strings.HomeDaysLabel) as String);
+                (uiText(Rez.Strings.HomeDaysLabel));
             dc.setColor(consistency.isLowConsistency ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             if (compact) {
                 // The protocol row is left out here; this takes its place.
                 Theme.drawFitted(dc, Theme.slot(dc, 1), Graphics.FONT_XTINY, consTxt, null);
             } else {
-                Theme.drawFitted(dc, (h * ((minDim >= 400) ? 0.775f : 0.785f)).toNumber(), Graphics.FONT_XTINY, consTxt, null);
+                Theme.drawFitted(dc, (h * ((Theme.isWide(minDim)) ? 0.775f : 0.785f)).toNumber(), Graphics.FONT_XTINY, consTxt, null);
             }
         }
 
         // Bottom Start Cue
-        dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * ((minDim >= 400) ? 0.85f : 0.865f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeStartCue) as String, null);
+        Theme.drawLabel(dc, compact ? Theme.slot(dc, 6) : (h * ((Theme.isWide(minDim)) ? 0.85f : 0.865f)).toNumber(), Theme.GREEN, uiText(Rez.Strings.HomeStartCue), null);
+    }
+
+    // Drop the loaded history before drawing and loading string resources.
+    private function loadMetrics() as [
+        HrvModels.DailyRecord?, HrvModels.BaselineStatus?, InsightsEngine.ConsistencyStats?
+    ] {
+        var history = HistoryStore.loadAll();
+        if (history.size() == 0) {
+            return [null, null, null];
+        }
+        var latest = history[history.size() - 1];
+        var status = BaselineEngine.evaluate(latest, history);
+        var todayKey = HistoryStore.formatDateKey(Time.now());
+        var consistency = InsightsEngine.computeConsistency(history, todayKey);
+        return [latest, status, consistency];
     }
 
     private function drawBaselineBar(
@@ -173,7 +183,7 @@ class HomeView extends WatchUi.View {
         }
 
         if (compact) { return; }
-        var daysTxt = (WatchUi.loadResource(Rez.Strings.HomeBaselineLabel) as String) + ": " +
+        var daysTxt = (uiText(Rez.Strings.HomeBaselineLabel)) + ": " +
             BaselineEngine.displayValue(status.decBase7, status.metric) +
             " (" + status.daysCollected.toString() + "d)";
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);

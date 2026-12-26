@@ -1,6 +1,6 @@
 # TrueHRV. Ficha de Connect IQ Store (Español)
 
-Versión: 1.9.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.10.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -12,17 +12,23 @@ TrueHRV: HRV, VFC y Recuperación
 
 ## Lema corto (80 caracteres como máximo)
 
-Test diario de HRV (VFC) y recuperación con banda pectoral. Guía clara.
+HRV (VFC) y recuperación en Garmin con banda o con el sensor del reloj.
 
 ## Descripción
 
-**Test diario de HRV (VFC, variabilidad de la frecuencia cardiaca) y recuperación con tu reloj Garmin y banda pectoral.** Pulsa START y recibe una guía Verde, Ámbar o Roja en un minuto.
+**Mide tu HRV (VFC, variabilidad de la frecuencia cardiaca) y comprueba tu recuperación en Garmin.** Usa una banda pectoral o elige Sensor del reloj para medirte en reposo.
 
 La HRV o VFC mide los pequeños cambios de tiempo entre cada latido. Valores altos frente a tu rango normal suelen indicar descanso y buena disposición para entrenar. Valores bajos pueden señalar fatiga, mal sueño o estrés.
 
-### ¿Por qué una banda pectoral?
+### ¿Qué sensor elijo?
 
-Los sensores de muñeca estiman el pulso con luz y pueden perder la precisión latido a latido. TrueHRV lee intervalos RR reales directo de una banda ANT+ o Bluetooth. Si no hay banda, espera en vez de estimar con la muñeca. Comparar óptico viene activado para registrar la muñeca en paralelo sin afectar nunca a tu recomendación. Puedes desactivarlo en Ajustes.
+El modo Auto busca una banda pectoral por ANT+ o Bluetooth. Recomendamos la conexión directa a la banda para mantener la precisión entre latidos. Es necesaria para el test ortostático.
+
+Para la HRV matutina, elige **Ajustes, Modo de sensor, Sensor del reloj**. Garmin puede usar una banda ya conectada al reloj o el sensor de muñeca. Túmbate boca arriba y quédate quieto. La muñeca puede ser menos precisa. Si Garmin solo envía pulsaciones sin intervalos entre latidos, no se puede hacer el test.
+
+Las mediciones con Sensor del reloj tienen su propia línea base. La etiqueta WATCH identifica la conexión a través de Garmin, que no indica qué sensor aportó cada latido. Con banda directa, Comparar óptico permite registrar una segunda señal solo para comparar. A veces Garmin entrega dos veces la señal de la misma banda.
+
+En Forerunner 245, fēnix 6, fēnix 6S y Enduro, el historial es de solo lectura y no está disponible Comparar óptico. Puedes usar Sensor del reloj para la HRV matutina.
 
 ### Tu guía diaria
 
@@ -50,7 +56,7 @@ Se conecta directo a tu banda, sin necesidad de móvil durante el test:
 
 Elige Auto (ANT+ y BLE), solo ANT+ o solo BLE. TrueHRV recuerda tu banda y puedes olvidarla desde el menú.
 
-**¿No encuentra la banda?** TrueHRV hace su propia búsqueda ANT+ y Bluetooth y no usa los sensores guardados en el reloj. Una banda Bluetooth conectada a una app del móvil (Garmin Connect, Polar Beat, Zwift) no se ve: cierra esa app o apaga el Bluetooth del móvil, o elige solo ANT+ si la banda emite ANT+ (Garmin HRM 600, HRM-Pro, Polar H10). El reloj muestra estos consejos tras 20 s sin banda.
+**¿Ya tienes la banda conectada a Garmin?** Prueba Sensor del reloj para la HRV matutina. Para conectar directamente, cierra las apps del móvil que usen la banda o prueba ANT+ si es compatible.
 
 > **Aviso para brazaletes que solo envían BPM.** Dispositivos como el brazalete COROS HRM envían la frecuencia cardiaca sin intervalos RR. La HRV no se puede calcular solo con BPM. TrueHRV lo detecta y muestra "¡Sin datos RR!" en vez de inventar un número.
 
@@ -83,7 +89,7 @@ O desactiva **Check-in en reloj** en Ajustes para guardar al instante y terminar
 
 ### Tus datos, con o sin internet
 
-- **Actividad FIT.** Guardada opcionalmente en Garmin Connect con hasta 17 campos personalizados (0 a 16): rMSSD, ln(rMSSD), puntuación HRV, FC en reposo, SDNN, pNN50, artefactos, disposición, flujo RR latido a latido, datos ortostáticos y campos de Comparar óptico.
+- **Actividad FIT.** Guardada opcionalmente en Garmin Connect con hasta 19 campos personalizados (0 a 18), entre ellos el origen de la señal y el modelo Bluetooth reconocido, rMSSD, ln(rMSSD), puntuación HRV, FC en reposo, SDNN, pNN50, artefactos, disposición, flujo RR latido a latido, datos ortostáticos y campos de Comparar óptico.
 - **Sincronización directa con Intervals.icu.** Envía HRV (rMSSD), SDNN, FC en reposo, disposición, sueño, fatiga, agujetas, estrés y un comentario con la marca TrueHRV en campos propios para respetar la HRV y FC de tu reloj. Los fallos de los dos últimos días se reintentan solos; los más antiguos se envían desde el menú.
 - **Restaurar desde Intervals.icu.** Solo restaura días con la marca TrueHRV y nunca sobrescribe días ya guardados en el reloj.
 - **TrueHRV Cloud opcional y registro gratuito (TRUE LABS).**
@@ -107,9 +113,15 @@ TrueHRV es una app independiente. No está afiliada, respaldada ni patrocinada p
 
 ---
 
-## Novedades de la v1.9.0
+## Novedades de la v1.10.0
 
-• Las preguntas propias del check-in pueden ser de ayer. El reloj marca esa pregunta como día anterior, y los ajustes de Garmin Connect incluyen un interruptor Día anterior en cada hueco local.
+Puedes medir la HRV matutina con Sensor del reloj en modelos compatibles. Garmin puede usar una banda conectada o la muñeca. Estas mediciones quedan identificadas y tienen su propia línea base. El test ortostático requiere conexión directa a la banda.
+
+TrueHRV reconoce por nombre la Polar H10 y el Polar Verity Sense por Bluetooth directo. El origen y el modelo reconocido se guardan con la lectura y se incluyen en el FIT y la sincronización.
+
+En Forerunner 245, fēnix 6, fēnix 6S y Enduro, el historial es de solo lectura y no está disponible Comparar óptico. Puedes usar Sensor del reloj para la HRV matutina.
+
+Los interruptores de check-in de TrueHRV Cloud aparecen en Etiquetas de hábitos. El reloj actualiza la configuración del check-in al iniciar.
 
 ## Palabras clave
 

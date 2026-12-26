@@ -204,7 +204,7 @@ function customCheckinTogglesInTagsMenuEmitOnlyWhenOn(logger as Test.Logger) as 
     tDel.onSelect(coldOn);
     var coldOff = new WatchUi.ToggleMenuItem("Cold", null, 1, false, null);
     tDel.onSelect(coldOff);
-    var alcItem = new WatchUi.ToggleMenuItem("Alcohol", null, :tag_alc, true, null);
+    var alcItem = new WatchUi.ToggleMenuItem("Alcohol", null, -HrvModels.TAG_ALCOHOL, true, null);
     tDel.onSelect(alcItem);
 
     var cf = del.collectCustomFields();
@@ -217,8 +217,10 @@ function customCheckinTogglesInTagsMenuEmitOnlyWhenOn(logger as Test.Logger) as 
     // All toggles OFF leaves only selected choice slot
     var saunaOff = new WatchUi.ToggleMenuItem("Sauna", "yesterday", 0, false, null);
     tDel.onSelect(saunaOff);
+    tDel.onSelect(new WatchUi.ToggleMenuItem("Alcohol", null,
+        -HrvModels.TAG_ALCOHOL, false, null));
     var cfOff = del.collectCustomFields();
-    var offOk = cfOff.size() == 1 && cfOff.get("Legs") == 4 && !cfOff.hasKey("SaunaYesterday");
+    var offOk = del.getTagsMask() == 0 && cfOff.size() == 1 && cfOff.get("Legs") == 4 && !cfOff.hasKey("SaunaYesterday");
 
     Storage.deleteValue(AppConfig.CHECKIN_CONFIG_STORE);
     logger.debug("steps=" + stepsOk + " cf=" + cfOk + " off=" + offOk);

@@ -708,7 +708,7 @@ module Cloud {
                 "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
                 "guided_breathing" => AppConfig.isGuidedBreathing(),
                 "readiness_metric" => AppConfig.getReadinessMetric(),
-                "sensor" => rec.src
+                "sensor" => uploadSensor(rec.src)
             },
             "summary" => summary,
             "checkin" => checkin,
@@ -716,6 +716,7 @@ module Cloud {
             "advice" => rec.advice
         } as Dictionary<String, Object>;
 
+        addSensorModel(payload, rec);
         if (rec.customFields != null && rec.customFields.size() > 0) {
             payload.put("custom_fields", rec.customFields as Object);
         }
@@ -784,11 +785,7 @@ module Cloud {
         if (dur < 20 || dur > 900) {
             dur = cfg.get("default_duration_sec") as Number;
         }
-        var sensor = rec.src;
-        if (sensor.length() > 16) {
-            var sub = sensor.substring(0, 16);
-            if (sub != null) { sensor = sub; }
-        }
+        var sensor = uploadSensor(rec.src);
         var score = (rec.score >= 0.0f && rec.score <= 10.0f) ? rec.score : 1.0f;
         var art = (rec.artPct >= 0.0f && rec.artPct <= 100.0f) ? rec.artPct : 0.0f;
         var quality = (art > 5.0f) ? HrvModels.QUALITY_FAIR : HrvModels.QUALITY_GOOD;
@@ -840,6 +837,7 @@ module Cloud {
             "tags" => tags,
             "advice" => advice
         } as Dictionary<String, Object>;
+        addSensorModel(payload, rec);
         if (rec.customFields != null && rec.customFields.size() > 0) {
             payload.put("custom_fields", rec.customFields as Object);
         }
@@ -850,6 +848,23 @@ module Cloud {
     // POST /v1/device/history/backfill (no raw RR).
     function buildSummaryPayload(rec as HrvModels.DailyRecord) as Dictionary {
         return buildSummaryPayloadWithConfig(rec, readSummaryConfig());
+    }
+
+    function uploadSensor(src as String) as String {
+        // Old history may contain arbitrary text. Never send a device name.
+        return HrvModels.fitSensorSourceCode(src) != 0
+            || src.equals(HrvModels.SRC_RESTORED) ? src : "";
+    }
+
+    function addSensorModel(
+        payload as Dictionary<String, Object>,
+        rec as HrvModels.DailyRecord
+    ) as Void {
+        var code = HrvModels.sensorModelCode(rec.src, rec.sensorModel);
+        if (code != null) {
+            var config = payload["config"] as Dictionary;
+            config.put("sensor_code", code);
+        }
     }
 
     function flush() as Void {
@@ -1350,8 +1365,7 @@ class CloudRestore {
                 if (rec.lnRmssd <= 0.0f) {
                     rec.lnRmssd = Math.ln(rec.rmssd).toFloat();
                 }
-                rec.src = HrvModels.SRC_RESTORED;
-                rec.synced = true;
+                rec.markRestored();
                 rec.advice = HrvModels.ADVICE_BUILDING;
                 out.add(rec);
             }
@@ -1488,7 +1502,7 @@ class CloudBackfill {
             for (var i = records.size() - 1; i >= 0 && eligible.size() < MAX_DAYS; i--) {
                 var rec = records[i];
                 if (rec.ts <= lower || rec.ts > upper || rec.ts <= cursor
-                        || rec.src.equals(HrvModels.SRC_RESTORED)
+                        || rec.restored || rec.src.equals(HrvModels.SRC_RESTORED)
                         || rec.date.length() != 10 || dates.hasKey(rec.date)
                         || rec.rmssd <= 0.0f || rec.rmssd > 2000.0f) {
                     continue;

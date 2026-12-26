@@ -4,6 +4,12 @@ import Toybox.Sensor;
 import Toybox.StringUtil;
 import Toybox.System;
 
+(:regular)
+const HAS_OPTICAL_COMPARE = true;
+(:lowmem)
+const HAS_OPTICAL_COMPARE = false;
+
+(:regular)
 class OpticalIntervalMatch {
     private var _values as ByteArray? = new [0]b;
 
@@ -35,6 +41,7 @@ class OpticalIntervalMatch {
     }
 }
 
+(:regular)
 class OpticalCompareRecorder {
     // Setup verification bitmask
     static const ONBOARD = 1;
@@ -510,4 +517,21 @@ class OpticalCompareRecorder {
         result.opticalCallbacks = opticalCallbacks;
         result.opticalRr = opticalRr;
     }
+}
+
+// Type-compatible stand-in: on legacy devices the comparison is never started.
+(:lowmem)
+class OpticalCompareRecorder {
+    public function initialize(artPct as Number) {}
+    public function start() as Void {}
+    public function stop() as Void {}
+    public function resetWindow() as Void {}
+    public function observeStrapBeat(rr as Float) as Void {}
+    public function hasPreRecordCallbacks() as Boolean { return false; }
+    public function rearmListener() as Void {}
+    public function setCaptureRr(enabled as Boolean) as Void {}
+    public function beginRecording(seconds as Number) as Void {}
+    public function endRecording() as Void {}
+    public function checkWarmupRearm(elapsed as Number, warmup as Number) as Void {}
+    public function populateResult(res as HrvModels.HrvMeasurementResult) as Void {}
 }

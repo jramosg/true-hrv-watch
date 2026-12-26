@@ -1,0 +1,9 @@
+Novedades de la 1.10.0
+
+Puedes medir la HRV matutina con Sensor del reloj en modelos compatibles. Garmin puede usar una banda conectada o la muñeca. Estas mediciones quedan identificadas y tienen su propia línea base. El test ortostático requiere conexión directa a la banda.
+
+TrueHRV reconoce por nombre la Polar H10 y el Polar Verity Sense por Bluetooth directo. El origen y el modelo reconocido se guardan con la lectura y se incluyen en el FIT y la sincronización.
+
+En Forerunner 245, fēnix 6, fēnix 6S y Enduro, el historial es de solo lectura y no está disponible Comparar óptico. Puedes usar Sensor del reloj para la HRV matutina.
+
+Los interruptores de check-in de TrueHRV Cloud aparecen en Etiquetas de hábitos. El reloj actualiza la configuración del check-in al iniciar.

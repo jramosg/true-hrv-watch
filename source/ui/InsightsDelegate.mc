@@ -1,6 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
+(:insights)
 class InsightsDelegate extends WatchUi.BehaviorDelegate {
     private var _view as InsightsView;
 

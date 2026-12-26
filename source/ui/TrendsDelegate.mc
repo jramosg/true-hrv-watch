@@ -32,6 +32,7 @@ class TrendsDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    (:insights)
     private function openInsights() as Void {
         // Watches that keep fewer records than Insights needs can never fill it.
         if (HistoryStore.maxRecords() < (InsightsEngine.MIN_TAGGED + InsightsEngine.MIN_UNTAGGED)) {
@@ -40,4 +41,7 @@ class TrendsDelegate extends WatchUi.BehaviorDelegate {
         var iv = new InsightsView();
         WatchUi.pushView(iv, new InsightsDelegate(iv), WatchUi.SLIDE_LEFT);
     }
+
+    (:noinsights)
+    private function openInsights() as Void {}
 }

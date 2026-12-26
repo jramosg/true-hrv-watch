@@ -1,6 +1,6 @@
 # TrueHRV Connect IQ Store listing (English)
 
-Version: 1.9.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.10.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -12,17 +12,23 @@ TrueHRV: HRV, Readiness & Recovery
 
 ## Short tagline (80 chars max)
 
-Morning HRV, readiness and recovery check using your chest strap.
+Morning HRV and recovery on Garmin with a chest strap or Watch Sensor.
 
 ## Description
 
-**Morning HRV (heart rate variability), readiness, and recovery test from your Garmin watch and chest strap.** Press START and get a clear Green, Amber, or Red call in about a minute.
+**Check morning HRV (heart rate variability), readiness and recovery on your Garmin.** Use a chest strap or choose Watch Sensor for a lying-down test.
 
 HRV measures the tiny timing changes between heartbeats. Higher readings relative to your normal range usually mean you are rested and ready to train. Lower readings can point to fatigue, poor sleep, or stress.
 
-### Why a chest strap?
+### Which sensor should I use?
 
-Wrist sensors estimate pulse with light and can miss beat-to-beat timing. TrueHRV reads real heartbeat (RR) intervals directly from an ANT+ or Bluetooth chest strap. If no strap is found, it waits instead of guessing from your wrist. Optical Compare stays on by default so you can record wrist data beside the strap for comparison, and wrist data never changes your advice. Turn it off in Settings anytime.
+Auto looks for a chest strap over ANT+ or Bluetooth. We recommend this for consistent timing and require a direct strap connection for the orthostatic test.
+
+For Morning HRV, choose **Settings, Sensor Mode, Watch Sensor**. Garmin may use a strap already connected to the watch or the wrist sensor. Lie still on your back. Wrist readings can be less precise. If Garmin supplies only heart rate without beat intervals, the test cannot run.
+
+TrueHRV keeps a separate baseline for Watch Sensor readings. The WATCH label identifies the Garmin connection. It cannot tell you which sensor supplied each beat. With a direct strap, Optical Compare can record a second stream for comparison only. Sometimes Garmin sends the same strap data twice.
+
+On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. Watch Sensor remains available for Morning HRV.
 
 ### Your daily readiness guide
 
@@ -50,7 +56,7 @@ Connects straight to your strap, with no phone needed during the test:
 
 Choose Auto (ANT+ and BLE), ANT+ only, or BLE only. TrueHRV remembers your strap and can forget it from the menu.
 
-**Strap not found?** TrueHRV runs its own ANT+ and Bluetooth search and does not use sensors saved on the watch. A Bluetooth strap connected to a phone app (Garmin Connect, Polar Beat, Zwift) cannot be seen: close that app or turn off the phone's Bluetooth, or choose ANT+ only if the strap sends ANT+ (Garmin HRM 600, HRM-Pro, Polar H10). The watch shows these tips after 20 s without a strap.
+**Strap already connected to Garmin?** Try Watch Sensor for Morning HRV. For a direct connection, close phone apps using the strap or try ANT+ if supported.
 
 > **Warning for armbands that send BPM only.** Devices such as the COROS HRM armband send heart rate without RR intervals. HRV cannot be calculated from BPM alone. TrueHRV detects this and shows "No RR Intervals!" instead of making up a number.
 
@@ -83,7 +89,7 @@ Or turn off **Watch check-in** in Settings to save instantly and finish in 10 se
 
 ### Your data, online or offline
 
-- **FIT activity.** Saved optionally to Garmin Connect with up to 17 custom fields (0 to 16), including rMSSD, ln(rMSSD), HRV score, resting heart rate, SDNN, pNN50, artifacts, readiness, beat-to-beat RR stream, orthostatic metrics, and Optical Compare fields.
+- **FIT activity.** Saved optionally to Garmin Connect with up to 19 custom fields (0 to 18), including sensor source and recognized Bluetooth model, rMSSD, ln(rMSSD), HRV score, resting heart rate, SDNN, pNN50, artifacts, readiness, beat-to-beat RR stream, orthostatic metrics, and Optical Compare fields.
 - **Direct Intervals.icu sync.** Sends HRV (rMSSD), SDNN, resting heart rate, readiness, sleep, fatigue, soreness, stress, and a comment with the TrueHRV marker using dedicated TrueHRV fields so overnight watch HRV and resting heart rate stay untouched. Failed uploads from the last two days retry automatically; older days send in batch from the menu.
 - **Restore from Intervals.icu.** Brings back only days with the TrueHRV marker without overwriting days already on the watch.
 - **Optional TrueHRV Cloud sync and free sign up (TRUE LABS).**
@@ -107,9 +113,15 @@ TrueHRV is an independent app. It is not affiliated with, endorsed by, or sponso
 
 ---
 
-## What's New in v1.9.0
+## What's New in v1.10.0
 
-• Custom check-in questions can belong to yesterday. The watch marks that question as previous day, and Garmin Connect settings include a Previous day toggle for each local slot.
+Morning HRV can use Watch Sensor on compatible watches. Garmin may use a connected strap or your wrist. Readings are labeled and use a separate baseline. The orthostatic test still requires a direct strap connection.
+
+TrueHRV recognizes Polar H10 and Verity Sense by name when connected directly over Bluetooth. The source and recognized model are saved with the reading and included in FIT and sync.
+
+On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. These watches can still use Watch Sensor for Morning HRV.
+
+Custom check-in switches from TrueHRV Cloud appear in Lifestyle Tags. The watch refreshes the check-in configuration on launch.
 
 ## Keywords / tags
 

@@ -6,7 +6,7 @@ import Toybox.Test;
 // Unit tests for opt-in simultaneous wrist optical comparison
 // (OpticalCompareRecorder.mc and Cloud optical payload serialization).
 
-(:test)
+(:test, :regular)
 module OpticalCompareFixtures {
     function feedCleanIndependentPair(rec as OpticalCompareRecorder) as Void {
         rec.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
@@ -33,7 +33,7 @@ module OpticalCompareFixtures {
     }
 }
 
-(:test)
+(:test, :regular)
 function opticalCleanIndependentStreamsComputeMetricsWithoutIssues(logger as Test.Logger) as Boolean {
     var rec = new OpticalCompareRecorder(20);
     OpticalCompareFixtures.feedCleanIndependentPair(rec);
@@ -63,7 +63,7 @@ function opticalCleanIndependentStreamsComputeMetricsWithoutIssues(logger as Tes
         && OpticalCompareFixtures.nearFloat(result.score, 7.2f, 0.001f);
 }
 
-(:test)
+(:test, :regular)
 function opticalExactDuplicateSetsDuplicateFlagAndNullsSummary(logger as Test.Logger) as Boolean {
     var rec = new OpticalCompareRecorder(20);
     rec.setSetup(OpticalCompareRecorder.ONBOARD | OpticalCompareRecorder.LISTENER);
@@ -89,7 +89,7 @@ function opticalExactDuplicateSetsDuplicateFlagAndNullsSummary(logger as Test.Lo
         && rec.opticalValidBeats == 59;
 }
 
-(:test)
+(:test, :regular)
 function opticalUnverifiedSetupNullsSummaryMetrics(logger as Test.Logger) as Boolean {
     // 1. NATIVE_HRM set alongside ONBOARD | LISTENER -> setup = 7 != 3 -> UNVERIFIED.
     var rec1 = new OpticalCompareRecorder(20);
@@ -124,7 +124,7 @@ function opticalUnverifiedSetupNullsSummaryMetrics(logger as Test.Logger) as Boo
         && rec2.opticalRhr == null;
 }
 
-(:test)
+(:test, :regular)
 function opticalPartialMatchOrSameRmssdDifferentBeatsIsNotDuplicate(logger as Test.Logger) as Boolean {
     // 1. Same rMSSD (20 ms) and same mean RR (1000 ms) but opposite phase (990/1010 vs 1010/990).
     var rec1 = new OpticalCompareRecorder(20);
@@ -171,7 +171,7 @@ function opticalPartialMatchOrSameRmssdDifferentBeatsIsNotDuplicate(logger as Te
         && (rec3.opticalIssues & OpticalCompareRecorder.DUPLICATE) == 0 && rec3.opticalRmssd != null;
 }
 
-(:test)
+(:test, :regular)
 function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.Logger) as Boolean {
     // 1. Callback gap > 3500 ms mid-window -> GAP = 1.
     var recGap = new OpticalCompareRecorder(20);
@@ -245,7 +245,7 @@ function opticalGapAndIncompleteCoverageFlagIssuesAndNullSummary(logger as Test.
         && (recPoor.opticalIssues & OpticalCompareRecorder.POOR) != 0 && recPoor.opticalRmssd == null;
 }
 
-(:test)
+(:test, :regular)
 function opticalLowHr120sCapturePassesWithoutIssues(logger as Test.Logger) as Boolean {
     // 90 beats of 1250/1320 ms cover 115650 ms (~4.35 s short of 120 s).
     // Old ±3000 ms duration gate would mark INCOMPLETE. Three delayed 1 Hz
@@ -283,7 +283,7 @@ function opticalLowHr120sCapturePassesWithoutIssues(logger as Test.Logger) as Bo
         && rec.opticalRhr != null;
 }
 
-(:test)
+(:test, :regular)
 function optical120sDropoutAndShortfallStillFlagIssues(logger as Test.Logger) as Boolean {
     // Genuine 6 s mid-window dropout on a 120 s capture still sets GAP.
     var recGap = new OpticalCompareRecorder(20);
@@ -396,7 +396,7 @@ function cloudPayloadIncludesOpticalBlockWhenPresentAndOmitsNulls(logger as Test
     return cleanOk && flaggedOk && offOk;
 }
 
-(:test)
+(:test, :regular)
 function opticalPreRecordTrackingAndWarmupRearmBehavior(logger as Test.Logger) as Boolean {
     var rec = new OpticalCompareRecorder(20);
     var startZero = !rec.hasPreRecordCallbacks();
@@ -442,7 +442,7 @@ function opticalPreRecordTrackingAndWarmupRearmBehavior(logger as Test.Logger) a
         && skipZeroWarmup && resetClears && refiresAfterReset;
 }
 
-(:test)
+(:test, :regular)
 function opticalStartRearmAndStopSensorLifecycle(logger as Test.Logger) as Boolean {
     var rec = new OpticalCompareRecorder(20);
     rec.start();
