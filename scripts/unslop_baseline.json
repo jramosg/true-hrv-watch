@@ -1,0 +1,308 @@
+[
+  {
+    "path": "README.md",
+    "rule": "rule-13",
+    "excerpt": "- A 1–10 score where 5.0 is your own 60-day mean.",
+    "count": 1
+  },
+  {
+    "path": "README.md",
+    "rule": "rule-13",
+    "excerpt": "- Rejects beats outside 300–2000 ms and beats that stray from a local median (15 / 20 / 25 % tolerance).",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "### 4.4 Puntuación 1–10 ()",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "*Comportamiento observado en grabaciones reales (motivo del guardado inmediato):* en un Garmin fēnix 7 Pro real (firm...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "*\\*Campos 9–12 creados y escritos solo cuando . \\*\\*Campos 13–16 creados solo cuando ; los campos 13 y 14 se escriben...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "- **Límites explícitos:** la confirmación a dos días y el límite de días son **heurísticas de diseño no validadas clí...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "- **Precisión *float32*:** todos los acumuladores (, , ) son de 32 bits ( dígitos significativos). Para , el cálculo ...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "1. **Contador total y cotas fisiológicas (30–200 bpm):** se incrementa . Si $\\mathrm{rrMs} < 300.0\\,\\mathrm{ms}$ o $\\...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "1. **Por qué la respiración guiada a 6 resp/min rompe una ventana causal de 5 latidos:** la guía respiratoria de True...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "11. **Limitaciones de FIT e Intervals.icu:** el campo FIT solo registra latidos aceptados con resolución temporal de ...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "2. **Por qué una ventana $\\ge$ un ciclo respiratorio ():** con 11 latidos, la ventana cubre $\\approx 11\\,\\mathrm{s}$ ...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "3. **Recuperación de un latido perdido en Página 4 ($\\Delta c = 2 \\land \\mathrm{page} = 4$):** según el perfil ANT+ H...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "Con la métrica normalizada (Sección 4.7), las comparaciones de las reglas 1, 5–7, 10, 11 y 15 (, , , , ) se hacen sob...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "La segunda igualdad se cumple de forma exacta en lecturas directas porque $\\mathrm{RHR} = 60000 / \\overline{RR}$ (coi...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "| Bits 1–2 | | *(no leído)* | Estado de contacto del sensor no inspeccionado | |",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "| Confirmación a dos días (, , , , , , ) y orden exacto de reglas de decisión en (reglas 1–16, , , , orto /, fatiga/s...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "| Puntuación 1–10: (calibrado ) vs (fallback), guardado FIT provisional y evaluación final previa a | , , , |",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-13",
+    "excerpt": "| Subida Intervals.icu (, Basic Auth, mapeos subjetivos 1–5 a 1–4, marcador , lotes , solo del registro subido, sin )...",
+    "count": 1
+  },
+  {
+    "path": "docs/METHODS.md",
+    "rule": "rule-33",
+    "excerpt": "| **Ciclos de referencias** (el recuento de referencias de Monkey C no los libera) | rompe el ciclo ↔ ; pone tras cop...",
+    "count": 1
+  },
+  {
+    "path": "docs/RESEARCH.md",
+    "rule": "rule-13",
+    "excerpt": "- **Opción TFM (alcance acotado, 6–9 meses):** aprovechar los capítulos 1–4 ya sustentados por el repositorio y centr...",
+    "count": 1
+  },
+  {
+    "path": "docs/RESEARCH.md",
+    "rule": "rule-13",
+    "excerpt": "| **1. Introducción** | Motivación, problema de monitorización matutina en *wearables*, objetivos, alcance y contribu...",
+    "count": 1
+  },
+  {
+    "path": "docs/RESEARCH.md",
+    "rule": "rule-13",
+    "excerpt": "| **4. Verificación técnica y estudios sintéticos** | Verificación en capas, estudio adversarial del filtro ( + *held...",
+    "count": 1
+  },
+  {
+    "path": "docs/RESEARCH.md",
+    "rule": "rule-13",
+    "excerpt": "| **5. Validación experimental con datos reales** | Aprobación ética e instrumentación de RR brutos, piloto inicial e...",
+    "count": 1
+  },
+  {
+    "path": "docs/RESEARCH.md",
+    "rule": "rule-13",
+    "excerpt": "| **6. Discusión, amenazas a la validez y marco ético-legal** | Interpretación de los compromisos del filtro y de las...",
+    "count": 1
+  },
+  {
+    "path": "docs/RESEARCH.md",
+    "rule": "rule-13",
+    "excerpt": "| **Derechos del participante** | Arts. 15–21 RGPD | Procedimiento claro de acceso, exportación, rectificación y supr...",
+    "count": 1
+  },
+  {
+    "path": "docs/RESEARCH.md",
+    "rule": "rule-26",
+    "excerpt": "| **Extensión FIT de modo investigación (propuesta en reloj)** | Dos campos *developer* de tipo *array* en el mensaje...",
+    "count": 1
+  },
+  {
+    "path": "docs/USER_GUIDE.md",
+    "rule": "rule-13",
+    "excerpt": "**FIT:** up to 17 fields (0–16) are saved per test as a generic-sport activity.",
+    "count": 1
+  },
+  {
+    "path": "docs/USER_GUIDE.md",
+    "rule": "rule-13",
+    "excerpt": "**Puntuación 1–10 relativa al atleta y posición en el rango:**",
+    "count": 1
+  },
+  {
+    "path": "docs/USER_GUIDE.md",
+    "rule": "rule-13",
+    "excerpt": "- Una vez calibrado (**4+ días válidos**), la puntuación 1–10 es relativa a tu",
+    "count": 1
+  },
+  {
+    "path": "docs/USER_GUIDE.md",
+    "rule": "rule-13",
+    "excerpt": "Fields 13–16 (, , , )",
+    "count": 1
+  },
+  {
+    "path": "docs/USER_GUIDE.md",
+    "rule": "rule-13",
+    "excerpt": "con rMSSD, puntuación 1–10, posición respecto a tu rango normal, calidad y",
+    "count": 1
+  },
+  {
+    "path": "docs/USER_GUIDE.md",
+    "rule": "rule-13",
+    "excerpt": "fórmula absoluta anterior (1,0–10,0). Los registros",
+    "count": 1
+  },
+  {
+    "path": "docs/USER_GUIDE.md",
+    "rule": "rule-13",
+    "excerpt": "valid days), the 1–10 score is athlete-relative (,",
+    "count": 1
+  },
+  {
+    "path": "docs/USER_GUIDE.md",
+    "rule": "rule-13",
+    "excerpt": "y se envía a Intervals.icu como (escala 10–100).",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-13",
+    "excerpt": "- **Decisión adoptada (opción B, 2026-11-27):** tras comparar cuatro opciones (A–D) junto con el enfoque descrito par...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-13",
+    "excerpt": "- **Requisitos para validación real:** la decisión B queda respaldada únicamente por simulación estacionaria AR(1). V...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-13",
+    "excerpt": "- **Validez interna:** los espejos Python de , , e en no han sido contrastados aún con reimplementación independiente...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-13",
+    "excerpt": "2. **Estudio adversarial independiente (, , ):** generador independiente con series de cuantizadas al tick (/), onda ...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-13",
+    "excerpt": "Esta subsección y las tres siguientes (§5.4–§5.6) documentan la verificación de la versión en relojes de memoria redu...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-13",
+    "excerpt": "| **Arneses de memoria, interfaz y fuga** | Los arneses (sondas de memoria, *driver*, arnés de capturas, scripts de l...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-13",
+    "excerpt": "| **Memoria de la clase de 128 KB: tope de registros, fuga por medición y borrado de lecturas (§5.3–§5.6)** | Medida ...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-13",
+    "excerpt": "| **Validación empírica del motor de preparación (, confirmación a 2 días)** | Opción B (confirmación a días) impleme...",
+    "count": 1
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "rule": "rule-33",
+    "excerpt": "| Fuga de memoria por intento de medición: ciclos ↔ y ↔ (§5.4) | Medición de memoria por intento y experimento de anu...",
+    "count": 1
+  },
+  {
+    "path": "store/STORE_LISTING_EN.md",
+    "rule": "rule-13",
+    "excerpt": "**up to 17 custom fields (0–16)**: rMSSD, ln(rMSSD), HRV score, resting HR,",
+    "count": 1
+  },
+  {
+    "path": "store/STORE_LISTING_EN.md",
+    "rule": "rule-13",
+    "excerpt": "- **Athlete-relative 1–10 score:** once calibrated, 5.0 is your own",
+    "count": 1
+  },
+  {
+    "path": "store/STORE_LISTING_EN.md",
+    "rule": "rule-13",
+    "excerpt": "- Rejects beats outside 30–200 bpm, beats that deviate from a local median",
+    "count": 1
+  },
+  {
+    "path": "store/STORE_LISTING_EN.md",
+    "rule": "rule-13",
+    "excerpt": "readiness (1–5), then add any of **9 lifestyle tags**: Alcohol, Travel,",
+    "count": 1
+  },
+  {
+    "path": "store/STORE_LISTING_ES.md",
+    "rule": "rule-13",
+    "excerpt": "(1–5) y añade **9 etiquetas de estilo de vida**: Alcohol, Viaje,",
+    "count": 1
+  },
+  {
+    "path": "store/STORE_LISTING_ES.md",
+    "rule": "rule-13",
+    "excerpt": "**hasta 17 campos personalizados (0–16)**: rMSSD, ln(rMSSD), puntuación HRV, FC",
+    "count": 1
+  },
+  {
+    "path": "store/STORE_LISTING_ES.md",
+    "rule": "rule-13",
+    "excerpt": "- **Puntuación 1–10 relativa al atleta:** una vez calibrada, 5,0 es tu propia",
+    "count": 1
+  },
+  {
+    "path": "store/STORE_LISTING_ES.md",
+    "rule": "rule-13",
+    "excerpt": "- Descarta latidos fuera de 30–200 lpm, latidos que se desvían de la mediana",
+    "count": 1
+  }
+]
