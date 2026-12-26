@@ -4392,7 +4392,8 @@ def check_mid_session_reconnect():
         "const MAINTAIN_EVERY_S = 10;",
         "private var _mode as Number",
         "private var _ticks as Number",
-        "private var _bleNoRr as Boolean",
+        "private var _bleNoRrCooldownS as Number",
+        "private var _bleNoRrCount as Number",
         "function openReceivers() as Void",
         "_ticks % MAINTAIN_EVERY_S == 0",
     ):
@@ -4791,10 +4792,12 @@ def check_warmup_beat_gate():
 
     m_status = re.search(r"\bfunction\s+onSensorStatusChanged\s*\(", measure_src)
     status_body = extract_brace_block(measure_src, m_status.start()) if m_status else ""
-    if "STATUS_CONNECTED" in status_body or "enterWarmupOrRecording" in status_body:
+    if "enterWarmupOrRecording" in status_body:
         fail("MeasureView.onSensorStatusChanged() must not enter warmup/recording on STATUS_CONNECTED")
-    if "if (_state != STATE_SEARCHING)" not in status_body:
-        fail("MeasureView.onSensorStatusChanged() must not discard FIT/Cloud when transitioning from STATE_SEARCHING to STATE_ERROR_NO_RR")
+    no_rr_idx = status_body.find("STATUS_ERROR_NO_RR")
+    no_rr_block = extract_brace_block(status_body, no_rr_idx) if no_rr_idx != -1 else ""
+    if "if (!isActivePhase())" not in no_rr_block or "_fitRecorder.discard()" in no_rr_block or "Cloud.OP_DISCARD" in no_rr_block:
+        fail("MeasureView.onSensorStatusChanged() must protect active phases and never discard FIT/Cloud on STATUS_ERROR_NO_RR")
 
     m_beat = re.search(r"\bfunction\s+onSensorBeat\s*\(", measure_src)
     beat_body = extract_brace_block(measure_src, m_beat.start()) if m_beat else ""
@@ -5210,6 +5213,282 @@ def check_ble_contact_loss():
 
     if len(ERRORS) == errors_before:
         ok("BLE contact-loss gating, single beat-gap, live UI feedback, and BPM-only fallback verified")
+
+
+def check_ble_no_rr_backoff_and_strap_guard():
+    errors_before = len(ERRORS)
+    ble_src = open(os.path.join(ROOT, "source/sensors/BleHrmReceiver.mc"), "r", encoding="utf-8").read()
+    mgr_src = open(os.path.join(ROOT, "source/sensors/SensorManager.mc"), "r", encoding="utf-8").read()
+    view_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    test_src = open(os.path.join(ROOT, "source/tests/SensorGapTest.mc"), "r", encoding="utf-8").read()
+
+    # 1. BleHrmReceiver.mc static invariants
+    for fn_name in ("pairWith", "onDescriptorWrite", "giveUpDevice", "dropDevice"):
+        body = mc_function_body(ble_src, fn_name) or ""
+        if "_noRrPackets = 0;" not in body or "_emittedNoRrError = false;" not in body:
+            fail(f"BleHrmReceiver.{fn_name}() must reset _noRrPackets = 0 and _emittedNoRrError = false")
+
+    parse_body = mc_function_body(ble_src, "parseHeartRateMeasurement") or ""
+    if "proven != null && c != null && proven.isSameDevice(c)" not in parse_body:
+        fail("BleHrmReceiver.parseHeartRateMeasurement() must suppress onBleNoRrIntervals when _proven matches _candidate")
+
+    skip_body = mc_function_body(ble_src, "skipNoRrAndPause") or ""
+    if not skip_body:
+        fail("BleHrmReceiver.mc missing skipNoRrAndPause(pauseSec)")
+    else:
+        for sym in (
+            "if (!_running)",
+            "addSkip(c);",
+            '_preferredName = "";',
+            "_noRrPackets = 0;",
+            "_emittedNoRrError = false;",
+            "dropDevice();",
+            "_pauseT =",
+            "setPhase(BLE_SCAN);",
+        ):
+            if sym not in skip_body:
+                fail(f"BleHrmReceiver.skipNoRrAndPause() missing: {sym}")
+
+    # 2. SensorManager.mc static invariants
+    if "private var _bleNoRr as Boolean" in mgr_src or "_bleNoRr = true" in mgr_src:
+        fail("SensorManager.mc must not retain permanent _bleNoRr lockout")
+    for sym in (
+        "const BLE_NO_RR_COOLDOWN_S = 15;",
+        "const BLE_NO_RR_MAX_COOLDOWN_S = 60;",
+        "private var _bleNoRrCooldownS as Number = 0;",
+        "private var _bleNoRrCount as Number = 0;",
+        "_bleNoRrCooldownS <= 0",
+    ):
+        if sym not in mgr_src:
+            fail(f"SensorManager.mc missing expected no-RR backoff symbol: {sym}")
+
+    tick_body = mc_function_body(mgr_src, "tick") or ""
+    for sym in ("_bleNoRrCooldownS > 0", "_bleNoRrCooldownS -= 1;", "_bleNoRrCooldownS == 0 && _status == STATUS_ERROR_NO_RR", "_status = STATUS_SEARCHING;", "notifyStatus();"):
+        if sym not in tick_body:
+            fail(f"SensorManager.tick() missing cooldown recovery logic: {sym}")
+
+    no_rr_body = mc_function_body(mgr_src, "onBleNoRrIntervals") or ""
+    for sym in (
+        "_lockedSource.equals(HrvModels.SRC_BLE)",
+        "d.onSensorBeatGap();",
+        "_bleNoRrCount += 1;",
+        "b.skipNoRrAndPause(cd);",
+        "AppConfig.clearPreferredBleName();",
+    ):
+        if sym not in no_rr_body:
+            fail(f"SensorManager.onBleNoRrIntervals() missing: {sym}")
+    if "b.stop();" in no_rr_body or "_ble = null;" in no_rr_body:
+        fail("SensorManager.onBleNoRrIntervals() must skip and pause BLE rather than stopping/nulling _ble")
+
+    beat_body = mc_function_body(mgr_src, "onBleBeat") or ""
+    if "_bleNoRrCount = 0;" not in beat_body or "_bleNoRrCooldownS = 0;" not in beat_body:
+        fail("SensorManager.onBleBeat() must reset _bleNoRrCount and _bleNoRrCooldownS on valid RR")
+
+    # 3. MeasureView.mc static invariants
+    status_body = mc_function_body(view_src, "onSensorStatusChanged") or ""
+    for sym in (
+        "if (!isActivePhase())",
+        "_state == STATE_ERROR_NO_RR && (status == _sensorMgr.STATUS_SEARCHING || status == _sensorMgr.STATUS_CONNECTED)",
+    ):
+        if sym not in status_body:
+            fail(f"MeasureView.onSensorStatusChanged() missing: {sym}")
+
+    # 4. Unit test coverage in SensorGapTest.mc
+    for sym in (
+        "bleNoRrCounterResetsAcrossCandidates",
+        "bleNoRrBackoffEscalatesRecoversAndResetsOnBeat",
+        "bleLockedStrapGuardsAgainstNoRrAndRecordsSingleGap",
+    ):
+        if sym not in test_src:
+            fail(f"SensorGapTest.mc missing expected test: {sym}")
+
+    # 5. Behavioral mirror of BleHrmReceiver + SensorManager + MeasureView
+    class SimBleRx:
+        def __init__(self, listener, preferred=""):
+            self.listener = listener
+            self.running = True
+            self.preferred_name = preferred
+            self.device_name = "BLE HRM"
+            self.candidate = None
+            self.proven = None
+            self.skip = []
+            self.no_rr = 0
+            self.emitted_no_rr = False
+            self.pause_t = 0
+            self.phase = "SCAN"
+
+        def pair_with(self, dev_id, name):
+            self.candidate = dev_id
+            self.device_name = name
+            self.no_rr = 0
+            self.emitted_no_rr = False
+            self.phase = "STREAM"
+
+        def drop_device(self):
+            self.no_rr = 0
+            self.emitted_no_rr = False
+
+        def skip_no_rr_and_pause(self, pause_sec):
+            if not self.running:
+                return
+            is_proven = self.candidate is not None and self.proven == self.candidate
+            if self.candidate is not None and not is_proven and self.candidate not in self.skip:
+                self.skip.append(self.candidate)
+            if not is_proven and self.preferred_name and self.device_name == self.preferred_name:
+                self.preferred_name = ""
+            self.no_rr = 0
+            self.emitted_no_rr = False
+            self.drop_device()
+            self.pause_t = max(0, pause_sec)
+            self.phase = "SCAN"
+
+        def tick(self):
+            if self.pause_t > 0:
+                self.pause_t -= 1
+
+        def parse(self, has_rr):
+            if not has_rr:
+                if self.proven is not None and self.candidate == self.proven:
+                    return
+                self.no_rr += 1
+                if self.no_rr >= 15 and not self.emitted_no_rr:
+                    self.emitted_no_rr = True
+                    self.listener.on_ble_no_rr(self.device_name)
+                return
+            self.no_rr = 0
+            self.emitted_no_rr = False
+            if self.proven is None and self.candidate is not None:
+                self.proven = self.candidate
+            self.listener.on_ble_beat(60, 1000.0)
+
+    class SimStack:
+        def __init__(self, ant_active=False, pref_ble="", pref_ant=0):
+            self.ant_active = ant_active
+            self.pref_ble = pref_ble
+            self.pref_ant = pref_ant
+            self.locked = ""
+            self.status = "SEARCHING"
+            self.state = "SEARCHING"
+            self.cooldown = 0
+            self.no_rr_count = 0
+            self.gap_open = False
+            self.gaps = 0
+            self.fit_discarded = 0
+            self.cloud_discarded = 0
+            self.rx = SimBleRx(self, preferred=pref_ble)
+
+        def _notify(self):
+            active = self.state in ("WARMUP", "RECORDING", "STAND_UP", "STANDING")
+            if self.status == "ERROR_NO_RR":
+                if not active:
+                    self.state = "ERROR_NO_RR"
+            elif self.state == "ERROR_NO_RR" and self.status in ("SEARCHING", "CONNECTED"):
+                self.state = "SEARCHING"
+
+        def on_ble_no_rr(self, label):
+            if self.locked == "BLE":
+                if not self.gap_open:
+                    self.gap_open = True
+                    self.gaps += 1
+                return
+            if not self.locked:
+                self.no_rr_count += 1
+                cd = 15 if self.no_rr_count == 1 else (30 if self.no_rr_count == 2 else 60)
+                self.cooldown = cd
+                if label and label == self.pref_ble:
+                    self.pref_ble = ""
+                self.rx.skip_no_rr_and_pause(cd)
+                if self.ant_active:
+                    self.status = "SEARCHING"
+                    self._notify()
+                    return
+                self.status = "ERROR_NO_RR"
+                self._notify()
+
+        def on_ble_beat(self, hr, rr):
+            if not self.locked:
+                self.locked = "BLE"
+                self.status = "CONNECTED"
+                self._notify()
+            if self.locked == "BLE":
+                self.gap_open = False
+                self.no_rr_count = 0
+                self.cooldown = 0
+
+        def tick(self):
+            if self.cooldown > 0:
+                self.cooldown -= 1
+                if self.cooldown == 0 and self.status == "ERROR_NO_RR":
+                    self.status = "SEARCHING"
+                    self._notify()
+            self.rx.tick()
+
+    # AC1: Candidate 1 drops after 10 non-RR packets; Candidate 2 does not fail after 5.
+    s1 = SimStack()
+    s1.rx.pair_with("devA", "Armband A")
+    for _ in range(10):
+        s1.rx.parse(False)
+    assert s1.status == "SEARCHING"
+    s1.rx.drop_device()
+    s1.rx.pair_with("devB", "Armband B")
+    for _ in range(5):
+        s1.rx.parse(False)
+    assert s1.status == "SEARCHING" and s1.rx.no_rr == 5
+
+    # AC2: Unproven BLE device in AUTO mode skipped while ANT+ keeps searching; BLE resumes after backoff.
+    s2 = SimStack(ant_active=True)
+    s2.rx.pair_with("bpm1", "Optical BPM")
+    for _ in range(15):
+        s2.rx.parse(False)
+    assert "bpm1" in s2.rx.skip and s2.status == "SEARCHING" and s2.state == "SEARCHING"
+    assert s2.cooldown == 15 and s2.rx.pause_t == 15 and s2.rx.running
+    for _ in range(15):
+        s2.tick()
+    assert s2.cooldown == 0 and s2.rx.pause_t == 0 and s2.rx.phase == "SCAN"
+
+    # AC3: Unproven BLE device in BLE-only mode shows STATE_ERROR_NO_RR during 15/30/60s backoff and recovers.
+    s3 = SimStack(ant_active=False)
+    for expected_cd, dev_id in ((15, "bpm1"), (30, "bpm2"), (60, "bpm3")):
+        s3.rx.pair_with(dev_id, f"BPM {dev_id}")
+        for _ in range(15):
+            s3.rx.parse(False)
+        assert s3.status == "ERROR_NO_RR" and s3.state == "ERROR_NO_RR" and s3.cooldown == expected_cd
+        for _ in range(expected_cd - 1):
+            s3.tick()
+        assert s3.state == "ERROR_NO_RR"
+        s3.tick()
+        assert s3.status == "SEARCHING" and s3.state == "SEARCHING" and s3.cooldown == 0
+    s3.rx.pair_with("h10", "Polar H10")
+    s3.rx.parse(True)
+    assert s3.locked == "BLE" and s3.no_rr_count == 0 and s3.cooldown == 0
+
+    # AC4: Locked proven BLE strap receiving 15+ non-RR packets never discards FIT/Cloud or saved name.
+    for active_state in ("WARMUP", "RECORDING", "STAND_UP", "STANDING"):
+        s4 = SimStack(pref_ble="Polar H10", pref_ant=4242)
+        s4.rx.pair_with("h10", "Polar H10")
+        s4.rx.parse(True)
+        s4.state = active_state
+        for _ in range(20):
+            s4.rx.parse(False)
+        assert s4.state == active_state and s4.status == "CONNECTED"
+        assert s4.pref_ble == "Polar H10" and s4.pref_ant == 4242
+        assert s4.fit_discarded == 0 and s4.cloud_discarded == 0
+        # Even if on_ble_no_rr reaches SensorManager directly while locked:
+        s4.on_ble_no_rr("Polar H10")
+        s4.on_ble_no_rr("Polar H10")
+        assert s4.gaps == 1 and s4.state == active_state and s4.pref_ble == "Polar H10"
+        assert s4.fit_discarded == 0 and s4.cloud_discarded == 0
+
+    # AC5: Poisoned KEY_PREF_BLE_NAME cleared in both AppConfig and BleHrmReceiver._preferredName; ANT+ ID preserved.
+    s5 = SimStack(pref_ble="Optical BPM", pref_ant=7777)
+    s5.rx.pair_with("bpm_poison", "Optical BPM")
+    for _ in range(15):
+        s5.rx.parse(False)
+    assert s5.pref_ble == "" and s5.rx.preferred_name == "" and s5.pref_ant == 7777
+    assert "bpm_poison" in s5.rx.skip
+
+    if len(ERRORS) == errors_before:
+        ok("BLE no-RR escalating backoff, candidate counter reset, poisoned-name cleanup, and locked strap guard verified")
 
 
 def check_cloud_pairing_backfill_and_plan_limits():
@@ -6104,6 +6383,7 @@ if __name__ == "__main__":
     check_sensor_gap_invariants()
     check_late_ble_unpair_and_app_stop_teardown()
     check_ble_contact_loss()
+    check_ble_no_rr_backoff_and_strap_guard()
     check_ble_cooldown_policy()
     check_poor_signal_gate()
     check_interpretation_features()

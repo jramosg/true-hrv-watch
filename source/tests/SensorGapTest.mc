@@ -459,3 +459,119 @@ function bleBpmOnlySensorStillTriggersNoRrError(logger as Test.Logger) as Boolea
 
     return true;
 }
+
+(:test)
+function bleNoRrCounterResetsAcrossCandidates(logger as Test.Logger) as Boolean {
+    var spy = new SensorGapSpyDelegate();
+    var mgr = new SensorManager(spy);
+    mgr.start(-1);
+    var rx = new BleHrmReceiver(mgr);
+
+    // Candidate 1 sends 10 non-RR packets (< 15), then drops.
+    for (var i = 0; i < 10; i++) {
+        rx.parseHeartRateMeasurement([0x06, 64]b);
+    }
+    Test.assertMessage(mgr.getStatus() != mgr.STATUS_ERROR_NO_RR, "10 packets below no-RR threshold");
+
+    // Candidate transition (stop -> dropDevice) resets _noRrPackets and _emittedNoRrError.
+    rx.stop();
+
+    // Candidate 2 sends 5 non-RR packets: must not trigger (10 + 5 must not leak).
+    for (var j = 0; j < 5; j++) {
+        rx.parseHeartRateMeasurement([0x06, 64]b);
+    }
+    Test.assertMessage(mgr.getStatus() != mgr.STATUS_ERROR_NO_RR, "no-RR counter did not leak across candidates");
+
+    // 10 more non-RR packets (15 total for candidate 2) now trigger no-RR.
+    for (var k = 0; k < 10; k++) {
+        rx.parseHeartRateMeasurement([0x06, 64]b);
+    }
+    Test.assertMessage(mgr.getStatus() == mgr.STATUS_ERROR_NO_RR, "candidate 2 triggers at its own 15th packet");
+
+    mgr.dispose();
+    return true;
+}
+
+(:test)
+function bleNoRrBackoffEscalatesRecoversAndResetsOnBeat(logger as Test.Logger) as Boolean {
+    var spy = new SensorGapSpyDelegate();
+    var mgr = new SensorManager(spy);
+    mgr.start(-1);
+
+    // 1st no-RR: 15 s cooldown and STATUS_ERROR_NO_RR in BLE-only / no-ANT state.
+    mgr.onBleNoRrIntervals("BPM Armband");
+    Test.assertMessage(mgr.getStatus() == mgr.STATUS_ERROR_NO_RR, "1st no-RR sets STATUS_ERROR_NO_RR");
+    Test.assertMessage(mgr.getBleNoRrCooldown() == 15, "1st no-RR backoff is 15 s");
+
+    for (var i = 0; i < 14; i++) {
+        mgr.tick();
+    }
+    Test.assertMessage(mgr.getStatus() == mgr.STATUS_ERROR_NO_RR, "still in ERROR_NO_RR before cooldown expires");
+    Test.assertMessage(mgr.getBleNoRrCooldown() == 1, "cooldown at 1 s before expiry");
+
+    // 15th tick expires cooldown and transitions back to STATUS_SEARCHING.
+    mgr.tick();
+    Test.assertMessage(mgr.getBleNoRrCooldown() == 0, "cooldown expired to 0");
+    Test.assertMessage(mgr.getStatus() == mgr.STATUS_SEARCHING, "status recovers to STATUS_SEARCHING");
+    Test.assertMessage(spy.lastStatus == mgr.STATUS_SEARCHING, "delegate notified of STATUS_SEARCHING recovery");
+
+    // 2nd no-RR: 30 s cooldown.
+    mgr.onBleNoRrIntervals("BPM Armband");
+    Test.assertMessage(mgr.getBleNoRrCooldown() == 30, "2nd no-RR backoff is 30 s");
+
+    // 3rd and 4th no-RR: capped at 60 s.
+    mgr.onBleNoRrIntervals("BPM Armband");
+    Test.assertMessage(mgr.getBleNoRrCooldown() == 60, "3rd no-RR backoff is 60 s");
+    mgr.onBleNoRrIntervals("BPM Armband");
+    Test.assertMessage(mgr.getBleNoRrCooldown() == 60, "4th no-RR backoff capped at 60 s");
+
+    // Valid RR beat locks BLE and resets backoff counters.
+    mgr.onBleConnected("Polar H10");
+    mgr.onBleBeat(60, 1000.0f);
+    Test.assertMessage(mgr.getLockedSource().equals(HrvModels.SRC_BLE), "locked to BLE on valid RR");
+    Test.assertMessage(mgr.getBleNoRrCooldown() == 0, "valid RR beat resets no-RR cooldown");
+
+    mgr.dispose();
+    AppConfig.clearPreferredSensors();
+    return true;
+}
+
+(:test)
+function bleLockedStrapGuardsAgainstNoRrAndRecordsSingleGap(logger as Test.Logger) as Boolean {
+    AppConfig.clearPreferredSensors();
+    AppConfig.setPreferredAntId(9999);
+    AppConfig.setPreferredBleName("Polar H10 Locked");
+
+    var spy = new SensorGapSpyDelegate();
+    var mgr = new SensorManager(spy);
+    mgr.start(-1);
+    var rx = new BleHrmReceiver(mgr);
+
+    // Lock to BLE via a valid RR packet.
+    mgr.onBleConnected("Polar H10 Locked");
+    rx.parseHeartRateMeasurement([0x16, 60, 0x00, 0x04]b);
+    Test.assertMessage(mgr.getLockedSource().equals(HrvModels.SRC_BLE), "locked to BLE");
+    Test.assertMessage(spy.beats.size() == 1 && spy.gaps == 0, "initial RR beat recorded");
+
+    // 20 non-RR packets while locked to BLE: record one beat gap, keep strap, no ERROR_NO_RR.
+    for (var i = 0; i < 20; i++) {
+        rx.parseHeartRateMeasurement([0x06, 62]b);
+    }
+    Test.assertMessage(mgr.getStatus() != mgr.STATUS_ERROR_NO_RR, "locked BLE never enters STATUS_ERROR_NO_RR");
+    Test.assertMessage(mgr.getBleNoRrCooldown() == 0, "locked BLE does not start backoff cooldown");
+    Test.assertMessage(spy.gaps == 1, "locked BLE records single beat gap on no-RR");
+    Test.assertMessage(AppConfig.getPreferredBleName().equals("Polar H10 Locked"), "locked BLE preserves saved BLE name");
+    Test.assertMessage(AppConfig.getPreferredAntId() == 9999, "locked BLE preserves saved ANT+ ID");
+
+    // Repeated callback during same episode must not emit a duplicate gap.
+    mgr.onBleNoRrIntervals("Polar H10 Locked");
+    Test.assertMessage(spy.gaps == 1, "no duplicate gap during same locked no-RR episode");
+
+    // Valid RR resumes recording cleanly.
+    rx.parseHeartRateMeasurement([0x16, 61, 0xE0, 0x03]b);
+    Test.assertMessage(spy.beats.size() == 2, "locked BLE resumes beats after transient no-RR");
+
+    mgr.dispose();
+    AppConfig.clearPreferredSensors();
+    return true;
+}

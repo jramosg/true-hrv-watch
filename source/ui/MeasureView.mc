@@ -192,21 +192,24 @@ class MeasureView extends WatchUi.View {
         _sensorLabel = label;
 
         if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
-            if (_state != STATE_SEARCHING) {
-                _fitRecorder.discard();
-                Cloud.go(Cloud.OP_DISCARD, null, null);
+            if (!isActivePhase()) {
+                var wasErr = (_state == STATE_ERROR_NO_RR);
+                _state = STATE_ERROR_NO_RR;
+                _signalLost = false;
+                _contactLost = false;
+                _noBeatSec = 0;
+                _dropAlerted = false;
+                if (!wasErr) {
+                    vibratePulse(80, 250);
+                }
             }
-            var optErr = _optical;
-            if (optErr != null) {
-                optErr.stop();
-                _optical = null;
-            }
-            _state = STATE_ERROR_NO_RR;
+        } else if (_state == STATE_ERROR_NO_RR && (status == _sensorMgr.STATUS_SEARCHING || status == _sensorMgr.STATUS_CONNECTED)) {
+            _state = STATE_SEARCHING;
+            _searchTicks = 0;
             _signalLost = false;
             _contactLost = false;
             _noBeatSec = 0;
             _dropAlerted = false;
-            vibratePulse(80, 250);
         } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && !_hadBeat) {
             _fitRecorder.discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
