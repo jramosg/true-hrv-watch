@@ -92,6 +92,7 @@ O desactiva **Check-in en reloj** en Ajustes para guardar al instante y terminar
   - Vincula tu reloj: `https://truelabs.jonramos.dev/link`
   - Incluye tendencias de 180+ días, diagramas de Poincaré SD1/SD2, espectro Lomb-Scargle LF/HF, replay de filtro (10 a 35%), subida reanudable (75 días), restaurar en un reloj nuevo e Intervals.icu por deporte.
   - Lab compañero de Zona 2 en entreno (TrueAlpha1): `https://truelabs.jonramos.dev/alpha1/es/`
+- **Suite TRUE LABS: combínalo con TrueAlpha1.** Completa tu flujo de recuperación y entrenamiento con **TrueAlpha1**, nuestro campo de datos complementario de Garmin Connect IQ para DFA α1 en vivo (umbrales VT1/VT2) y preparación en calentamiento, integrado con TrueHRV en la suite web unificada TRUE LABS (`https://truelabs.jonramos.dev/alpha1/es/`).
 - Funciona 100% offline. Sin analítica ni anuncios.
 - Glance con tu último estado en los relojes compatibles (no en la fēnix 5 Plus). Historial y tendencias en el reloj.
 

@@ -92,6 +92,7 @@ Or turn off **Watch check-in** in Settings to save instantly and finish in 10 se
   - Pair your watch: `https://truelabs.jonramos.dev/link`
   - Includes 180+ day trends, Poincaré SD1/SD2 plots, Lomb-Scargle PSD spectral balance, filter replay (10 to 35%), resumable upload (up to 75 days), restore on a new watch, and Intervals.icu sport sync.
   - Companion Zone 2 workout lab (TrueAlpha1): `https://truelabs.jonramos.dev/alpha1/en/`
+- **TRUE LABS suite: pair with TrueAlpha1.** Complete your recovery and training workflow with **TrueAlpha1**, our companion Garmin Connect IQ data field for live in-workout DFA α1 aerobic thresholds (VT1/VT2) and warm-up readiness, linked with TrueHRV in the unified TRUE LABS web suite (`https://truelabs.jonramos.dev/alpha1/en/`).
 - Works 100% offline. No analytics, no ads.
 - Glance shows your latest status on supported watches (not the fenix 5 Plus). History and trend screens live on the watch.
 
