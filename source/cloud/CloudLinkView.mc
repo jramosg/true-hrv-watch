@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Communications;
 import Toybox.Graphics;
@@ -192,7 +193,7 @@ class CloudLinkView extends WatchUi.View {
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * 0.16f).toNumber(), Graphics.FONT_XTINY,
-            WatchUi.loadResource(Rez.Strings.CloudLinkTitle) as String,
+            Application.loadResource(Rez.Strings.CloudLinkTitle) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         if (_stage == STAGE_WAIT) {
@@ -204,16 +205,16 @@ class CloudLinkView extends WatchUi.View {
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.CloudLinkWaiting) as String, null);
+                Application.loadResource(Rez.Strings.CloudLinkWaiting) as String, null);
         } else if (_stage == STAGE_DONE) {
             dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_MEDIUM,
-                WatchUi.loadResource(Rez.Strings.CloudLinkDone) as String,
+                Application.loadResource(Rez.Strings.CloudLinkDone) as String,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         } else if (_stage == STAGE_ERROR) {
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_SMALL,
-                WatchUi.loadResource(Rez.Strings.CloudLinkError) as String,
+                Application.loadResource(Rez.Strings.CloudLinkError) as String,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
