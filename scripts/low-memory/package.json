@@ -1,0 +1,7 @@
+{
+  "name": "truehrv-low-memory",
+  "private": true,
+  "dependencies": {
+    "@markw65/monkeyc-optimizer": "1.2.15"
+  }
+}

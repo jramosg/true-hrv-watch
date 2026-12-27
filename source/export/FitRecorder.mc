@@ -26,12 +26,22 @@ class FitRecorder {
     private var _fOptRmssd as FitContributor.Field? = null;
     private var _fOptRhr as FitContributor.Field? = null;
     private var _fOptSetup as FitContributor.Field? = null;
+    private var _fSensorSource as FitContributor.Field? = null;
+    private var _fSensorModel as FitContributor.Field? = null;
     private var _fOptIssues as FitContributor.Field? = null;
 
     public function initialize() {
     }
 
-    public function start(isOrthostatic as Boolean) as Boolean {
+    private function createField(name as String, id as Number,
+            type as FitContributor.DataType, units as String) as FitContributor.Field {
+        return (_session as ActivityRecording.Session).createField(name, id, type, {
+            :mesgType => FitContributor.MESG_TYPE_SESSION,
+            :units => units
+        });
+    }
+
+    public function start(isOrthostatic as Boolean, opticalCompare as Boolean) as Boolean {
         if (!AppConfig.isSaveFitActivity() || !(Toybox has :ActivityRecording)) {
             return false;
         }
@@ -46,71 +56,29 @@ class FitRecorder {
             });
 
             var s = _session as ActivityRecording.Session;
-            _fRmssd = s.createField("rmssd", 0, FitContributor.DATA_TYPE_FLOAT, {
-                :mesgType => FitContributor.MESG_TYPE_SESSION,
-                :units => "ms"
-            });
-            _fLnRmssd = s.createField("ln_rmssd", 1, FitContributor.DATA_TYPE_FLOAT, {
-                :mesgType => FitContributor.MESG_TYPE_SESSION,
-                :units => "ln"
-            });
-            _fScore = s.createField("hrv_score", 2, FitContributor.DATA_TYPE_FLOAT, {
-                :mesgType => FitContributor.MESG_TYPE_SESSION,
-                :units => "pts"
-            });
-            _fRhr = s.createField("resting_hr", 3, FitContributor.DATA_TYPE_UINT16, {
-                :mesgType => FitContributor.MESG_TYPE_SESSION,
-                :units => "bpm"
-            });
-            _fSdnn = s.createField("sdnn", 4, FitContributor.DATA_TYPE_FLOAT, {
-                :mesgType => FitContributor.MESG_TYPE_SESSION,
-                :units => "ms"
-            });
-            _fPnn50 = s.createField("pnn50", 5, FitContributor.DATA_TYPE_FLOAT, {
-                :mesgType => FitContributor.MESG_TYPE_SESSION,
-                :units => "%"
-            });
-            _fArt = s.createField("artifacts", 6, FitContributor.DATA_TYPE_FLOAT, {
-                :mesgType => FitContributor.MESG_TYPE_SESSION,
-                :units => "%"
-            });
-            _fAdvice = s.createField("readiness", 7, FitContributor.DATA_TYPE_UINT8, {
-                :mesgType => FitContributor.MESG_TYPE_SESSION,
-                :units => "lvl"
-            });
+            _fRmssd = createField("rmssd", 0, FitContributor.DATA_TYPE_FLOAT, "ms");
+            _fLnRmssd = createField("ln_rmssd", 1, FitContributor.DATA_TYPE_FLOAT, "ln");
+            _fScore = createField("hrv_score", 2, FitContributor.DATA_TYPE_FLOAT, "pts");
+            _fRhr = createField("resting_hr", 3, FitContributor.DATA_TYPE_UINT16, "bpm");
+            _fSdnn = createField("sdnn", 4, FitContributor.DATA_TYPE_FLOAT, "ms");
+            _fPnn50 = createField("pnn50", 5, FitContributor.DATA_TYPE_FLOAT, "%");
+            _fArt = createField("artifacts", 6, FitContributor.DATA_TYPE_FLOAT, "%");
+            _fAdvice = createField("readiness", 7, FitContributor.DATA_TYPE_UINT8, "lvl");
             _fRrStream = s.createField("rr_interval", 8, FitContributor.DATA_TYPE_UINT16, {
                 :mesgType => FitContributor.MESG_TYPE_RECORD,
                 :units => "ms"
             });
 
             if (isOrthostatic) {
-                _fStandRmssd = s.createField("stand_rmssd", 9, FitContributor.DATA_TYPE_FLOAT, {
-                    :mesgType => FitContributor.MESG_TYPE_SESSION,
-                    :units => "ms"
-                });
-                _fStandHr = s.createField("stand_hr", 10, FitContributor.DATA_TYPE_UINT16, {
-                    :mesgType => FitContributor.MESG_TYPE_SESSION,
-                    :units => "bpm"
-                });
-                _fPeakHr = s.createField("peak_hr", 11, FitContributor.DATA_TYPE_UINT16, {
-                    :mesgType => FitContributor.MESG_TYPE_SESSION,
-                    :units => "bpm"
-                });
-                _fDeltaHr = s.createField("delta_hr", 12, FitContributor.DATA_TYPE_SINT16, {
-                    :mesgType => FitContributor.MESG_TYPE_SESSION,
-                    :units => "bpm"
-                });
+                _fStandRmssd = createField("stand_rmssd", 9, FitContributor.DATA_TYPE_FLOAT, "ms");
+                _fStandHr = createField("stand_hr", 10, FitContributor.DATA_TYPE_UINT16, "bpm");
+                _fPeakHr = createField("peak_hr", 11, FitContributor.DATA_TYPE_UINT16, "bpm");
+                _fDeltaHr = createField("delta_hr", 12, FitContributor.DATA_TYPE_SINT16, "bpm");
             }
 
-            if (AppConfig.isOpticalCompareEnabled()) {
-                _fOptRmssd = s.createField("optical_rmssd", 13, FitContributor.DATA_TYPE_FLOAT, {
-                    :mesgType => FitContributor.MESG_TYPE_SESSION,
-                    :units => "ms"
-                });
-                _fOptRhr = s.createField("optical_rhr", 14, FitContributor.DATA_TYPE_UINT16, {
-                    :mesgType => FitContributor.MESG_TYPE_SESSION,
-                    :units => "bpm"
-                });
+            if (HAS_OPTICAL_COMPARE && opticalCompare) {
+                _fOptRmssd = createField("optical_rmssd", 13, FitContributor.DATA_TYPE_FLOAT, "ms");
+                _fOptRhr = createField("optical_rhr", 14, FitContributor.DATA_TYPE_UINT16, "bpm");
                 _fOptSetup = s.createField("optical_setup", 15, FitContributor.DATA_TYPE_UINT8, {
                     :mesgType => FitContributor.MESG_TYPE_SESSION
                 });
@@ -119,6 +87,12 @@ class FitRecorder {
                 });
             }
 
+            _fSensorSource = s.createField("sensor_source", 17, FitContributor.DATA_TYPE_UINT8, {
+                :mesgType => FitContributor.MESG_TYPE_SESSION
+            });
+            _fSensorModel = s.createField("sensor_model", 18, FitContributor.DATA_TYPE_UINT8, {
+                :mesgType => FitContributor.MESG_TYPE_SESSION
+            });
             s.start();
             _isRecording = true;
             return true;
@@ -175,6 +149,13 @@ class FitRecorder {
             var f6 = _fArt; if (f6 != null) { f6.setData(res.artifactPct); }
             var f7 = _fAdvice; if (f7 != null) { f7.setData(adviceCode); }
 
+            var f17 = _fSensorSource;
+            if (f17 != null) { f17.setData(HrvModels.fitSensorSourceCode(res.sensorType)); }
+            var f18 = _fSensorModel;
+            if (f18 != null) {
+                f18.setData(HrvModels.fitSensorModel(res.sensorType, res.sensorModel));
+            }
+
             if (res.isOrthostatic) {
                 var f9 = _fStandRmssd; if (f9 != null) { f9.setData(res.standRmssd); }
                 var f10 = _fStandHr; if (f10 != null) { f10.setData(Math.round(res.standHr).toNumber()); }
@@ -182,7 +163,7 @@ class FitRecorder {
                 var f12 = _fDeltaHr; if (f12 != null) { f12.setData(Math.round(res.orthoDeltaHr).toNumber()); }
             }
 
-            if (res.hasOptical) {
+            if (HAS_OPTICAL_COMPARE && res.hasOptical) {
                 var f13 = _fOptRmssd;
                 var optRmssd = res.opticalRmssd;
                 if (f13 != null && optRmssd != null) { f13.setData(optRmssd); }

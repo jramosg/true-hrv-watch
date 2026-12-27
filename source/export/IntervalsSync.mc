@@ -11,6 +11,56 @@ import Toybox.Time;
 module IntervalsNotes {
     const COMMENT_MARKER = "TrueHRV";
 
+    function sensorNote(src as String, model as Number) as String {
+        if (HrvModels.fitSensorSourceCode(src) == 0) { return ""; }
+        var note = " | Sensor: " + src;
+        var code = HrvModels.sensorModelCode(src, model);
+        return code == null ? note : note + " | Model: " + code;
+    }
+
+    function restoreSensor(own as String, rec as HrvModels.DailyRecord) as Void {
+        // A later free-text note may itself contain a sensor label.
+        rec.src = HrvModels.SRC_RESTORED;
+        rec.sensorModel = HrvModels.MODEL_UNKNOWN;
+        var rest = own;
+        var sep = rest.find(" | ");
+        while (sep != null && sep + 3 < rest.length()) {
+            rest = rest.substring(sep + 3, rest.length()) as String;
+            sep = rest.find(" | ");
+            var part = lineOf(rest, sep);
+            if (part.length() > 8 && part.find("Sensor: ") == 0) {
+                var code = part.substring(8, part.length()) as String;
+                if (HrvModels.fitSensorSourceCode(code) != 0) {
+                    rec.src = code;
+                    if (sep != null && sep + 3 < rest.length()) {
+                        var next = rest.substring(sep + 3, rest.length()) as String;
+                        if (next.find("Model:") == 0) {
+                            var end = next.find(" | ");
+                            var model = lineOf(next, end);
+                            if (model.length() > 7 && model.find("Model: ") == 0) {
+                                rec.sensorModel = HrvModels.sensorModelFromCode(code,
+                                    model.substring(7, model.length()));
+                            }
+                            next = end == null || end + 3 >= next.length()
+                                ? "" : next.substring(end + 3, next.length()) as String;
+                        }
+                        if (next.find("Sensor:") == 0) {
+                            rec.src = HrvModels.SRC_RESTORED;
+                            rec.sensorModel = HrvModels.MODEL_UNKNOWN;
+                        } else if (next.find("Model:") == 0) {
+                            rec.sensorModel = HrvModels.MODEL_UNKNOWN;
+                        }
+                    }
+                }
+                break;
+            }
+            if (!part.equals("Custom HRV") && part.find("Stand ") != 0
+                    && part.find("Peak ") != 0 && part.find("dHR ") != 0) {
+                break;
+            }
+        }
+    }
+
     // TrueHRV's own line in the wellness notes: the marker alone, or the
     // marker followed by " |" or " Ortho:". The cloud matches the same lines
     // (_is_truehrv_comment_line in true-hrv-cloud intervals_sync.py), so a
@@ -458,6 +508,7 @@ class IntervalsSync {
                 "bpm | Peak " + rec.pHr.toString() + "bpm | dHR " + ((rec.dHr >= 0.0f) ? "+" : "") + rec.dHr.format("%.0f");
         }
         comments += " | Custom HRV";
+        comments += IntervalsNotes.sensorNote(rec.src, rec.sensorModel);
         var tagsText = HrvModels.formatTagsFull(rec.tags);
         if (tagsText.length() > 0) {
             comments += " | Tags: " + tagsText;
@@ -874,9 +925,9 @@ class IntervalsSync {
         rec.tags = parseTagsFromComments(own);
         rec.artPct = 0.0f;
         rec.dur = 60;
-        rec.src = HrvModels.SRC_RESTORED;
+        IntervalsNotes.restoreSensor(own, rec);
         rec.advice = HrvModels.ADVICE_BUILDING;
-        rec.synced = true;
+        rec.markRestored();
         return rec;
     }
 
@@ -890,15 +941,11 @@ class IntervalsSync {
             return 0;
         }
         var mask = 0;
-        if (sub.find("Alcohol") != null) { mask = mask | HrvModels.TAG_ALCOHOL; }
-        if (sub.find("Sick") != null) { mask = mask | HrvModels.TAG_SICK; }
-        if (sub.find("Travel") != null) { mask = mask | HrvModels.TAG_TRAVEL; }
-        if (sub.find("Hard Session") != null) { mask = mask | HrvModels.TAG_HARD_TRAIN; }
-        if (sub.find("Late Meal") != null) { mask = mask | HrvModels.TAG_LATE_MEAL; }
-        if (sub.find("Late Caffeine") != null) { mask = mask | HrvModels.TAG_CAFFEINE; }
-        if (sub.find("Injury") != null) { mask = mask | HrvModels.TAG_INJURY; }
-        if (sub.find("Cycle") != null) { mask = mask | HrvModels.TAG_CYCLE; }
-        if (sub.find("Low Intake") != null) { mask = mask | HrvModels.TAG_LOW_INTAKE; }
+        var bits = HrvModels.tagBits();
+        var names = HrvModels.tagNames();
+        for (var i = 0; i < bits.size(); i++) {
+            if (sub.find(names[i]) != null) { mask = mask | bits[i]; }
+        }
         return mask;
     }
 

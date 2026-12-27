@@ -21,3 +21,4 @@ __pycache__/
 *.pyc
 
 # Server-side secrets and backups (health data): never commit
+/scripts/low-memory/node_modules/

@@ -21,6 +21,8 @@
         <string id="FitOptRhrLabel">Optical RHR</string>
         <string id="FitOptSetupLabel">Optical Setup</string>
         <string id="FitOptIssuesLabel">Optical Issues</string>
+        <string id="FitSensorSourceLabel">Sensor Source</string>
+        <string id="FitSensorModelLabel">Sensor Model</string>
         <string id="UnitMs">ms</string>
         <string id="UnitLn">ln</string>
         <string id="UnitPts">pts</string>
@@ -29,10 +31,8 @@
         <string id="UnitLevel">lvl</string>
 
         <!-- Settings -->
-        <string id="SetProtocolType">Test Protocol</string>
         <string id="SetProtoMorning">Morning HRV</string>
         <string id="SetProtoOrtho">Orthostatic Test</string>
-        <string id="SetOrthoPhase">Ortho Phase Length</string>
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
         <string id="SetDur60">60 seconds</string>
@@ -45,14 +45,14 @@
         <string id="SetWarmup15">15 seconds</string>
         <string id="SetWarmup30">30 seconds</string>
         <string id="SetWarmup45">45 seconds</string>
-        <string id="SetSensorMode">External Sensor Mode</string>
         <string id="SetModeAuto">Auto (ANT+ &amp; BLE)</string>
         <string id="SetModeAnt">ANT+ Only</string>
         <string id="SetModeBle">BLE Only</string>
+        <string id="SetModeWatch">Watch Sensor</string>
+        <string id="WatchWarnConfirm">Strap or wrist|Wrist less precise|Lie still on back</string>
         <string id="SetArtStrict">Strict (15%)</string>
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Lenient (25%)</string>
-        <string id="SetGuidedBreathing">Guided Breathing (6/min)</string>
         <string id="SetOpticalCompare">Optical Compare</string>
         <string id="SetReadinessMetric">Readiness Metric</string>
         <string id="SetMetricNorm">Normalised ln(rMSSD/RR)</string>
@@ -91,7 +91,6 @@
         <string id="HomeStartCue">START: Measure</string>
         <string id="HomeNoData">No readings yet</string>
         <string id="HomeNoDataSub">Pair strap &amp; press START</string>
-        <string id="HomeNoDataSubShort">Press START</string>
         <string id="HomeBaselineLabel">7d Base</string>
         <string id="HomeDaysLabel">days</string>
 
@@ -117,9 +116,11 @@
         <string id="TipPhoneBtShort">Phone BT off</string>
         <string id="TipModeAnt">Try Sensor: ANT+ Only</string>
         <string id="TipModeAuto">Try Sensor: Auto</string>
-        <string id="TipModeAutoShort">Auto mode</string>
         <string id="TipWetPads">Wet the strap pads</string>
         <string id="TipWetPadsShort">Wet pads</string>
+        <string id="TipUseWatch">START: Watch sensor</string>
+        <string id="MeasureWatchOrtho">Ortho needs chest strap</string>
+        <string id="MeasureWatchNoIbi">No watch IBI. Use strap</string>
         <string id="MeasureErrRadioTitle">Radio Error</string>
         <string id="MeasureErrRadioPill">No radio</string>
         <string id="MeasureErrRadioHint">Restart watch</string>
@@ -246,8 +247,7 @@
         <string id="MenuProtocol">Protocol</string>
         <string id="MenuOrthoPhase">Ortho Phase</string>
         <string id="MenuDuration">Duration</string>
-        <string id="MenuWarmup">Warmup</string>
-        <string id="MenuSensorMode">Sensor Protocol</string>
+        <string id="MenuSensorMode">Sensor Mode</string>
         <string id="MenuArtifact">Artifact Filter</string>
         <string id="MenuBreathing">Guided Breathing</string>
         <string id="MenuSaveFit">Save FIT Activity</string>
