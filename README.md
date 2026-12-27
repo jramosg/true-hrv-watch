@@ -1,6 +1,6 @@
 # TrueHRV
 
-Morning HRV and a guided orthostatic test on your Garmin watch, measured with a chest strap.
+Morning HRV and a guided orthostatic test on your Garmin watch, with a direct chest strap or optional Watch Sensor for Morning HRV.
 
 [![CI](https://github.com/jramosg/true-hrv-watch/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv-watch/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
@@ -8,9 +8,9 @@ Morning HRV and a guided orthostatic test on your Garmin watch, measured with a 
 
 ![TrueHRV hero](store/hero_image_1440x720.jpg)
 
-TrueHRV is a native Connect IQ app written in Monkey C. You wear a chest strap, press START, and about a minute later the watch tells you to proceed, reduce or rest. It runs on 98 watch families: fēnix 5 Plus/6/7/8/9/E, Epix 2, Enduro, Forerunner, MARQ, Venu, Vivoactive, Instinct AMOLED and Solar, Descent, D2 and Approach.
+TrueHRV is a native Connect IQ app written in Monkey C. You choose a sensor, press START, and about a minute later the watch tells you to proceed, reduce or rest. It runs on 98 watch families: fēnix 5 Plus/6/7/8/9/E, Epix 2, Enduro, Forerunner, MARQ, Venu, Vivoactive, Instinct AMOLED and Solar, Descent, D2 and Approach.
 
-The app never reads the optical wrist sensor. Every number comes from real beat-to-beat (RR) intervals sent over ANT+ or Bluetooth LE. If the strap sends only BPM, the watch shows "No RR Intervals!" and refuses to invent a result.
+Auto connects directly over ANT+ or Bluetooth LE. For Morning HRV, choose **Settings, Sensor Mode, Watch Sensor** to use Garmin's beat intervals from an already connected strap or the wrist. Lie still on your back. Garmin does not identify the physical sensor for each beat, so these readings are labeled WATCH and use a separate baseline. Orthostatic tests require a direct strap. If the strap sends only BPM, the watch shows "No RR Intervals!" and refuses to invent a result.
 
 <p align="center">
   <img src="store/screenshots/screen_1_readiness.jpg" width="160" alt="Readiness" />
@@ -27,7 +27,7 @@ The app never reads the optical wrist sensor. Every number comes from real beat-
 - Orthostatic test: supine, a 15 s stand-up, then standing. The watch vibrates at each phase change and reports supine and standing rMSSD, peak HR, ΔHR and the stand/supine ratio.
 
 **Signal handling**
-- Rejects beats outside 300–2000 ms and beats that stray from a local median (15 / 20 / 25 % tolerance).
+- Rejects beats outside 300-2000 ms and beats that stray from a local median (15 / 20 / 25 % tolerance).
 - Keeps the large swings of strong respiratory sinus arrhythmia, including paced breathing, instead of flagging them as artifacts.
 - Never bridges rejected beats or radio gaps, so they add no fake differences to rMSSD.
 - Discards poor-signal readings (more than 10 % artifacts or fewer than 20 valid beats) and asks you to repeat.
@@ -35,7 +35,7 @@ The app never reads the optical wrist sensor. Every number comes from real beat-
 
 **Personal baseline**
 - A 60-day normal range of your own ln(rMSSD), mean ± 0.5 SD, compared with a 7-day rolling average.
-- A 1–10 score where 5.0 is your own 60-day mean.
+- A 1-10 score where 5.0 is your own 60-day mean.
 - Green / Amber / Red advice. A single low day stays Green. A second low day confirms the drop.
 - Days tagged Sick or Injury stay out of the baseline. The app needs 4 valid days to leave the building stage.
 - Several days of high HRV with a low resting HR give Amber with "check food & load": it can be adaptation, fatigue or low energy intake.
@@ -66,7 +66,7 @@ Any strap that broadcasts standard ANT+ Heart Rate or the BLE Heart Rate Service
 
 ### Strap not found?
 
-TrueHRV never uses the sensors saved on the watch: it opens its own ANT+ channel and its own Bluetooth scan. A strap that shows up in a watch activity can still be missing here. After 20 s without a strap the watch shows "No strap yet" and cycles through what to try:
+In direct mode TrueHRV opens its own ANT+ channel and its own Bluetooth scan. A strap that shows up in a watch activity can still be missing here. After 20 s without a strap the watch shows "No strap yet" and cycles through what to try:
 
 1. **Wet the strap pads.** Many straps (Garmin HRM 600, HRM-Pro, Polar H9/H10) only transmit once they detect a heartbeat.
 2. **Free the strap from the phone.** A Bluetooth strap connected to a phone app (Garmin Connect, Polar Beat/Flow, Zwift, Strava…) often stops advertising and the watch cannot see it. Close that app or turn off the phone's Bluetooth while measuring.
@@ -83,6 +83,10 @@ Get TrueHRV from the [Connect IQ Store](https://apps.garmin.com/apps/b790225f-3c
 ## Build from source
 
 You need the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) (installed through SDK Manager, with device files) and Python 3.
+
+For Store exports and individual builds of Forerunner 245, fēnix 6, fēnix 6S and Enduro, use Node.js 22+ and npm. The build script installs the locked source optimizer on first use and generates source overrides for these four devices under `bin/low-memory`. Garmin's compiler handles signing. Building these models directly from `monkey.jungle` alone can exhaust memory at startup.
+
+These four devices retain Watch Sensor and direct strap recording. History is read-only and Optical Compare is unavailable.
 
 ```bash
 # One-time: create a local signing key (git-ignored, never commit it)
@@ -134,7 +138,7 @@ Most long-form documents are written in Spanish.
 | [Methods](docs/METHODS.md) | Algorithms with `file:line` trace tags into the source |
 | [Validation](docs/VALIDATION.md) | What has been verified, and what has not |
 | [Research agenda](docs/RESEARCH.md) | Research questions and the path to real-world validation |
-| [Research suite](research/README.md) | Filter validation, simulator harness, engine calibration, FIT analysis |
+| [Research suite](research/README.md) | Filter validation, simulator test runner, engine calibration, FIT analysis |
 | [Store listing (EN)](store/STORE_LISTING_EN.md) · [(ES)](store/STORE_LISTING_ES.md) | Connect IQ Store copy |
 | [Changelog](CHANGELOG.md) | Release history |
 | [Privacy policy](PRIVACY.md) | EN/ES |

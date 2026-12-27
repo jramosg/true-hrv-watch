@@ -1,0 +1,4 @@
+# The simulator replay has its own entry point and no live sensors.
+base.sourcePath = source;sim;../../source/models;../../source/hrv/HrvCalculator.mc;../simulator-harness/shell/source/HistoryStoreStub.mc
+
+base.excludeAnnotations = gap;duplicate

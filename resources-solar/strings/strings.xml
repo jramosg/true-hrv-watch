@@ -19,6 +19,7 @@
         <string id="PoorSignalAction">Repeat</string>
         <string id="QuestHint">UP/DN • SELECT</string>
         <string id="QuestSkip">BACK: skip</string>
+        <string id="QuestBack">BACK: prev</string>
         <string id="SummaryTitle">Summary</string>
         <string id="AdviceBuildingDesc">Need 4+ days</string>
         <string id="AdviceAmberDesc">Go easy today</string>
@@ -35,5 +36,9 @@
         <string id="SummaryRangeAbove">Above</string>
         <string id="SummaryRangeWithin">Normal</string>
         <string id="SummaryRangeBelow">Below</string>
+        <string id="TipUseWatch">START: Watch</string>
+        <string id="WatchWarnConfirm">Strap or wrist|Wrist less precise|Lie still</string>
+        <string id="MeasureWatchOrtho">Ortho: strap</string>
+        <string id="MeasureWatchNoIbi">No IBI: strap</string>
     </strings>
 </resources>
