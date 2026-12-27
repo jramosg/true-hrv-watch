@@ -23,9 +23,9 @@ class MeasureView extends WatchUi.View {
     private const HELP_STEP_S = 3;
 
     private var _sensorMgr as SensorManager;
-    private var _supineCalc as HrvCalculator;
-    private var _standCalc as HrvCalculator;
-    private var _fitRecorder as FitRecorder;
+    private var _supineCalc as HrvCalculator?;
+    private var _standCalc as HrvCalculator? = null;
+    private var _fitRecorder as FitRecorder?;
     private var _optical as OpticalCompareRecorder? = null;
     private var _timer as Timer.Timer? = null;
 
@@ -37,6 +37,9 @@ class MeasureView extends WatchUi.View {
     private var _orthoPhaseSec as Number = 120;
     private var _guidedBreathing as Boolean = false;
     private var _sensorMode as Number = HrvModels.SENSOR_AUTO;
+
+    private var _askingWatch as Boolean = false;
+    private var _watchConfirmed as Boolean = false;
 
     private var _phaseElapsed as Number = 0;
     private var _searchTicks as Number = 0;
@@ -95,56 +98,120 @@ class MeasureView extends WatchUi.View {
     private var _cachedTipRes as ResourceId? = null;
     private var _cachedTipText as String? = null;
     private var _cachedTipShort as String? = null;
+    private var _strTipUseWatch as String? = null;
+    private var _strWatchMode as String? = null;
+    private var _cachedWatchHintRes as ResourceId? = null;
+    private var _cachedWatchHintStr as String? = null;
 
     public function initialize() {
         View.initialize();
         var artPct = AppConfig.getArtifactThresholdPct();
         _artPct = artPct;
+        _sensorMode = AppConfig.getSensorMode();
         _isOrtho = (AppConfig.getProtocolType() == HrvModels.PROTOCOL_ORTHO);
         _warmupSec = AppConfig.getWarmupSec();
         _recordSec = AppConfig.getMeasureDurationSec();
         _orthoPhaseSec = AppConfig.getOrthoPhaseSec();
         _guidedBreathing = AppConfig.isGuidedBreathing();
 
-        _strSearching = WatchUi.loadResource(Rez.Strings.MeasureSearching) as String;
-        _strSearchingShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingShort) as String;
-        _strSearchingHint = WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String;
-        _strSearchingHintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String;
-        _strConnected = WatchUi.loadResource(Rez.Strings.MeasureConnected) as String;
-        _strConnectedShort = WatchUi.loadResource(Rez.Strings.MeasureConnectedShort) as String;
-        _strWaitingBeat = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeat) as String;
-        _strWaitingBeatShort = WatchUi.loadResource(Rez.Strings.MeasureWaitingBeatShort) as String;
-        _strConnecting = WatchUi.loadResource(Rez.Strings.MeasureConnecting) as String;
-        _strReconnecting = WatchUi.loadResource(Rez.Strings.MeasureReconnecting) as String;
-        _strReconnectingShort = WatchUi.loadResource(Rez.Strings.MeasureReconnectingShort) as String;
-        _strCheckContact = WatchUi.loadResource(Rez.Strings.MeasureCheckContact) as String;
-        _strCheckContactShort = WatchUi.loadResource(Rez.Strings.MeasureCheckContactShort) as String;
-        _strBeats = WatchUi.loadResource(Rez.Strings.MeasureBeats) as String;
-        _strCancelConfirm = WatchUi.loadResource(Rez.Strings.MeasureCancelConfirm) as String;
+        _strSearching = uiText(Rez.Strings.MeasureSearching);
+        _strSearchingShort = uiText(Rez.Strings.MeasureSearchingShort);
+        _strSearchingHint = uiText(Rez.Strings.MeasureSearchingHint);
+        _strSearchingHintShort = uiText(Rez.Strings.MeasureSearchingHintShort);
+        _strConnected = uiText(Rez.Strings.MeasureConnected);
+        _strConnectedShort = uiText(Rez.Strings.MeasureConnectedShort);
+        _strWaitingBeat = uiText(Rez.Strings.MeasureWaitingBeat);
+        _strWaitingBeatShort = uiText(Rez.Strings.MeasureWaitingBeatShort);
+        _strConnecting = uiText(Rez.Strings.MeasureConnecting);
+        _strReconnecting = uiText(Rez.Strings.MeasureReconnecting);
+        _strReconnectingShort = uiText(Rez.Strings.MeasureReconnectingShort);
+        _strCheckContact = uiText(Rez.Strings.MeasureCheckContact);
+        _strCheckContactShort = uiText(Rez.Strings.MeasureCheckContactShort);
+        _strBeats = uiText(Rez.Strings.MeasureBeats);
+        _strCancelConfirm = uiText(Rez.Strings.MeasureCancelConfirm);
         if (_warmupSec > 0) {
-            _strWarmup = WatchUi.loadResource(Rez.Strings.MeasureWarmup) as String;
-            _strHoldStill = WatchUi.loadResource(Rez.Strings.MeasureHoldStill) as String;
+            _strWarmup = uiText(Rez.Strings.MeasureWarmup);
+            _strHoldStill = uiText(Rez.Strings.MeasureHoldStill);
         }
         if (_isOrtho) {
-            _strPhaseTitle = WatchUi.loadResource(Rez.Strings.MeasureSupine) as String;
-            _strStandUp = WatchUi.loadResource(Rez.Strings.MeasureStandUp) as String;
-            _strStandPrompt = WatchUi.loadResource(Rez.Strings.MeasureStandPrompt) as String;
-            _strStanding = WatchUi.loadResource(Rez.Strings.MeasureStanding) as String;
+            _strPhaseTitle = uiText(Rez.Strings.MeasureSupine);
+            _strStandUp = uiText(Rez.Strings.MeasureStandUp);
+            _strStandPrompt = uiText(Rez.Strings.MeasureStandPrompt);
+            _strStanding = uiText(Rez.Strings.MeasureStanding);
         } else {
-            _strPhaseTitle = WatchUi.loadResource(Rez.Strings.MeasureRecording) as String;
+            _strPhaseTitle = uiText(Rez.Strings.MeasureRecording);
         }
         if (_guidedBreathing) {
-            _strInhale = WatchUi.loadResource(Rez.Strings.MeasureInhale) as String;
-            _strExhale = WatchUi.loadResource(Rez.Strings.MeasureExhale) as String;
+            _strInhale = uiText(Rez.Strings.MeasureInhale);
+            _strExhale = uiText(Rez.Strings.MeasureExhale);
         }
 
         _supineCalc = new HrvCalculator(artPct);
-        _standCalc = new HrvCalculator(artPct);
         _fitRecorder = new FitRecorder();
         _sensorMgr = new SensorManager(self);
     }
 
+    private function canOfferWatch() as Boolean {
+        if (_isOrtho || _hadBeat || _completed || _askingWatch
+                || _sensorMode == HrvModels.SENSOR_WATCH) {
+            return false;
+        }
+        return _state == STATE_ERROR_NO_RR || (_state == STATE_SEARCHING &&
+            (_searchTicks >= HELP_AFTER_S || _sensorMgr.getStatus() == _sensorMgr.STATUS_ERROR_RADIO));
+    }
+
+    public function offerWatch() as Boolean {
+        if (_askingWatch) {
+            _askingWatch = false;
+            _watchConfirmed = true;
+            _sensorMode = HrvModels.SENSOR_WATCH;
+            _searchTicks = 0;
+            onShow();
+            WatchUi.requestUpdate();
+            return true;
+        }
+        if (!canOfferWatch()) { return false; }
+        // Release both direct receivers and any optical comparison listener
+        // before opening Garmin's single interval stream.
+        stopHardware(true);
+        _state = STATE_SEARCHING;
+        confirmWatch();
+        return true;
+    }
+
+    private function confirmWatch() as Void {
+        _askingWatch = true;
+        WatchUi.requestUpdate();
+    }
+
+    // Stock confirmation dialogs truncate the warning on small watches.
+    private function drawWatchWarning(dc as Graphics.Dc, h as Number) as Void {
+        var lines = uiText(Rez.Strings.WatchWarnConfirm);
+        var compact = Theme.compact(dc);
+        dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < 3; i++) {
+            var sep = lines.find("|");
+            var y = compact ? Theme.slot(dc, 3 + i) : (h * (0.25f + 0.15f * i)).toNumber();
+            Theme.drawFitted(dc, y, Graphics.FONT_XTINY,
+                sep == null ? lines : lines.substring(0, sep) as String, null);
+            if (sep == null) { break; }
+            lines = lines.substring(sep + 1, lines.length()) as String;
+        }
+        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.75f).toNumber(),
+            Graphics.FONT_XTINY, uiText(Rez.Strings.HomeStartCue), "START");
+    }
+
     public function onShow() as Void {
+        if (_askingWatch || _completed) { return; }
+        if (_sensorMode == HrvModels.SENSOR_WATCH && !_watchConfirmed) {
+            if (_isOrtho) {
+                _state = STATE_ERROR_NO_RR;
+            } else {
+                confirmWatch();
+            }
+            return;
+        }
         if (!_started && !_completed) {
             _started = true;
             _signalLost = false;
@@ -152,8 +219,7 @@ class MeasureView extends WatchUi.View {
             _noBeatSec = 0;
             _dropAlerted = false;
             _hadBeat = false;
-            _sensorMode = AppConfig.getSensorMode();
-            if (AppConfig.isOpticalCompareEnabled()) {
+            if (HAS_OPTICAL_COMPARE && _sensorMode != HrvModels.SENSOR_WATCH && AppConfig.isOpticalCompareEnabled()) {
                 try {
                     var opt = new OpticalCompareRecorder(_artPct);
                     _optical = opt;
@@ -171,6 +237,7 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onHide() as Void {
+        if (!_started) { return; }
         if (!_completed && (_state == STATE_SEARCHING || _state == STATE_ERROR_NO_RR || (_state == STATE_WARMUP && !_hadBeat))) {
             if (_state != STATE_SEARCHING) {
                 _searchTicks = 0;
@@ -186,6 +253,12 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onBackPressed() as Boolean {
+        if (_askingWatch && _sensorMode != HrvModels.SENSOR_WATCH) {
+            _askingWatch = false;
+            onShow();
+            WatchUi.requestUpdate();
+            return true;
+        }
         if (_state == STATE_SEARCHING || _state == STATE_ERROR_NO_RR) {
             cancelAndExit();
             return true;
@@ -244,14 +317,14 @@ class MeasureView extends WatchUi.View {
         }
         _sensorMgr.stop();
         var opt = _optical;
-        if (opt != null) {
+        if (HAS_OPTICAL_COMPARE && opt != null) {
             opt.stop();
             if (discardFit) {
                 _optical = null;
             }
         }
         if (discardFit) {
-            _fitRecorder.discard();
+            (_fitRecorder as FitRecorder).discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
         }
     }
@@ -264,11 +337,11 @@ class MeasureView extends WatchUi.View {
 
         if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
             if (_state != STATE_SEARCHING) {
-                _fitRecorder.discard();
+                (_fitRecorder as FitRecorder).discard();
                 Cloud.go(Cloud.OP_DISCARD, null, null);
             }
             var optErr = _optical;
-            if (optErr != null) {
+            if (HAS_OPTICAL_COMPARE && optErr != null) {
                 optErr.stop();
                 _optical = null;
             }
@@ -279,11 +352,11 @@ class MeasureView extends WatchUi.View {
             _dropAlerted = false;
             vibratePulse(80, 250);
         } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && !_hadBeat) {
-            _fitRecorder.discard();
+            (_fitRecorder as FitRecorder).discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
-            _supineCalc.reset();
+            (_supineCalc as HrvCalculator).reset();
             var optReset = _optical;
-            if (optReset != null) {
+            if (HAS_OPTICAL_COMPARE && optReset != null) {
                 optReset.resetWindow();
             }
             _state = STATE_SEARCHING;
@@ -326,14 +399,14 @@ class MeasureView extends WatchUi.View {
         _dropAlerted = false;
 
         if (_state == STATE_RECORDING) {
-            var kept = _supineCalc.addBeat(rrMs);
+            var kept = (_supineCalc as HrvCalculator).addBeat(rrMs);
             var optBeat = _optical;
-            if (optBeat != null) {
+            if (HAS_OPTICAL_COMPARE && optBeat != null) {
                 optBeat.observeStrapBeat(rrMs);
             }
             Cloud.go(Cloud.OP_BEAT, rrMs, kept);
             if (kept) {
-                _fitRecorder.recordBeat(rrMs);
+                recordAcceptedBeat(rrMs, source);
             }
         } else if (_state == STATE_STAND_UP) {
             if (hrBpm > _peakStandHr) {
@@ -345,21 +418,28 @@ class MeasureView extends WatchUi.View {
             if (_phaseElapsed <= 30 && hrBpm > _peakStandHr) {
                 _peakStandHr = hrBpm;
             }
-            var standKept = _standCalc.addBeat(rrMs);
+            var standKept = (_standCalc as HrvCalculator).addBeat(rrMs);
             Cloud.go(Cloud.OP_BEAT, rrMs, standKept);
             if (standKept) {
-                _fitRecorder.recordBeat(rrMs);
+                recordAcceptedBeat(rrMs, source);
             }
         }
         WatchUi.requestUpdate();
     }
 
+    private function recordAcceptedBeat(rrMs as Float, source as String) as Void {
+        if (source.equals(HrvModels.SRC_BLE)) {
+            _sensorMgr.noteRecordedBleBeat();
+        }
+        (_fitRecorder as FitRecorder).recordBeat(rrMs);
+    }
+
     public function onSensorBeatGap() as Void {
         if (_state == STATE_RECORDING) {
-            _supineCalc.addGap();
+            (_supineCalc as HrvCalculator).addGap();
             Cloud.go(Cloud.OP_GAP, null, null);
         } else if (_state == STATE_STANDING) {
-            _standCalc.addGap();
+            (_standCalc as HrvCalculator).addGap();
             Cloud.go(Cloud.OP_GAP, null, null);
         }
     }
@@ -393,16 +473,19 @@ class MeasureView extends WatchUi.View {
     private function startSupineRecording() as Void {
         _state = STATE_RECORDING;
         _phaseElapsed = 0;
-        _supineCalc.reset();
+        (_supineCalc as HrvCalculator).reset();
+        Cloud.go(Cloud.OP_BEGIN, null, null);
+        (_fitRecorder as FitRecorder).start(_isOrtho, _optical != null);
         var opt = _optical;
-        if (opt != null) {
+        if (HAS_OPTICAL_COMPARE && opt != null) {
+            if (!opt.hasPreRecordCallbacks()) {
+                opt.rearmListener();
+            }
             var cloudState = [0] as Array<Number>;
             Cloud.go(Cloud.OP_STATUS, cloudState, null);
             opt.setCaptureRr(cloudState[0] >= 2);
             opt.beginRecording(_isOrtho ? _orthoPhaseSec : _recordSec);
         }
-        Cloud.go(Cloud.OP_BEGIN, null, null);
-        _fitRecorder.start(_isOrtho);
         vibratePulse(70, 150);
     }
 
@@ -446,6 +529,10 @@ class MeasureView extends WatchUi.View {
             }
         } else if (_state == STATE_WARMUP) {
             _phaseElapsed += 1;
+            var optWarm = _optical;
+            if (HAS_OPTICAL_COMPARE && optWarm != null) {
+                optWarm.checkWarmupRearm(_phaseElapsed, _warmupSec);
+            }
             if (_phaseElapsed >= _warmupSec) {
                 startSupineRecording();
             }
@@ -455,14 +542,14 @@ class MeasureView extends WatchUi.View {
             if (_phaseElapsed >= target) {
                 if (_isOrtho) {
                     var optSup = _optical;
-                    if (optSup != null) {
+                    if (HAS_OPTICAL_COMPARE && optSup != null) {
                         optSup.endRecording();
                         optSup.stop();
                     }
                     _state = STATE_STAND_UP;
                     _phaseElapsed = 0;
                     _peakStandHr = _liveHr;
-                    _fitRecorder.markLap();
+                    (_fitRecorder as FitRecorder).markLap();
                     Cloud.go(Cloud.OP_PHASE, null, null);
                     vibrateDouble();
                 } else {
@@ -475,7 +562,7 @@ class MeasureView extends WatchUi.View {
             if (_phaseElapsed >= STAND_TRANSITION_SEC) {
                 _state = STATE_STANDING;
                 _phaseElapsed = 0;
-                _standCalc.reset();
+                _standCalc = new HrvCalculator(_artPct);
                 Cloud.go(Cloud.OP_PHASE, null, null);
                 vibratePulse(70, 160);
             }
@@ -492,28 +579,34 @@ class MeasureView extends WatchUi.View {
 
     private function finishMeasurement() as Void {
         _completed = true;
+        var sensorModel = _sensorMgr.getReadingModel();
         var opt = _optical;
-        if (opt != null) {
+        if (HAS_OPTICAL_COMPARE && opt != null) {
             opt.endRecording();
         }
         stopHardware(false);
         _sensorMgr.dispose();
-        _fitRecorder.stopRecording();
+        (_fitRecorder as FitRecorder).stopRecording();
         vibrateDouble();
 
         var dur = _isOrtho ? _orthoPhaseSec : _recordSec;
-        var result = _supineCalc.computeResult(dur, _sensorSource, _sensorLabel);
+        var result = (_supineCalc as HrvCalculator).computeResult(dur, _sensorSource, _sensorLabel);
+        result.sensorModel = sensorModel;
         if (_isOrtho) {
-            var standRes = _standCalc.computeResult(_orthoPhaseSec, _sensorSource, _sensorLabel);
+            var standRes = (_standCalc as HrvCalculator).computeResult(
+                _orthoPhaseSec, _sensorSource, _sensorLabel);
             result = HrvCalculator.attachOrthostatic(result, standRes, _peakStandHr);
         }
-        if (opt != null) {
+        // The beat buffers are no longer needed while loading the baseline.
+        _supineCalc = null;
+        _standCalc = null;
+        if (HAS_OPTICAL_COMPARE && opt != null) {
             opt.populateResult(result);
             _optical = null;
         }
 
         if (result.quality == HrvModels.QUALITY_POOR) {
-            _fitRecorder.discard();
+            (_fitRecorder as FitRecorder).discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
             WatchUi.switchToView(new PoorSignalView(result), new PoorSignalDelegate(), WatchUi.SLIDE_LEFT);
             return;
@@ -522,21 +615,28 @@ class MeasureView extends WatchUi.View {
         // Save FIT immediately at measurement end so session duration and RR chart exclude check-in time.
         // FIT readiness uses provisional (tag-less) advice; history/SummaryView re-evaluate with tags.
         var provisional = HrvModels.DailyRecord.fromResult(result, Time.now());
-        var status = BaselineEngine.evaluate(provisional, HistoryStore.loadAll());
+        var history = HistoryStore.loadAll();
+        var status = BaselineEngine.evaluate(provisional, history);
         result.score = status.score;
         Cloud.go(Cloud.OP_FINISH, null, null);
-        var fitSaved = _fitRecorder.finishAndSave(result, status.adviceCode);
+        var fitSaved = (_fitRecorder as FitRecorder).finishAndSave(result, status.adviceCode);
+        // Release the session fields before serializing seven days on 128 KB devices.
+        _fitRecorder = null;
 
         if (!AppConfig.isWatchCheckinEnabled()) {
-            QuestionnaireDelegate.finalizeDirect(result, fitSaved);
+            QuestionnaireDelegate.finalizeDirect(result, fitSaved, provisional, status, history);
             return;
         }
         var qView = new QuestionnaireView(result);
         var qDelegate = new QuestionnaireDelegate(qView, result, fitSaved);
         WatchUi.switchToView(qView, qDelegate, WatchUi.SLIDE_LEFT);
+        if (!qDelegate.hasSteps()) {
+            qDelegate.openTagsMenu();
+        }
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
+        if (_completed) { return; }
         Theme.enableAA(dc);
 
         var w = dc.getWidth();
@@ -550,8 +650,18 @@ class MeasureView extends WatchUi.View {
         dc.setColor(Theme.BG, Theme.BG);
         dc.clear();
 
+        if (_askingWatch) {
+            drawWatchWarning(dc, h);
+            return;
+        }
+        if (_sensorMode == HrvModels.SENSOR_WATCH &&
+                (_state == STATE_SEARCHING || _state == STATE_ERROR_NO_RR)) {
+            drawWatchSearching(dc, h);
+            return;
+        }
         if (_state == STATE_ERROR_NO_RR) {
             drawNoRrError(dc, cx, cy, h, minDim, penW);
+            if (canOfferWatch()) { drawWatchShortcut(dc, h); }
             return;
         }
 
@@ -565,23 +675,19 @@ class MeasureView extends WatchUi.View {
             Theme.drawProgressRing(dc, cx, cy, (minDim / 2) - penW, penW, prog, Theme.BLUE);
             drawSensorBadge(dc, cx, h);
 
-            dc.setColor(Theme.BLUE, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.25f).toNumber(), Graphics.FONT_XTINY, _strWarmup, null);
+            Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.25f).toNumber(), Theme.BLUE, _strWarmup, null);
 
             var rem = _warmupSec - _phaseElapsed;
             Theme.drawHeroMetric(dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 3) - 6) : (h * 0.40f).toNumber(), rem.toString(), "s", Theme.TEXT, Theme.MUTED, minDim);
 
             drawLiveHrRr(dc, cx, h);
-            var warmFootY = Theme.compact(dc) ? Theme.slot(dc, 5) : (h * ((minDim >= 400) ? 0.76f : 0.80f)).toNumber();
+            var warmFootY = Theme.compact(dc) ? Theme.slot(dc, 5) : (h * ((Theme.isWide(minDim)) ? 0.76f : 0.80f)).toNumber();
             if (_cancelArmed) {
-                dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY, _strCancelConfirm, null);
+                Theme.drawLabel(dc, warmFootY, Theme.RED, _strCancelConfirm, null);
             } else if (_contactLost) {
-                dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY, _strCheckContact, _strCheckContactShort);
+                Theme.drawLabel(dc, warmFootY, Theme.AMBER, _strCheckContact, _strCheckContactShort);
             } else {
-                dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, warmFootY, Graphics.FONT_XTINY, _strHoldStill, null);
+                Theme.drawLabel(dc, warmFootY, Theme.MUTED, _strHoldStill, null);
             }
             return;
         }
@@ -603,14 +709,11 @@ class MeasureView extends WatchUi.View {
             if (_signalLost) {
                 drawLiveHrRr(dc, cx, h);
             } else if (_cancelArmed) {
-                dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY, _strCancelConfirm, null);
+                Theme.drawLabel(dc, standPromptY, Theme.RED, _strCancelConfirm, null);
             } else if (_contactLost) {
-                dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY, _strCheckContact, _strCheckContactShort);
+                Theme.drawLabel(dc, standPromptY, Theme.AMBER, _strCheckContact, _strCheckContactShort);
             } else {
-                dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, standPromptY, Graphics.FONT_XTINY, _strStandPrompt, null);
+                Theme.drawLabel(dc, standPromptY, Theme.MUTED, _strStandPrompt, null);
             }
 
             var standHrStr = (!_signalLost && _liveHr > 0) ? _liveHr.toString() : "--";
@@ -636,8 +739,7 @@ class MeasureView extends WatchUi.View {
         }
 
         var phaseTitle = (_state == STATE_STANDING) ? _strStanding : _strPhaseTitle;
-        dc.setColor(ringClr, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_XTINY, phaseTitle, null);
+        Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), ringClr, phaseTitle, null);
 
         var remSec = targetSec - _phaseElapsed;
         if (remSec < 0) { remSec = 0; }
@@ -649,7 +751,7 @@ class MeasureView extends WatchUi.View {
 
         drawLiveHrRr(dc, cx, h);
 
-        var activeCalc = (_state == STATE_STANDING) ? _standCalc : _supineCalc;
+        var activeCalc = ((_state == STATE_STANDING) ? _standCalc : _supineCalc) as HrvCalculator;
         var liveRmssd = activeCalc.getLiveRmssd();
         var rmssdTxt = (liveRmssd > 0.0f) ? ("rMSSD " + liveRmssd.format("%.0f") + " ms") : "rMSSD --";
         Theme.drawPillBadge(
@@ -657,20 +759,38 @@ class MeasureView extends WatchUi.View {
             rmssdTxt, Theme.SURFACE, Theme.BORDER, Theme.CYAN, Graphics.FONT_XTINY
         );
 
-        var footY = Theme.compact(dc) ? Theme.slot(dc, 6) : (h * ((minDim >= 400) ? 0.80f : 0.83f)).toNumber();
+        var footY = Theme.compact(dc) ? Theme.slot(dc, 6) : (h * ((Theme.isWide(minDim)) ? 0.80f : 0.83f)).toNumber();
         if (_cancelArmed) {
-            dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, _strCancelConfirm, null);
+            Theme.drawLabel(dc, footY, Theme.RED, _strCancelConfirm, null);
         } else if (_contactLost) {
-            dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, _strCheckContact, _strCheckContactShort);
+            Theme.drawLabel(dc, footY, Theme.AMBER, _strCheckContact, _strCheckContactShort);
         } else {
             var statsTxt = activeCalc.getValidBeats().toString() + " " +
                 _strBeats + " • " +
                 activeCalc.getArtifactCount().toString() + " art";
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, footY, Graphics.FONT_XTINY, statsTxt, null);
+            Theme.drawLabel(dc, footY, Theme.MUTED, statsTxt, null);
         }
+    }
+
+    private function drawWatchSearching(dc as Graphics.Dc, h as Number) as Void {
+        var err = _state == STATE_ERROR_NO_RR;
+        if (_strWatchMode == null) {
+            _strWatchMode = uiText(Rez.Strings.SetModeWatch);
+        }
+        var hintStr = _strWaitingBeat;
+        if (_isOrtho || err) {
+            var hintRes = _isOrtho ? Rez.Strings.MeasureWatchOrtho : Rez.Strings.MeasureWatchNoIbi;
+            if (_cachedWatchHintRes != hintRes) {
+                _cachedWatchHintRes = hintRes;
+                _cachedWatchHintStr = uiText(hintRes);
+            }
+            hintStr = _cachedWatchHintStr as String;
+        }
+        dc.setColor(err ? Theme.RED : Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 3) : (h * 0.39f).toNumber(),
+            Graphics.FONT_SMALL, _strWatchMode as String, HrvModels.SRC_WATCH);
+        Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 4) : (h * 0.55f).toNumber(),
+            Theme.TEXT, hintStr, null);
     }
 
     private function drawSearching(dc as Graphics.Dc, cx as Number, cy as Number, w as Number, h as Number, minDim as Number) as Void {
@@ -683,11 +803,10 @@ class MeasureView extends WatchUi.View {
 
         if (noRadio) {
             if (_strErrRadioTitle == null) {
-                _strErrRadioTitle = WatchUi.loadResource(Rez.Strings.MeasureErrRadioTitle) as String;
-                _strErrRadioPill = WatchUi.loadResource(Rez.Strings.MeasureErrRadioPill) as String;
-                _strErrRadioHint = WatchUi.loadResource(Rez.Strings.MeasureErrRadioHint) as String;
+                _strErrRadioTitle = uiText(Rez.Strings.MeasureErrRadioTitle);
+                _strErrRadioPill = uiText(Rez.Strings.MeasureErrRadioPill);
+                _strErrRadioHint = uiText(Rez.Strings.MeasureErrRadioHint);
             }
-            var radioErrTxt = connected ? null : lastSearchError();
             if (!compact) {
                 dc.setPenWidth(2);
                 dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
@@ -703,14 +822,15 @@ class MeasureView extends WatchUi.View {
                 Theme.SURFACE, Theme.RED, Theme.TEXT, Graphics.FONT_XTINY
             );
 
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.74f).toNumber(), Graphics.FONT_XTINY,
-                _strErrRadioHint as String, null);
+            Theme.drawLabel(dc, compact ? Theme.slot(dc, 5) : (h * 0.74f).toNumber(), Theme.MUTED, _strErrRadioHint as String, null);
 
-            if (radioErrTxt != null) {
-                dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY,
-                    radioErrTxt, null);
+            if (canOfferWatch()) {
+                drawWatchShortcut(dc, h);
+            } else {
+                var radioErrTxt = connected ? null : lastSearchError();
+                if (radioErrTxt != null) {
+                    Theme.drawLabel(dc, compact ? Theme.slot(dc, 6) : (h * 0.86f).toNumber(), Theme.AMBER, radioErrTxt, null);
+                }
             }
             return;
         }
@@ -737,8 +857,8 @@ class MeasureView extends WatchUi.View {
             titleShort = _strConnectedShort;
         } else if (help) {
             if (_strNoStrap == null) {
-                _strNoStrap = WatchUi.loadResource(Rez.Strings.MeasureNoStrap) as String;
-                _strNoStrapShort = WatchUi.loadResource(Rez.Strings.MeasureNoStrapShort) as String;
+                _strNoStrap = uiText(Rez.Strings.MeasureNoStrap);
+                _strNoStrapShort = uiText(Rez.Strings.MeasureNoStrapShort);
             }
             title = _strNoStrap as String;
             titleShort = _strNoStrapShort as String;
@@ -810,8 +930,8 @@ class MeasureView extends WatchUi.View {
             if (tip != null) {
                 if (_cachedTipRes != tip[0]) {
                     _cachedTipRes = tip[0];
-                    _cachedTipText = WatchUi.loadResource(tip[0]) as String;
-                    _cachedTipShort = WatchUi.loadResource(tip[1]) as String;
+                    _cachedTipText = uiText(tip[0]);
+                    _cachedTipShort = uiText(tip[1]);
                 }
                 hint = _cachedTipText as String;
                 hintShort = _cachedTipShort;
@@ -826,22 +946,26 @@ class MeasureView extends WatchUi.View {
             hint = _strSearchingHint;
             hintShort = _strSearchingHintShort;
         }
-        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, compact ? Theme.slot(dc, 5) : (h * 0.76f).toNumber(), Graphics.FONT_XTINY,
-            hint, hintShort);
+        Theme.drawLabel(dc, compact ? Theme.slot(dc, 5) : (h * 0.76f).toNumber(), Theme.MUTED, hint, hintShort);
 
-        if (!bleBusy) {
+        if (canOfferWatch()) {
+            drawWatchShortcut(dc, h);
+        } else if (!bleBusy) {
             var errTxt = connected ? null : lastSearchError();
             if (errTxt != null) {
-                dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-                Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
-                    errTxt, null);
+                Theme.drawLabel(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Theme.AMBER, errTxt, null);
             }
         } else if (help) {
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Graphics.FONT_XTINY,
-                _strConnecting + " " + _sensorMgr.getBleName(), _strConnecting);
+            Theme.drawLabel(dc, compact ? Theme.slot(dc, 6) : (h * 0.87f).toNumber(), Theme.MUTED, _strConnecting + " " + _sensorMgr.getBleName(), _strConnecting);
         }
+    }
+
+    private function drawWatchShortcut(dc as Graphics.Dc, h as Number) as Void {
+        if (_strTipUseWatch == null) {
+            _strTipUseWatch = uiText(Rez.Strings.TipUseWatch);
+        }
+        Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.86f).toNumber(),
+            Theme.CYAN, _strTipUseWatch as String, "START: WATCH");
     }
 
     private function lastSearchError() as String? {
@@ -864,7 +988,7 @@ class MeasureView extends WatchUi.View {
         if (resId != null) {
             if (_cachedErrRes != resId) {
                 _cachedErrRes = resId;
-                _cachedErrStr = WatchUi.loadResource(resId) as String;
+                _cachedErrStr = uiText(resId);
             }
             return _cachedErrStr;
         }
@@ -881,7 +1005,7 @@ class MeasureView extends WatchUi.View {
         var i = 1 + step % (antOnly ? 2 : 3);
         if (i == 1) {
             return antOnly
-                ? [Rez.Strings.TipModeAuto, Rez.Strings.TipModeAutoShort]
+                ? [Rez.Strings.TipModeAuto, Rez.Strings.SetModeAuto]
                 : [Rez.Strings.TipPhoneBt, Rez.Strings.TipPhoneBtShort];
         }
         if (i == 2 && !antOnly) {
@@ -895,8 +1019,8 @@ class MeasureView extends WatchUi.View {
 
     private function drawNoRrError(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number, penW as Number) as Void {
         if (_strErrNoRrTitle == null) {
-            _strErrNoRrTitle = WatchUi.loadResource(Rez.Strings.MeasureErrNoRrTitle) as String;
-            _strErrNoRrDesc = WatchUi.loadResource(Rez.Strings.MeasureErrNoRrDesc) as String;
+            _strErrNoRrTitle = uiText(Rez.Strings.MeasureErrNoRrTitle);
+            _strErrNoRrDesc = uiText(Rez.Strings.MeasureErrNoRrDesc);
         }
         Theme.drawProgressRing(dc, cx, cy, (minDim / 2) - penW, penW, 1.0f, Theme.RED);
         dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
@@ -907,16 +1031,14 @@ class MeasureView extends WatchUi.View {
             _sensorLabel, Theme.SURFACE, Theme.RED, Theme.TEXT, Graphics.FONT_XTINY
         );
 
-        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.64f).toNumber(), Graphics.FONT_XTINY, _strErrNoRrDesc as String, null);
+        Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.64f).toNumber(), Theme.MUTED, _strErrNoRrDesc as String, null);
     }
 
     private function drawReconnectingBanner(dc as Graphics.Dc, h as Number) as Void {
-        dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(
+        Theme.drawLabel(
             dc,
             Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.14f).toNumber(),
-            Graphics.FONT_XTINY,
+            Theme.AMBER,
             _strReconnecting,
             _strReconnectingShort
         );
@@ -933,8 +1055,7 @@ class MeasureView extends WatchUi.View {
             var sub = badge.substring(0, 18);
             if (sub != null) { badge = sub; }
         }
-        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * 0.14f).toNumber(), Graphics.FONT_XTINY, badge, null);
+        Theme.drawLabel(dc, (h * 0.14f).toNumber(), Theme.MUTED, badge, null);
     }
 
     private function drawLiveHrRr(dc as Graphics.Dc, cx as Number, h as Number) as Void {
@@ -979,8 +1100,7 @@ class MeasureView extends WatchUi.View {
         }
 
         var label = isInhale ? _strInhale : _strExhale;
-        dc.setColor(isInhale ? Theme.CYAN : Theme.BLUE, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.14f).toNumber(), Graphics.FONT_XTINY, label, null);
+        Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.14f).toNumber(), isInhale ? Theme.CYAN : Theme.BLUE, label, null);
     }
 
     private function vibratePulse(duty as Number, ms as Number) as Void {

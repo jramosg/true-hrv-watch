@@ -1,4 +1,4 @@
-# Readiness Engine Calibration (`engine-calibration/`)
+# Readiness engine calibration (`engine-calibration/`)
 
 Monte Carlo simulation scripts quantifying the stationary false-alarm rate ($H_0$) and the sensitivity/latency trade-off of `source/hrv/BaselineEngine.mc` against simplified candidate rules. Both scripts dynamically load `ref_baseline_evaluate` and `make_daily_record` from `tests/verify_project.py` (the 1:1 Python mirror verified against `BaselineEngine.mc`).
 
@@ -15,7 +15,7 @@ Monte Carlo simulation scripts quantifying the stationary false-alarm rate ($H_0
 
 - Python 3.9+ standard library only (`collections`, `importlib`, `math`, `os`, `random`, `sys`).
 
-## Exact Commands & Runtime Estimates
+## Exact commands and runtime estimates
 
 Run from the repository root (pass the repo root explicitly as `argv[1]`, or omit it to auto-resolve relative to the script; or run `make -C research engine-calibration`):
 
@@ -27,7 +27,7 @@ python3 -B research/engine-calibration/h0_false_alarms.py .
 python3 -B research/engine-calibration/rule_tradeoff.py .
 ```
 
-## Expected Outputs (`results/`)
+## Expected outputs (`results/`)
 
 Deterministic seeds reproduce the committed reference tables byte-for-byte:
 

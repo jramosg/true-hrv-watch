@@ -12,7 +12,7 @@ comparando la banda consigo misma.
    Selecciona la banda y cambia **Estado** a **Desactivado**. Si aparece
    guardada como ANT+ y como Bluetooth, desactiva las dos entradas.
    No hace falta borrar la vinculación.
-3. Deja **FC en la muñeca → Estado** en **Automático**. Si está disponible,
+3. Deja **FC en la muñeca**, luego **Estado**, en **Automático**. Si está disponible,
    selecciona el registro de datos **Por segundo**.
 4. Si necesitas instalar o actualizar la prueba, copia únicamente el archivo
    `PairTest-<modelo>.prg` de `bin` en `GARMIN/APPS`. Para el fēnix 7 Pro usa
