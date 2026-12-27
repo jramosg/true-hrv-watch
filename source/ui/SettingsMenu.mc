@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
@@ -208,7 +209,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else {
                 // Intervals restore reads only days with the TrueHRV line;
                 // when it found none, say so: Kubios and others stay out.
-                ri.setSubLabel(WatchUi.loadResource(
+                ri.setSubLabel(Application.loadResource(
                     (_fromIntervals && _sync.restoreSeen == 0)
                     ? Rez.Strings.MenuRestoreNoneIntervals
                     : Rez.Strings.MenuRestoreNone) as String);

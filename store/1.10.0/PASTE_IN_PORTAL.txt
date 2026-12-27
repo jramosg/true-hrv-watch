@@ -1,16 +1,9 @@
 TrueHRV 1.10.0: texts for the Connect IQ portal.
 Copy what is between two ##### lines, without the ##### lines.
+APP NAME and DESCRIPTION appear only when changed from the previous version.
 Plain text, no angle brackets (the portal rejects them).
 Limit: 4000 characters per field.
 
-
-##### APP NAME (English) (34 chars) #####
-
-TrueHRV: HRV, Readiness & Recovery
-
-##### APP NAME (Spanish) (32 chars) #####
-
-TrueHRV: HRV, VFC y Recuperación
 
 ##### DESCRIPTION (English) (2945 chars) #####
 

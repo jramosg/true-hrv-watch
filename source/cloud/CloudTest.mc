@@ -287,7 +287,7 @@ function cloudUnlinksOnlyAfterTheConfirmation(logger as Test.Logger) as Boolean 
     var keptOnDoublePress = Cloud.isLinked();
 
     Cloud.unlinkConfirmed();   // what a deliberate "Yes" runs
-    var notLinked = WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+    var notLinked = Application.loadResource(Rez.Strings.CloudNotLinked) as String;
     return keptOnNo && keptOnDoublePress && !Cloud.isLinked()
         && notLinked.equals(item.getSubLabel()) && Cloud._unlinkItem == null;
 }
@@ -512,7 +512,7 @@ function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as
     Cloud.go(Cloud.OP_STATUS, st, null);
     var on402 = Cloud.isLinked() && Cloud.hasPlanLimit() && !Cloud.hasOutboxOverflow()
         && st[0] == 4
-        && (WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(Cloud.menuLabel());
+        && (Application.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(Cloud.menuLabel());
 
     // Enqueueing beyond MAX_OUTBOX while plan-limited must not set OUTBOX_OVERFLOW_KEY.
     for (var i = 0; i < Cloud.MAX_OUTBOX + 2; i++) {
@@ -604,8 +604,8 @@ function cloudMenuLabelsAndStatusReportPendingAndOverflowCounts(logger as Test.L
     Cloud.go(Cloud.OP_STATUS, st1, null);
     Cloud.go(Cloud.OP_STATUS, st2, null);
     var emptyOk = st1[0] == 2 && st2[0] == 2 && st2[1] == 0
-        && (WatchUi.loadResource(Rez.Strings.CloudLinked) as String).equals(Cloud.menuLabel())
-        && (WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String).equals(Cloud.syncMenuLabel());
+        && (Application.loadResource(Rez.Strings.CloudLinked) as String).equals(Cloud.menuLabel())
+        && (Application.loadResource(Rez.Strings.MenuSyncNone) as String).equals(Cloud.syncMenuLabel());
 
     var rec = new HrvModels.DailyRecord();
     rec.date = "2026-03-05";
@@ -619,7 +619,7 @@ function cloudMenuLabelsAndStatusReportPendingAndOverflowCounts(logger as Test.L
     Cloud.go(Cloud.OP_ENQUEUE, rec, res);
 
     Cloud.go(Cloud.OP_STATUS, st2, null);
-    var wantPending = "2 " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
+    var wantPending = "2 " + (Application.loadResource(Rez.Strings.CloudPending) as String);
     var pendingOk = st2[0] == 3 && st2[1] == 2
         && wantPending.equals(Cloud.menuLabel())
         && wantPending.equals(Cloud.syncMenuLabel());
@@ -629,8 +629,8 @@ function cloudMenuLabelsAndStatusReportPendingAndOverflowCounts(logger as Test.L
         Cloud.go(Cloud.OP_ENQUEUE, rec, res);
     }
     Cloud.go(Cloud.OP_STATUS, st2, null);
-    var wantMenuOver = (WatchUi.loadResource(Rez.Strings.CloudOutboxOverflow) as String) + " (7/7)";
-    var wantSyncOver = (WatchUi.loadResource(Rez.Strings.CloudOutboxFull) as String) + " (7/7)";
+    var wantMenuOver = (Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String) + " (7/7)";
+    var wantSyncOver = (Application.loadResource(Rez.Strings.CloudOutboxFull) as String) + " (7/7)";
     var overflowOk = Cloud.hasOutboxOverflow() && st2[1] == Cloud.MAX_OUTBOX
         && wantMenuOver.equals(Cloud.menuLabel())
         && wantSyncOver.equals(Cloud.syncMenuLabel());
@@ -663,7 +663,7 @@ function cloudManualSyncResetsFailedStateAndUpdatesMenuItem(logger as Test.Logge
 
     var item = new WatchUi.MenuItem("Sync Cloud", "...", :cloud_sync, null);
     Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
-    var emptySub = (WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String).equals(item.getSubLabel())
+    var emptySub = (Application.loadResource(Rez.Strings.MenuSyncNone) as String).equals(item.getSubLabel())
         && Cloud._syncItem == null;
 
     var rec = new HrvModels.DailyRecord();
@@ -695,24 +695,24 @@ function cloudManualSyncResetsFailedStateAndUpdatesMenuItem(logger as Test.Logge
     Cloud._syncItem = item;
     sync.onUploadResponse(402, null);
     var on402 = Cloud.hasPlanLimit() && Cloud._syncItem == null
-        && (WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(item.getSubLabel());
+        && (Application.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(item.getSubLabel());
     Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
     var cleared402 = !Cloud.hasPlanLimit();
 
     Cloud._syncItem = item;
     sync.onUploadResponse(403, null);
     var on403 = Cloud._forbidden && Cloud._syncItem == null
-        && (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String).equals(item.getSubLabel());
+        && (Application.loadResource(Rez.Strings.MenuSyncFail) as String).equals(item.getSubLabel());
     Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
     var cleared403 = !Cloud._forbidden;
 
     // Draining updates sublabel with remaining count and clears _syncItem on completion.
     Cloud._syncItem = item;
     sync.onUploadResponse(200, {});
-    var midDrain = ("1 " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String)).equals(item.getSubLabel())
+    var midDrain = ("1 " + (Application.loadResource(Rez.Strings.CloudPending) as String)).equals(item.getSubLabel())
         && Cloud._syncItem == item;
     sync.onUploadResponse(200, {});
-    var doneDrain = (WatchUi.loadResource(Rez.Strings.MenuSyncOk) as String).equals(item.getSubLabel())
+    var doneDrain = (Application.loadResource(Rez.Strings.MenuSyncOk) as String).equals(item.getSubLabel())
         && Cloud._syncItem == null;
 
     // Unlink clears any stored menu item reference.
@@ -1085,19 +1085,19 @@ function cloudBackfillStatusAndLabelsStayUnifiedWithSettingsAndSummary(logger as
 
     var st = [0, 99] as Array<Number>;
     Cloud.go(Cloud.OP_STATUS, st, null);
-    var bfStr = WatchUi.loadResource(Rez.Strings.CloudBackfill) as String;
+    var bfStr = Application.loadResource(Rez.Strings.CloudBackfill) as String;
     var backfillOk = st[0] == 7 && st[1] == 0
         && bfStr.equals(Cloud.menuLabel())
         && bfStr.equals(Cloud.syncMenuLabel());
 
     // Plan limit and access errors override backfill in both menu labels.
     Cloud.setPlanLimit(true);
-    var planStr = WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
+    var planStr = Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
     var planOk = planStr.equals(Cloud.menuLabel()) && planStr.equals(Cloud.syncMenuLabel());
     Cloud.setPlanLimit(false);
 
     Cloud._forbidden = true;
-    var failStr = WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+    var failStr = Application.loadResource(Rez.Strings.MenuSyncFail) as String;
     var forbOk = failStr.equals(Cloud.menuLabel()) && failStr.equals(Cloud.syncMenuLabel());
     Cloud._forbidden = false;
 
@@ -1108,7 +1108,7 @@ function cloudBackfillStatusAndLabelsStayUnifiedWithSettingsAndSummary(logger as
     rec.rmssd = 50.0f;
     Cloud.go(Cloud.OP_ENQUEUE, rec, new HrvModels.HrvMeasurementResult());
     Cloud.go(Cloud.OP_STATUS, st, null);
-    var wantPend = "1 " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
+    var wantPend = "1 " + (Application.loadResource(Rez.Strings.CloudPending) as String);
     var outboxOk = st[0] == 3 && st[1] == 1
         && wantPend.equals(Cloud.menuLabel())
         && wantPend.equals(Cloud.syncMenuLabel());
@@ -1158,13 +1158,13 @@ function cloudManualSyncForceResumesBackfillAndTracksProgress(logger as Test.Log
     Cloud._syncItem = item;
     worker.onResponse(402, null);
     var on402 = Cloud._syncItem == null
-        && (WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(item.getSubLabel());
+        && (Application.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(item.getSubLabel());
     Cloud.setPlanLimit(false);
 
     Cloud._syncItem = item;
     worker.onResponse(403, null);
     var on403 = Cloud._syncItem == null
-        && (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String).equals(item.getSubLabel());
+        && (Application.loadResource(Rez.Strings.MenuSyncFail) as String).equals(item.getSubLabel());
     Cloud._forbidden = false;
 
     // Final batch 200 completes backfill and updates _syncItem to MenuSyncOk.
@@ -1172,7 +1172,7 @@ function cloudManualSyncForceResumesBackfillAndTracksProgress(logger as Test.Log
     Cloud._syncItem = item;
     worker.onResponse(200, {});
     var doneOk = Cloud._backfill == null && Cloud._syncItem == null
-        && (WatchUi.loadResource(Rez.Strings.MenuSyncOk) as String).equals(item.getSubLabel());
+        && (Application.loadResource(Rez.Strings.MenuSyncOk) as String).equals(item.getSubLabel());
 
     Cloud.clearToken();
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
@@ -1206,7 +1206,7 @@ function cloudSettingsMenuRowsSyncOnLinkAndUnlink(logger as Test.Logger) as Bool
     Cloud._unlinkItem = (cloudIdx >= 0) ? menu.getItem(cloudIdx) : null;
     Cloud.unlinkConfirmed();
     var cloudItem = (cloudIdx >= 0) ? menu.getItem(cloudIdx) : null;
-    var notLinked = WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+    var notLinked = Application.loadResource(Rez.Strings.CloudNotLinked) as String;
     var unlinkedAfterOk = menu.findItemById(:cloud_sync) < 0
         && menu.findItemById(:cloud_restore) < 0
         && menu.findItemById(:forget_sensor) >= 0

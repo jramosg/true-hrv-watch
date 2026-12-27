@@ -1,4 +1,5 @@
 import Toybox.Application.Storage;
+import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Math;
@@ -159,13 +160,13 @@ module Cloud {
         ));
         if (isLinked()) {
             menu.addItem(new WatchUi.MenuItem(
-                WatchUi.loadResource(Rez.Strings.MenuSyncCloud) as String,
+                Application.loadResource(Rez.Strings.MenuSyncCloud) as String,
                 syncMenuLabel(),
                 :cloud_sync,
                 null
             ));
             menu.addItem(new WatchUi.MenuItem(
-                WatchUi.loadResource(Rez.Strings.MenuRestoreCloud) as String,
+                Application.loadResource(Rez.Strings.MenuRestoreCloud) as String,
                 null,
                 :cloud_restore,
                 null
@@ -216,7 +217,7 @@ module Cloud {
                 }
                 if (syncIdx < 0) {
                     menu.addItem(new WatchUi.MenuItem(
-                        WatchUi.loadResource(Rez.Strings.MenuSyncCloud) as String,
+                        Application.loadResource(Rez.Strings.MenuSyncCloud) as String,
                         syncMenuLabel(),
                         :cloud_sync,
                         null
@@ -224,7 +225,7 @@ module Cloud {
                 }
                 if (restoreIdx < 0) {
                     menu.addItem(new WatchUi.MenuItem(
-                        WatchUi.loadResource(Rez.Strings.MenuRestoreCloud) as String,
+                        Application.loadResource(Rez.Strings.MenuRestoreCloud) as String,
                         null,
                         :cloud_restore,
                         null
@@ -996,7 +997,7 @@ module Cloud {
         if (!isLinked()) {
             _syncItem = null;
             if (item != null) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncFail) as String);
                 WatchUi.requestUpdate();
             }
             return;
@@ -1030,7 +1031,7 @@ module Cloud {
                 restore(null, true);
             }
             if (item != null) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncNone) as String);
                 WatchUi.requestUpdate();
             }
             return;
@@ -1041,7 +1042,7 @@ module Cloud {
                 s.flush();
             }
             if (item != null) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.CloudPhoneOffline) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.CloudPhoneOffline) as String);
                 WatchUi.requestUpdate();
             }
             return;
@@ -1061,7 +1062,7 @@ module Cloud {
         var item = _syncItem;
         _syncItem = null;
         if (item != null) {
-            item.setSubLabel(WatchUi.loadResource(resId) as String);
+            item.setSubLabel(Application.loadResource(resId) as String);
             WatchUi.requestUpdate();
         }
     }
@@ -1077,50 +1078,50 @@ module Cloud {
 
     function syncMenuLabel() as String {
         if (hasPlanLimit()) {
-            return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
+            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
         }
         if (_forbidden) {
-            return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
         }
         var pending = readOutbox().size();
         if (hasOutboxOverflow()) {
-            return (WatchUi.loadResource(Rez.Strings.CloudOutboxFull) as String)
+            return (Application.loadResource(Rez.Strings.CloudOutboxFull) as String)
                 + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
         }
         if (pending > 0) {
-            return pending.toString() + " " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
+            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
         }
         if (isBackfillActive()) {
-            return WatchUi.loadResource(Rez.Strings.CloudBackfill) as String;
+            return Application.loadResource(Rez.Strings.CloudBackfill) as String;
         }
-        return WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String;
+        return Application.loadResource(Rez.Strings.MenuSyncNone) as String;
     }
 
     function menuLabel() as String {
         if (baseUrl().length() == 0) {
-            return WatchUi.loadResource(Rez.Strings.CloudNoServer) as String;
+            return Application.loadResource(Rez.Strings.CloudNoServer) as String;
         }
         if (!isLinked()) {
-            return WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+            return Application.loadResource(Rez.Strings.CloudNotLinked) as String;
         }
         if (hasPlanLimit()) {
-            return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
+            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
         }
         if (_forbidden) {
-            return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
         }
         var pending = readOutbox().size();
         if (hasOutboxOverflow()) {
-            return (WatchUi.loadResource(Rez.Strings.CloudOutboxOverflow) as String)
+            return (Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String)
                 + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
         }
         if (pending > 0) {
-            return pending.toString() + " " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
+            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
         }
         if (isBackfillActive()) {
-            return WatchUi.loadResource(Rez.Strings.CloudBackfill) as String;
+            return Application.loadResource(Rez.Strings.CloudBackfill) as String;
         }
-        return WatchUi.loadResource(Rez.Strings.CloudLinked) as String;
+        return Application.loadResource(Rez.Strings.CloudLinked) as String;
     }
 
     // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"
@@ -1144,7 +1145,7 @@ module Cloud {
             _unlinkItem = item;
             WatchUi.pushView(
                 new WatchUi.Confirmation(
-                    WatchUi.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
+                    Application.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
                 ),
                 new ConfirmActionDelegate(new Lang.Method(Cloud, :unlinkConfirmed)),
                 WatchUi.SLIDE_LEFT

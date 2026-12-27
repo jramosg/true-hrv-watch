@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Communications;
 import Toybox.Graphics;
@@ -182,7 +183,7 @@ class CloudLinkView extends WatchUi.View {
     }
 
     private function linkStatusPart(idx as Number) as String {
-        var s = WatchUi.loadResource(Rez.Strings.CloudLinkStatus) as String;
+        var s = Application.loadResource(Rez.Strings.CloudLinkStatus) as String;
         for (var i = 0; i < idx; i++) {
             var sep = s.find("|");
             if (sep == null) { return ""; }
@@ -203,7 +204,7 @@ class CloudLinkView extends WatchUi.View {
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * 0.16f).toNumber(), Graphics.FONT_XTINY,
-            WatchUi.loadResource(Rez.Strings.CloudLinkTitle) as String,
+            Application.loadResource(Rez.Strings.CloudLinkTitle) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         if (_stage == STAGE_WAIT) {
