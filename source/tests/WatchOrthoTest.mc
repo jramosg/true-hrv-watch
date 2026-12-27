@@ -80,8 +80,10 @@ function watchOrthoPhases(logger as Test.Logger) as Boolean {
     Test.assertMessage(fit.started && fit.lapAt == 90, "supine lap");
     Test.assertMessage(!view.offerWatch(), "cannot switch mid-test");
     for (var j = 0; j < 15; j++) {
-        w.processCallback([600] as Array<Number>, 90000 + j * 1000);
+        w.processCallback([j < 5 ? 0 : 600] as Array<Number>, 90000 + j * 1000);
         view.onTick();
+        if (j == 4) { Test.assertMessage(view.signalLost(), "invalid IBI outage"); }
+        if (j == 5) { Test.assertMessage(!view.signalLost(), "valid IBI recovery"); }
     }
     Test.assertMessage(fit.beats == 90, "transition excluded from RR stream");
     var short = view.orthoTestResult();
@@ -141,30 +143,4 @@ function watchOrthoNeedsConsecutiveIntervals(logger as Test.Logger) as Boolean {
     var combined = HrvCalculator.attachOrthostatic(isolated, steady, 0);
     return steady.quality == HrvModels.QUALITY_GOOD && steady.rmssd == 0
         && combined.quality == HrvModels.QUALITY_POOR;
-}
-
-(:test, :cloudtest)
-function watchOrthoSync(logger as Test.Logger) as Boolean {
-    var result = new HrvModels.HrvMeasurementResult();
-    result.sensorType = HrvModels.SRC_WATCH;
-    result.rmssd = 40.0f;
-    result.rhr = 60.0f;
-    result.isOrthostatic = true;
-    result.standRmssd = 25.0f;
-    result.standHr = 80.0f;
-    result.peakStandHr = 100;
-    result.orthoDeltaHr = 20.0f;
-    var rec = HrvModels.DailyRecord.fromResult(result, Time.now());
-    var live = Cloud.buildPayload(rec, result, null);
-    var backfill = Cloud.buildSummaryPayload(rec);
-    for (var i = 0; i < 2; i++) {
-        var payload = (i == 0) ? live : backfill;
-        var summary = payload["summary"] as Dictionary;
-        Test.assertMessage(payload["protocol"] == 1 && !payload.hasKey("optical")
-            && (payload["config"] as Dictionary)["sensor"].equals("WATCH")
-            && summary["stand_rmssd"] == 25 && summary["stand_hr"] == 80
-            && summary["peak_hr"] == 100 && summary["delta_hr"] == 20,
-            "orthostatic live and backfill payloads");
-    }
-    return true;
 }

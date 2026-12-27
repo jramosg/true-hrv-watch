@@ -308,16 +308,21 @@ class MeasureView extends WatchUi.View {
             // With zero warmup this beat enters the normal recording path.
         }
 
-        _liveHr = hrBpm;
-        _liveRr = rrMs;
-        _sensorSource = source;
-        _sensorLabel = label;
-        _beatFlash = !_beatFlash;
-        _hadBeat = true;
-        _noBeatSec = 0;
-        _signalLost = false;
-        _contactLost = false;
-        _dropAlerted = false;
+        // Rejected watch intervals count as artifacts, not signal recovery.
+        var liveBeat = _sensorMode != HrvModels.SENSOR_WATCH
+            || HrvCalculator.isValidRr(rrMs);
+        if (liveBeat) {
+            _liveHr = hrBpm;
+            _liveRr = rrMs;
+            _sensorSource = source;
+            _sensorLabel = label;
+            _beatFlash = !_beatFlash;
+            _hadBeat = true;
+            _noBeatSec = 0;
+            _signalLost = false;
+            _contactLost = false;
+            _dropAlerted = false;
+        }
 
         if (_state == STATE_RECORDING) {
             var kept = (_supineCalc as HrvCalculator).addBeat(rrMs);
@@ -330,13 +335,10 @@ class MeasureView extends WatchUi.View {
                 recordAcceptedBeat(rrMs, source);
             }
         } else if (_state == STATE_STAND_UP) {
-            if (hrBpm > _peakStandHr) {
+            if (liveBeat && hrBpm > _peakStandHr) {
                 _peakStandHr = hrBpm;
             }
-            // No rolling filter during movement, but out-of-range watch
-            // intervals are still invalid.
-            Cloud.go(Cloud.OP_BEAT, rrMs, _sensorMode != HrvModels.SENSOR_WATCH
-                || HrvCalculator.isValidRr(rrMs));
+            Cloud.go(Cloud.OP_BEAT, rrMs, liveBeat);
         } else if (_state == STATE_STANDING) {
             // WATCH derives BPM from the interval itself. Only accepted
             // standing intervals may contribute to its peak (standRes.maxHr).
@@ -418,6 +420,10 @@ class MeasureView extends WatchUi.View {
     private function isActivePhase() as Boolean {
         return (_state == STATE_WARMUP || _state == STATE_RECORDING
             || _state == STATE_STAND_UP || _state == STATE_STANDING);
+    }
+
+    protected function signalLost() as Boolean {
+        return _signalLost;
     }
 
     private function markSignalLost() as Void {
