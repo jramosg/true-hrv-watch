@@ -1,0 +1,6 @@
+What's new in 1.7.0
+
+• Optical Compare records the wrist optical sensor during the same supine minute as the chest strap, so TrueHRV Cloud can later show how far optical rMSSD sits from the strap. Readiness, baseline and history stay strap-only.
+• Optical Compare is on by default. Turn it off in Settings if you do not want the wrist sensor used.
+• Duplicate streams that copy the strap are discarded. FIT fields 13-16 store the optical summary when the comparison is valid.
+• Privacy text now covers the Sensor permission and Optical Compare.

@@ -1,0 +1,4 @@
+Novedades de la 1.8.0
+
+• Check-in matinal configurable: activa o desactiva cada pregunta integrada y añade hasta 3 campos personalizados sincronizados desde TrueHRV Cloud o configurados en los ajustes de la app.
+• Mejora de fiabilidad en Comparar óptico: activa eventos del sensor interno a 1 Hz, inicia la grabación FIT antes de abrir la ventana óptica y rearma el listener solo si permanece en silencio, sin interrumpir callbacks activos ni dejar el sensor encendido al terminar.
