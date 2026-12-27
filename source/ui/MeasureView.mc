@@ -175,9 +175,6 @@ class MeasureView extends WatchUi.View {
                 }
             }
             _sensorMgr.start(_sensorMode);
-            if (HAS_OPTICAL_COMPARE && _diagnostic) {
-                enterWarmupOrRecording();
-            }
             var t = new Timer.Timer();
             _timer = t;
             t.start(method(:onTick), 1000, true);
@@ -292,14 +289,6 @@ class MeasureView extends WatchUi.View {
         _sensorSource = source;
         _sensorLabel = label;
 
-        if (HAS_OPTICAL_COMPARE && _diagnostic) {
-            if (status == _sensorMgr.STATUS_SEARCHING && _hadBeat) {
-                markSignalLost();
-            }
-            WatchUi.requestUpdate();
-            return;
-        }
-
         if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
             if (!isActivePhase()) {
                 var wasErr = (_state == STATE_ERROR_NO_RR);
@@ -320,7 +309,10 @@ class MeasureView extends WatchUi.View {
             _noBeatSec = 0;
             _dropAlerted = false;
         } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && !_hadBeat) {
-            (_fitRecorder as FitRecorder).discard();
+            var fit = _fitRecorder;
+            if (fit != null) {
+                fit.discard();
+            }
             Cloud.go(Cloud.OP_DISCARD, null, null);
             (_supineCalc as HrvCalculator).reset();
             var optReset = _optical;
