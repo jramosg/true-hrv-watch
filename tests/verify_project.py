@@ -123,7 +123,7 @@ def check_xml_and_resources():
             fail(f"settings.xml references undefined @Properties.{ref}")
     ok(f"XML @Strings and @Properties references verified ({len(prop_ids)} properties)")
 
-    # Check FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc
+    # Check FIT field IDs 0..18 match between fitcontributions.xml and FitRecorder.mc
     fit_ids_xml = sorted(
         int(el.attrib["id"])
         for el in parsed["resources/fitcontributions/fitcontributions.xml"].findall(
@@ -134,10 +134,10 @@ def check_xml_and_resources():
     fit_ids_mc = sorted(
         int(m) for m in re.findall(r"createField\([^,]+,\s*(\d+),", fit_rec_src)
     )
-    if fit_ids_xml != list(range(17)) or fit_ids_mc != list(range(17)):
+    if fit_ids_xml != list(range(19)) or fit_ids_mc != list(range(19)):
         fail(f"FIT field ID mismatch: XML={fit_ids_xml}, FitRecorder={fit_ids_mc}")
     else:
-        ok("FIT field IDs 0..16 match between fitcontributions.xml and FitRecorder.mc")
+        ok("FIT field IDs 0..18 match between fitcontributions.xml and FitRecorder.mc")
 
     # Check 40x40 default PNG icon + 60x60 round icons
     icon_checks = [("resources/drawables/launcher_icon.png", 40, 40)]
@@ -382,7 +382,15 @@ def check_monkeyc_hygiene(en_ids):
         if stack:
             fail(f"Unclosed delimiter(s) in {rel}: {stack}")
 
-        if (
+        if rel == "source/sensors/WatchSensorReceiver.mc":
+            if "SENSOR_ONBOARD_HEARTRATE" in stripped or "SRC_OPTICAL" in stripped:
+                fail("Garmin's native sensor mode must not force or infer wrist HR")
+            if (
+                "Sensor.SENSOR_HEARTRATE" not in stripped
+                or ":heartBeatIntervals" not in stripped
+            ):
+                fail("Native sensor mode must request Garmin HR beat intervals")
+        elif (
             "Toybox.Sensor" in src or "registerSensorDataListener" in src
         ) and rel != "source/sensors/OpticalCompareRecorder.mc":
             fail(f"Forbidden internal OHR API usage in {rel}")
@@ -605,9 +613,9 @@ def check_poor_signal_gate():
         fail("Could not parse QUALITY_POOR branch in finishMeasurement()")
         return
 
-    if "_fitRecorder.discard()" not in poor_branch:
+    if "(_fitRecorder as FitRecorder).discard()" not in poor_branch:
         fail(
-            "QUALITY_POOR branch in finishMeasurement() must call _fitRecorder.discard()"
+            "QUALITY_POOR branch in finishMeasurement() must call (_fitRecorder as FitRecorder).discard()"
         )
     for req in ("PoorSignalView", "PoorSignalDelegate", "WatchUi.switchToView"):
         if req not in poor_branch:
@@ -945,7 +953,7 @@ def check_fit_save_at_measurement_end():
     eval_idx = post_poor.find("BaselineEngine.evaluate(")
     load_idx = post_poor.find("HistoryStore.loadAll()")
     score_idx = post_poor.find("result.score = status.score;")
-    fit_idx = post_poor.find("_fitRecorder.finishAndSave(")
+    fit_idx = post_poor.find("(_fitRecorder as FitRecorder).finishAndSave(")
     qview_idx = post_poor.find("new QuestionnaireView(")
     qdel_idx = post_poor.find("new QuestionnaireDelegate(")
 
@@ -4516,7 +4524,9 @@ def check_watch_checkin_toggle():
     fin_match = re.search(r"\bfunction\s+finishMeasurement\s*\(", measure_src)
     fin_body = extract_brace_block(measure_src, fin_match.start()) if fin_match else ""
     skip_idx = fin_body.find("if (!AppConfig.isWatchCheckinEnabled())")
-    direct_idx = fin_body.find("QuestionnaireDelegate.finalizeDirect(result, fitSaved)")
+    direct_idx = fin_body.find(
+        "QuestionnaireDelegate.finalizeDirect(result, fitSaved, provisional, status, history)"
+    )
     qview_idx = fin_body.find("new QuestionnaireView(")
     if -1 in (skip_idx, direct_idx, qview_idx) or not (
         skip_idx < direct_idx < qview_idx
@@ -4528,8 +4538,16 @@ def check_watch_checkin_toggle():
     fd_match = re.search(r"\bstatic\s+function\s+finalizeDirect\s*\(", qdel_src)
     fd_body = extract_brace_block(qdel_src, fd_match.start()) if fd_match else ""
     for req in (
-        "HrvModels.DailyRecord.fromResult(result, now)",
-        "BaselineEngine.evaluate(rec, history)",
+        "var history = HistoryStore.loadAll()",
+        "BaselineEngine.evaluate(provisional, history)",
+    ):
+        if req not in fin_body:
+            fail(f"Missing quick-save evaluation in MeasureView: {req}")
+    if "HistoryStore.loadAll()" in fd_body or "BaselineEngine.evaluate(" in fd_body:
+        fail("Quick-save must reuse the history and score calculated for FIT")
+    for req in (
+        "rec.score = status.score",
+        "rec.advice = status.adviceCode",
         "HistoryStore.saveRecordInto(history, rec)",
         "Cloud.go(Cloud.OP_ENQUEUE, rec, result)",
         "new SummaryView(result, rec, status, fitSaved)",
