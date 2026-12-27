@@ -1,8 +1,8 @@
-# Artifact Filter Validation (`filter-validation/`)
+# Artifact filter validation (`filter-validation/`)
 
 Independent Python ports of `source/hrv/HrvCalculator.mc` with IEEE-754 binary32 rounding emulation, adversarial and held-out synthetic RR benchmarks, single-beat rejection-boundary sweeps, transition sawtooth analysis, and cross-checks against the repository's Python mirrors.
 
-## Filter Implementations Compared
+## Filter implementations compared
 
 - **`LegacyCalc`** (`mc_port.py`): port of the original `main` 5-beat rolling median filter + fixed 25% step guard.
 - **`NewCalc`** (`mc_port.py`): port of the first RSA-aware redesign (11-beat window, MAD tolerance widening, damped trend prediction, compensatory-pause guard) **before** adding the `MAD_WIDEN_MIN_FRAC` gate.
@@ -13,11 +13,11 @@ Independent Python ports of `source/hrv/HrvCalculator.mc` with IEEE-754 binary32
 
 - Python 3.9+ standard library only (`math`, `random`, `struct`, `json`, `statistics`, `multiprocessing`, `ast`).
 
-## Exact Commands & Runtime Estimates
+## Exact commands and runtime estimates
 
 Run from the repository root (or from inside `research/filter-validation/`):
 
-### 1. Hand-Derived Unit Tests & Device-Float32 Replay (< 1 s)
+### 1. Hand-derived unit tests and device-float32 replay (< 1 s)
 
 ```bash
 python3 -B research/filter-validation/test_ports.py
@@ -28,7 +28,7 @@ python3 -B research/filter-validation/author_tests_on_patched.py
 
 **Expected output:** Every `ok` assertion line printed, ending with `all port tests passed` and `all patched hand tests passed` (exit code `0`).
 
-### 2. Mirror Fidelity vs Repository Tests (~1 s with `FAST=1`; ~25 s full)
+### 2. Mirror fidelity vs repository tests (~1 s with `FAST=1`; ~25 s full)
 
 Compares `PatchedCalc` and `LegacyCalc` against `RefHrvCalc` (`tests/verify_project.py`) and `LegacyHrvCalc` (`tests/hrv_filter_study.py`) via read-only AST parsing:
 
@@ -43,7 +43,7 @@ python3 -B research/filter-validation/compare_mirror2.py
 
 **Expected output (full `compare_mirror2.py`):** `0` diverging stream-runs and `0` differing decisions in float64 across 51,480 stream-runs (11,861,064 beats); 20 fuzz boundary ties in binary32 (`results/compare_mirror2_output.txt`).
 
-### 3. Main (84 Scenarios) & Held-Out (29 Scenarios) Synthetic Study
+### 3. Main (84 scenarios) and held-out (29 scenarios) synthetic study
 
 ```bash
 # Reduced run via Makefile (~5 s; writes to research/out/)
@@ -69,7 +69,7 @@ python3 -B research/filter-validation/report.py results_f32.json
 python3 -B research/filter-validation/summary.py results_f32.json > summary_f32.txt
 ```
 
-### 4. Effective Rejection Boundary Sweeps (`d50` / `d05`, ~10–20 s full, ~2 s `FAST=1`)
+### 4. Effective rejection boundary sweeps (`d50` / `d05`, ~10–20 s full, ~2 s `FAST=1`)
 
 ```bash
 python3 -B research/filter-validation/sweep2.py
@@ -78,7 +78,7 @@ python3 -B research/filter-validation/sweep2_report.py
 
 **Expected output:** Deviation (%) at 50% and 5% acceptance probability across `steady`, `start4`, `start7`, and `gap` positions for `normal`, `lowhrv`, `highrsa`, and `verylow` bases at 15/20/25% thresholds (`results/sweep2_report.txt`). (`sweep.py` + `sweep_report.py` run the earlier 2-filter coarse grid across `short`, `short_nopause`, and `long` modes.)
 
-### 5. Sawtooth Rejection Pattern & Diagnostic Helpers (~3–8 s)
+### 5. Sawtooth rejection pattern and diagnostic helpers (~3–8 s)
 
 ```bash
 python3 -B research/filter-validation/sawtooth.py
@@ -87,12 +87,12 @@ python3 -B research/filter-validation/leakdev.py 20
 python3 -B research/filter-validation/bigleaks.py 20 0.25 5
 ```
 
-## Committed Summary Results (`results/`)
+## Committed summary results (`results/`)
 
 Raw per-trial JSON dumps (`results*.json`, 11–49 MB each) and intermediate aggregate JSONs are excluded via `research/.gitignore` to keep the repository compact; all can be regenerated with the commands above. The small text tables cited by `docs/VALIDATION.md` are preserved in `results/`:
 
-- `results/main_groups.txt` — 3-way group table (`legacy / previous-NEW / PATCHED`) on the 84 main scenarios (100 trials/scenario).
-- `results/ho_groups.txt` — 3-way group table on the 29 held-out scenarios (200 trials/scenario).
-- `results/sweep2_report.txt` — effective premature-beat rejection boundary ($d_{50}$, $d_{05}$, and MAD widening activation rate).
-- `results/compare_mirror2_output.txt` — float64 logic equivalence and float32 boundary diff vs `tests/verify_project.py`.
-- `results/report_tables.md` & `results/summary_f32.txt` — per-scenario and grouped tables from the initial `legacy` vs pre-gate `new` study that surfaced the low-MAD widening regression.
+- `results/main_groups.txt` is the 3-way group table (`legacy / previous-NEW / PATCHED`) on the 84 main scenarios (100 trials/scenario).
+- `results/ho_groups.txt` is the 3-way group table on the 29 held-out scenarios (200 trials/scenario).
+- `results/sweep2_report.txt` is the effective premature-beat rejection boundary ($d_{50}$, $d_{05}$, and MAD widening activation rate).
+- `results/compare_mirror2_output.txt` is the float64 logic equivalence and float32 boundary diff vs `tests/verify_project.py`.
+- `results/report_tables.md` and `results/summary_f32.txt` are the per-scenario and grouped tables from the initial `legacy` vs pre-gate `new` study that surfaced the low-MAD widening regression.

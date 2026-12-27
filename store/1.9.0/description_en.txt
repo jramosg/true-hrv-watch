@@ -1,0 +1,49 @@
+Morning HRV (heart rate variability), readiness, and recovery test from your Garmin watch and chest strap. Press START and get a clear Green, Amber, or Red call in about a minute.
+
+HRV measures the tiny timing changes between heartbeats. Higher readings vs your normal range usually mean you are rested. Lower readings can point to fatigue, poor sleep, or stress.
+
+WHY A CHEST STRAP?
+Wrist sensors estimate pulse with light and can miss beat-to-beat timing. TrueHRV reads real heartbeat (RR) intervals directly from an ANT+ or Bluetooth strap. If no strap is found, it waits instead of guessing from your wrist. Optical Compare stays on by default so you can record wrist data beside the strap; wrist readings never change your advice. Turn it off in Settings anytime.
+
+YOUR DAILY READINESS GUIDE
+• Green (PROCEED): Train as planned.
+• Amber (REDUCE): Keep it easy today.
+• Red (REST): Focus on rest and recovery.
+
+TWO SIMPLE TESTS
+• Morning HRV: Lie still for 60, 90, 120, or 180 seconds.
+• Orthostatic Test (lie to stand): Lie down (90 or 120 s), stand at the vibration cue (15 s), then stand still (90 or 120 s) to see how your heart reacts to standing.
+• Optional 6 breaths/min breathing guide and 0-60 s calm-down wait.
+
+COMPATIBLE STRAPS (NO PHONE NEEDED)
+Polar H10, Polar H9, Polar Verity Sense, Garmin HRM-Pro, Garmin HRM-Dual, Wahoo TICKR, and standard ANT+ or Bluetooth straps that send RR intervals. BPM-only armbands (such as COROS HRM) show "No RR Intervals!" instead of guessing. If no strap is found, close phone apps holding Bluetooth or choose ANT+ only.
+
+PERSONAL BASELINE, NOT AVERAGES
+• Compares today against your 60-day normal range and 7-day trend, with a 1-10 score (5.0 is your average). Needs 4+ valid days to calibrate.
+• Two-day confirmation keeps one mild dip Green and waits for a second low day, higher resting HR, downward trend, or high standing HR jump before advising Red.
+• Sick or Injury tags stay out of your baseline. Sustained high HRV with low resting HR shows Amber to check food and load.
+
+CLEAN SIGNAL, HONEST RESULTS
+• Filters beats outside 30-200 bpm, outlier spikes (15%, 20%, or 25%), and radio gaps without fake beats, while keeping natural slow-breathing swings.
+• Readings over 10% bad beats or under 20 valid beats are discarded so you can adjust the strap and re-test.
+
+QUICK CHECK-IN AND HABIT INSIGHTS
+• Rate sleep, fatigue, soreness, stress, and readiness (1-5) plus 9 lifestyle tags on the watch. Tag Insights compares your HRV on days with each tag vs without.
+• Or turn off "Watch check-in" to finish in 10 seconds on the web with pre-filled sleep and workouts.
+
+FREE WEB APP AND SIGN UP (TRUE LABS)
+• Sign up free: https://truelabs.jonramos.dev/en/app/
+• Overview: https://truelabs.jonramos.dev/en/
+• Pair watch: https://truelabs.jonramos.dev/link
+• 180+ day trends, Poincaré and spectral charts, filter replay (10-35%), resumable upload (75 days), watch restore, and Intervals.icu sport sync.
+• Live Zone 2 workout lab (TrueAlpha1): https://truelabs.jonramos.dev/alpha1/en/
+
+YOUR DATA, ONLINE OR OFFLINE
+• Optional FIT activity with up to 17 custom fields, including rMSSD, ln(rMSSD), SDNN, pNN50, resting HR, 7-day CV, and wrist comparison.
+• Optional direct Intervals.icu sync and restore in dedicated TrueHRV fields so watch overnight HRV and resting HR stay untouched.
+• Works 100% offline. No ads, no analytics.
+
+COMPATIBLE WATCHES AND DISCLAIMER
+Forerunner (70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fenix 5 Plus / 6 / 7 / 8 / 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6, Instinct AMOLED and Solar. High-res AMOLED icons included.
+
+Not a medical device. Does not diagnose, treat, or prevent any condition. Not affiliated with Garmin, Polar, Wahoo, COROS, or Intervals.icu.

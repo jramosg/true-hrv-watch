@@ -4,30 +4,30 @@ TrueHRV never reads the optical sensor on your wrist. Every number comes from re
 
 TWO TEST PROTOCOLS
 • Morning HRV: single supine reading of 60, 90, 120 or 180 seconds.
-• Guided Orthostatic Test: Supine (90 or 120 s) → 15 s Stand-up → Standing (90 or 120 s). Records supine/standing rMSSD and HR, peak stand HR and delta HR.
+• Guided Orthostatic Test: Supine (90 or 120 s), then 15 s Stand-up, then Standing (90 or 120 s). Records supine/standing rMSSD and HR, peak stand HR and delta HR.
 • Optional 6 breaths/min breathing pacer and 0 / 10 / 15 / 30 / 45 / 60 s stabilization warm-up.
 
 DIRECT STRAP SUPPORT (ANT+ AND BLE)
 Pairs straight to the strap with no phone needed: Polar H10 / H9, Garmin HRM-Pro / HRM-Dual, Wahoo TICKR, or standard ANT+ / BLE straps transmitting RR intervals. Armbands that send BPM only (such as COROS HRM) are rejected with "No RR Intervals!" rather than inventing HRV.
 
 CLEAN SIGNAL, HONEST NUMBERS
-• Rejects beats outside 30–200 bpm, beats deviating from a local median (Strict 15% / Normal 20% / Lenient 25%) and ectopic jumps, while preserving natural 6 breaths/min respiratory sinus arrhythmia swings.
+• Rejects beats outside 30-200 bpm, beats deviating from a local median (Strict 15% / Normal 20% / Lenient 25%) and ectopic jumps, while preserving natural 6 breaths/min respiratory sinus arrhythmia swings.
 • Rejected beats and radio gaps are never bridged, so fake intervals never enter rMSSD.
 • Poor-signal readings (above 10% artifacts or fewer than 20 valid beats) are discarded cleanly so you can fix the strap and re-test.
 
 PERSONAL BASELINE, NOT POPULATION AVERAGES
-• 60-day normal range (SWC): mean ± 0.5 SD of your own ln(rMSSD), compared against your 7-day rolling baseline and athlete-relative 1–10 score (5.0 = your 60-day average).
+• 60-day normal range (SWC): mean ± 0.5 SD of your own ln(rMSSD), compared against your 7-day rolling baseline and athlete-relative 1-10 score (5.0 = your 60-day average).
 • Two-day confirmation keeps isolated dips Green or Amber unless confirmed by a second low day, elevated resting HR, downward trend or high orthostatic delta HR.
 • Readings tagged Sick or Injury are excluded from your baseline (needs 4+ valid days to calibrate): Green = PROCEED, Amber = REDUCE, Red = REST.
 
 FAST CHECK-IN: WATCH OR 10-SECOND WEB FLOW
-• Rate sleep, fatigue, soreness, stress, physical readiness (1–5) and 8 lifestyle tags directly on the watch, with on-watch Tag Insights (SELECT on the 14-day trend) and 14-day consistency tracking.
+• Rate sleep, fatigue, soreness, stress, physical readiness (1-5) and 8 lifestyle tags directly on the watch, with on-watch Tag Insights (SELECT on the 14-day trend) and 14-day consistency tracking.
 • Or disable "Watch check-in" in Settings to quick-save straight to Summary + Cloud sync, then complete your check-in in 10 seconds on the web app with pre-filled sleep and multi-sport training context.
 
 YOUR DATA, YOUR FILES
-• FIT activity saved to Garmin Connect (optional) with up to 13 custom fields (0–12), closed at the end of the measurement so check-in time never skews duration or RR charts.
+• FIT activity saved to Garmin Connect (optional) with up to 13 custom fields (0-12), closed at the end of the measurement so check-in time never skews duration or RR charts.
 • Direct Intervals.icu wellness sync and restore from the watch menu (optional, for watch-only users; entries carry the TrueHRV marker so Garmin overnight HRV never contaminates your morning baseline).
-• Optional TrueHRV Cloud sync (Free Beta — TRUE LABS at https://truehrv.jonramos.dev): pair in seconds for 180+ day trends, Poincaré SD1/SD2, Lomb-Scargle PSD, filter sensitivity replay (10–35%), and automatic Intervals.icu multi-sport sync (Run km, Bike km, Swim m, Strength min) with sport-impact HRV insights. Works 100% offline too. No analytics, no ads.
+• Optional TrueHRV Cloud sync (Free Beta, TRUE LABS at https://truehrv.jonramos.dev): pair in seconds for 180+ day trends, Poincaré SD1/SD2, Lomb-Scargle PSD, filter sensitivity replay (10-35%), and automatic Intervals.icu multi-sport sync (Run km, Bike km, Swim m, Strength min) with sport-impact HRV insights. Works 100% offline too. No analytics, no ads.
 
 COMPATIBLE WATCHES & DISCLAIMER
 Forerunner (70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fenix 5 Plus / 6 / 7 / 8 / 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6, and Instinct AMOLED & Solar models. High-res AMOLED icons included.

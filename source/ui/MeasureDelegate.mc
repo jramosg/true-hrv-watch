@@ -13,6 +13,10 @@ class MeasureDelegate extends WatchUi.BehaviorDelegate {
         return _view.onSelectPressed();
     }
 
+    public function onTap(event as WatchUi.ClickEvent) as Boolean {
+        return _view.onSelectPressed();
+    }
+
     public function onBack() as Boolean {
         return _view.onBackPressed();
     }
