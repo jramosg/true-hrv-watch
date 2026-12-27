@@ -61,6 +61,7 @@ class SensorManager {
 
     private var _ant as AntHrmReceiver?;
     private var _ble as BleHrmReceiver?;
+    private var _watch as WatchSensorReceiver?;
     private var _delegate as MeasureView?;
 
     private var _lockedSource as String = "";
@@ -96,19 +97,32 @@ class SensorManager {
         _savedBleThisRun = false;
         _lastAntErr = ANT_E_NONE;
         _lastBleErr = BLE_E_NONE;
-        if (!_antPinReady) {
+        if (mode != HrvModels.SENSOR_WATCH && !_antPinReady) {
             _antId = AppConfig.getPreferredAntId();
             _antPinT = 0;
             _antPinReady = true;
         }
 
-        openReceivers();
-
+        if (mode == HrvModels.SENSOR_WATCH) {
+            _sensorLabel = HrvModels.SRC_WATCH;
+            var w = new WatchSensorReceiver(self);
+            _watch = w;
+            if (!w.start()) {
+                _watch = null;
+                _status = STATUS_ERROR_NO_RR;
+            }
+        } else {
+            openReceivers();
+        }
         notifyStatus();
     }
 
+    public function getWatchReceiver() as WatchSensorReceiver? {
+        return _watch;
+    }
+
     public function ensureSearching(mode as Number) as Void {
-        if (!_running || _lockedSource.length() > 0) {
+        if (!_running || _mode == HrvModels.SENSOR_WATCH || _lockedSource.length() > 0) {
             return;
         }
         _mode = mode;
@@ -174,6 +188,11 @@ class SensorManager {
         if (b != null) {
             b.stop();
             _ble = null;
+        }
+        var w = _watch;
+        if (w != null) {
+            w.stop();
+            _watch = null;
         }
     }
 
@@ -242,6 +261,11 @@ class SensorManager {
         if (!_running) {
             return;
         }
+        if (_mode == HrvModels.SENSOR_WATCH) {
+            var w = _watch;
+            if (w != null) { w.tick(); }
+            return;
+        }
         _ticks += 1;
         var b = _ble;
         if (b != null) {
@@ -303,10 +327,23 @@ class SensorManager {
         return (b != null) ? b.getDeviceLabel() : "";
     }
 
+    public function noteRecordedBleBeat() as Void {
+        var b = _ble;
+        if (b != null) {
+            b.noteRecordedBeat();
+        }
+    }
+
+    public function getReadingModel() as Number {
+        var b = _ble;
+        return b != null && _lockedSource.equals(HrvModels.SRC_BLE)
+            ? b.getReadingModel() : HrvModels.MODEL_UNKNOWN;
+    }
+
     // --- Callbacks from AntHrmReceiver ---
 
     public function onAntConnected(label as String, deviceId as Number) as Void {
-        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_ANT)) {
+        if (_mode != HrvModels.SENSOR_WATCH && acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_ANT)) {
             _sensorLabel = label;
             _status = STATUS_CONNECTED;
             _lastAntErr = ANT_E_NONE;
@@ -318,14 +355,14 @@ class SensorManager {
     }
 
     public function onAntSearchState() as Void {
-        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_ANT)) {
+        if (_mode != HrvModels.SENSOR_WATCH && acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_ANT)) {
             _status = STATUS_SEARCHING;
             notifyStatus();
         }
     }
 
     public function onAntBeat(hrBpm as Number, rrMs as Float) as Void {
-        if (!_running) {
+        if (!_running || _mode == HrvModels.SENSOR_WATCH) {
             return;
         }
         if (_lockedSource.length() == 0) {
@@ -350,7 +387,7 @@ class SensorManager {
     // --- Callbacks from BleHrmReceiver ---
 
     public function onBleConnected(label as String) as Void {
-        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
+        if (_mode != HrvModels.SENSOR_WATCH && acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
             _sensorLabel = label;
             _status = STATUS_CONNECTED;
             _lastBleErr = BLE_E_NONE;
@@ -359,7 +396,7 @@ class SensorManager {
     }
 
     public function onBleDisconnected() as Void {
-        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
+        if (_mode != HrvModels.SENSOR_WATCH && acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
             var d = _delegate;
             if (_lockedSource.equals(HrvModels.SRC_BLE) && d != null && !_bleGapOpen) {
                 _bleGapOpen = true;
@@ -371,7 +408,7 @@ class SensorManager {
     }
 
     public function onBleBeat(hrBpm as Number, rrMs as Float) as Void {
-        if (!_running) {
+        if (!_running || _mode == HrvModels.SENSOR_WATCH) {
             return;
         }
         if (_lockedSource.length() == 0) {
@@ -384,14 +421,10 @@ class SensorManager {
             var validRr = HrvCalculator.isValidRr(rrMs);
             if (validRr) {
                 _bleGapOpen = false;
-            }
-            if (!_savedBleThisRun && validRr) {
                 var b = _ble;
                 var label = (b != null) ? b.getDeviceLabel() : _sensorLabel;
-                if (label.length() > 0 && !label.equals("BLE HRM")) {
-                    if (!label.equals(_sensorLabel)) {
-                        _sensorLabel = label;
-                    }
+                _sensorLabel = label;
+                if (!_savedBleThisRun && label.length() > 0 && !label.equals("BLE HRM")) {
                     AppConfig.setPreferredBleName(label);
                     _savedBleThisRun = true;
                 }
@@ -404,7 +437,7 @@ class SensorManager {
     }
 
     public function onBleContactChanged(contactLost as Boolean) as Void {
-        if (!_running) {
+        if (!_running || _mode == HrvModels.SENSOR_WATCH) {
             return;
         }
         if (_lockedSource.equals(HrvModels.SRC_BLE) || _lockedSource.length() == 0) {
@@ -420,7 +453,7 @@ class SensorManager {
     }
 
     public function onBleNoRrIntervals(label as String) as Void {
-        if (acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
+        if (_mode != HrvModels.SENSOR_WATCH && acceptsSourceEvent(_running, _lockedSource, HrvModels.SRC_BLE)) {
             var b = _ble;
             if (b != null) {
                 b.stop();
@@ -436,6 +469,34 @@ class SensorManager {
             _sensorLabel = (nextStatus == STATUS_SEARCHING) ? "" : label;
             notifyStatus();
         }
+    }
+
+    // --- Callbacks from WatchSensorReceiver ---
+
+    public function onWatchBeat(hrBpm as Number, rrMs as Float) as Void {
+        if (!_running || _watch == null) { return; }
+        if (_lockedSource.length() == 0) {
+            if (!HrvCalculator.isValidRr(rrMs)) { return; }
+            lockSource(HrvModels.SRC_WATCH);
+        }
+        var d = _delegate;
+        if (d != null) {
+            d.onSensorBeat(hrBpm, rrMs, _lockedSource, _sensorLabel);
+        }
+    }
+
+    public function onWatchBeatGap() as Void {
+        var d = _delegate;
+        if (_running && _lockedSource.equals(HrvModels.SRC_WATCH) && d != null) {
+            d.onSensorBeatGap();
+        }
+    }
+
+    public function onWatchNoIbi() as Void {
+        if (!_running || _watch == null) { return; }
+        _watch = null;
+        _status = STATUS_ERROR_NO_RR;
+        notifyStatus();
     }
 
     private function lockSource(source as String) as Void {

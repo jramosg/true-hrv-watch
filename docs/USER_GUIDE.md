@@ -1,4 +1,4 @@
-# TrueHRV v1.9.0 · Guía de usuario
+# TrueHRV v1.10.0 · Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -27,14 +27,28 @@ Garmin, Polar, Wahoo, COROS ni Intervals.icu.
 
 - Un reloj Garmin compatible (Connect IQ 3.2.0 o superior).
 - La app **TrueHRV** instalada desde [Garmin Connect IQ Store](https://apps.garmin.com/apps/b790225f-3cf1-43fa-ad95-859e65c1fbe1).
-- Una **banda pectoral que envíe intervalos RR** por ANT+ o Bluetooth LE:
-  Polar H10 / H9 / Verity Sense, Garmin HRM-Pro / HRM-Dual, Wahoo TICKR.
-- TrueHRV calcula tu HRV y disposición **únicamente con la banda pectoral**.
-  El ajuste **Comparar óptico** (activado por defecto) registra en paralelo
-  el sensor óptico de muñeca con fines de comparación, pero nunca sustituye
-  a la banda ni afecta a la disposición.
+- Para el test ortostático y el modo Auto, usa una **banda con intervalos
+  RR** por ANT+ o Bluetooth LE, como Polar H10, Garmin HRM-Pro o Wahoo TICKR.
+- Para la HRV matutina también puedes elegir **Ajustes, Modo de sensor, Sensor del reloj**. Si la banda ya está conectada a Garmin, puedes aprovechar
+  esa conexión. Garmin también puede usar la muñeca, que puede ser menos
+  precisa. Túmbate boca arriba y permanece quieto.
+- La etiqueta `WATCH` identifica la vía de Garmin. La app no puede confirmar qué
+  sensor aportó cada latido. Mantén la misma configuración de un día a otro.
+  Estas lecturas tienen una línea base independiente de la banda directa.
 - Brazaletes que solo envían BPM (por ejemplo COROS HRM) **no sirven**: sin RR
   no hay HRV. El reloj mostrará "¡Sin datos RR!".
+
+### Qué modelo se guarda
+
+En una conexión Bluetooth directa, TrueHRV reconoce la Polar H10 y el Polar
+Verity Sense por el nombre que anuncian. Guarda un código de modelo, sin el
+identificador del dispositivo. La H10 es una banda pectoral de ECG. El Verity
+Sense es óptico y puede llevarse en el brazo o en la sien, así que su posición
+queda sin especificar. El reconocimiento del modelo no garantiza que envíe RR.
+
+Si solo se conoce el número ANT+ o Garmin selecciona el sensor, el modelo queda
+sin identificar. En Auto, una H10 que conecte por ANT+ aparecerá como sensor
+externo sin modelo. Si quieres identificarla, elige Solo BLE antes de medir.
 
 ## 2. Configurar la Polar H10
 
@@ -190,6 +204,10 @@ alarmante. Si se repite varios días, tómalo como señal de fatiga acumulada.
 
 Puntuaciones 1 a 5: **sueño, fatiga, agujetas, estrés y disposición física**.
 
+Si has vinculado TrueHRV Cloud, sus interruptores personalizados aparecen
+en **Etiquetas de hábitos**. Marca los que se apliquen ese día. El reloj
+actualiza la configuración del check-in al abrir la app.
+
 **9 etiquetas.**
 
 | Etiqueta | Uso |
@@ -307,7 +325,7 @@ Express) y algunos desde el menú del reloj.
 | Duración de la medición | 60 / 90 / 120 / 180 s | 60 s |
 | Longitud de fase ortostática | 90 + 90 s / 120 + 120 s | 120 s |
 | Estabilización | 0 / 10 / 15 / 30 / 45 / 60 s | 10 s |
-| Modo de sensor | Auto / ANT+ / BLE | Auto |
+| Modo de sensor | Auto / ANT+ / BLE / Sensor del reloj | Auto |
 | Filtro de artefactos | Estricto 15% / Normal 20% / Permisivo 25% | Normal |
 | Respiración guiada | Sí / No | No |
 | Guardar actividad FIT | Sí / No | Sí |
@@ -338,10 +356,13 @@ usa siempre ln(rMSSD).
 
 ### Comparación óptica simultánea
 
+En Forerunner 245, fēnix 6, fēnix 6S y Enduro, el historial es de solo lectura y no está disponible Comparar óptico. Puedes usar Sensor del reloj para la HRV matutina.
+
 El ajuste **Comparar óptico** (`recordOpticalCompare`, activado por defecto y desactivable en Ajustes)
-registra el sensor óptico de la muñeca al mismo tiempo que la banda
-pectoral durante la fase supina para comparar ambas fuentes en Garmin Connect y
-TrueHRV Cloud (incluidos los intervalos ópticos crudos `optical.rr` cuando el reloj está vinculado a Cloud). Si lo desactivas en Ajustes, el sensor óptico no se activa.
+registra una segunda señal de Garmin durante la fase tumbada de una medición
+con banda directa. Si vinculas TrueHRV Cloud, también se envían los intervalos
+crudos en `optical.rr`. Esta comparación se desactiva al medir con Sensor del
+reloj. Los pasos siguientes solo son necesarios para comparar banda y muñeca.
 
 - **Requisito en el reloj Garmin.** Antes de medir, abre **Sensores y
   accesorios** y pon cada banda pectoral guardada (ANT+ y Bluetooth) en
@@ -358,13 +379,13 @@ TrueHRV Cloud (incluidos los intervalos ópticos crudos `optical.rr` cuando el r
   muestra una banda nativa activa (`setup != 3`, `issues & 16`), o si hay
   huecos o cobertura incompleta, los resúmenes `optical_rmssd` y `optical_rhr`
   se descartan (`null`) para no contaminar la comparativa.
-- **Disposición 100% con banda pectoral.** Los datos ópticos nunca modifican
+- **Con banda directa.** Los datos de comparación nunca modifican
   `rmssd`, `rhr`, la puntuación, el baseline de 7/60 días, la recomendación
   Verde/Ámbar/Rojo ni el historial guardado en el reloj.
 
 ### Historial: eliminar lecturas
 
-En la pantalla **Historial** (`UP` desde la pantalla principal, o `DOWN` desde
+En los modelos con borrado disponible, en la pantalla **Historial** (`UP` desde la pantalla principal, o `DOWN` desde
 **Tendencia 14d**) la lectura seleccionada aparece resaltada.
 
 - **START** o un toque sobre la lectura seleccionada (o sobre la línea de ayuda)
@@ -458,7 +479,7 @@ La clave API es privada. No la compartas ni la publiques.
 ## 10. Campos FIT
 
 Con "Guardar actividad FIT" activo, cada test se guarda como actividad
-genérica en Garmin Connect con hasta 17 campos (0 a 16):
+genérica en Garmin Connect con hasta 19 campos (0 a 18):
 
 | # | Campo | Unidad |
 |---|---|---|
@@ -479,6 +500,8 @@ genérica en Garmin Connect con hasta 17 campos (0 a 16):
 | 14 | optical_rhr (solo con Comparar óptico y sin avisos) | bpm |
 | 15 | optical_setup (máscara de bits, solo con Comparar óptico) | nivel |
 | 16 | optical_issues (máscara de bits, solo con Comparar óptico) | nivel |
+| 17 | sensor_source | 0 desconocido, 1 ANT+, 2 BLE, 3 OPT, 4 WATCH |
+| 18 | sensor_model | 0 desconocido, 1 Polar H10, 2 Polar Verity Sense |
 
 La actividad FIT se cierra y guarda en cuanto termina la medición (antes del check-in), de modo que el tiempo total y la gráfica de intervalos RR en Garmin Connect reflejen solo la medición y no el tiempo del check-in. Por ello, el campo `readiness` (campo 7) del archivo FIT guarda la evaluación provisional previa a las etiquetas y puntuaciones subjetivas, mientras que el resumen del reloj, el historial y Intervals.icu sí incluyen tu check-in y tus etiquetas.
 
@@ -499,10 +522,9 @@ La actividad FIT se cierra y guarda en cuanto termina la medición (antes del ch
 
 ### Banda no encontrada
 
-TrueHRV no usa los sensores guardados en el reloj: abre su propio canal ANT+ y
-su propia búsqueda Bluetooth (BLE). Por eso una banda que funciona en una
-actividad del reloj puede no aparecer en TrueHRV. Tras 20 s sin banda, el reloj
-muestra estos consejos; pruébalos en este orden:
+Si la banda ya está conectada a Garmin, tras 20 segundos de búsqueda en
+HRV matutina puedes pulsar START y confirmar el uso del Sensor del reloj.
+Si prefieres la conexión directa por ANT+ o Bluetooth, prueba estos pasos.
 
 1. **Humedece los electrodos** y colócate la banda. Muchas bandas (Garmin HRM
    600, HRM-Pro, Polar H9/H10) no transmiten hasta detectar el pulso.
@@ -527,10 +549,13 @@ reloj, banda, versión de TrueHRV y el protocolo de sensor elegido.
 
 # English summary
 
-**TrueHRV** computes morning HRV (rMSSD), baseline, score, and readiness advice
-exclusively from an external chest strap. **Optical Compare** (on by default)
-can record the wrist optical sensor alongside the chest strap during the
-supine window for benchmarking only. It is a wellness tool, not a
+**TrueHRV** uses a direct chest strap by default. For Morning HRV, select
+**Settings, Sensor Mode, Watch Sensor** to use an already connected strap
+or the wrist through Garmin. Lie still on your back. Wrist timing may be less
+precise. Garmin does not identify the sensor per beat. Readings labeled
+`WATCH` use a separate baseline. Orthostatic tests require a direct strap.
+Optical Compare can record a secondary stream during direct strap measurements.
+It is a wellness tool, not a
 medical device, and is not affiliated with Garmin, Polar, Wahoo, COROS or
 Intervals.icu.
 
@@ -560,6 +585,10 @@ Tag Insights). You need 4 valid days before advice appears. The Home screen also
 shows your 14-day measurement consistency (e.g. `11/14 days`; `6/7 days` on the
 watches that keep 7 days), highlighted in amber when you have fewer than 5
 readings in the last 7 days.
+
+**Custom check-in switches.** Switches configured in TrueHRV Cloud appear
+in **Lifestyle Tags**. Select the ones that apply that day. The watch
+refreshes the check-in configuration when you open the app.
 
 **Tag Insights.** On the **HRV Trend** screen (`DOWN` from Home; its title counts
 the plotted days, up to `14d`), press
@@ -632,7 +661,8 @@ fetches the last 75 days from the portal, imported readings included, and runs
 once right after linking. Not on the Forerunner 245, fēnix 6 / 6S, Enduro or
 Instinct 3 Solar 45 mm.
 
-**History and deleting readings.** The History screen (`UP` from Home, or
+**History and deleting readings:** On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. Watch Sensor remains available for Morning HRV.
+On other models, the History screen (`UP` from Home, or
 `DOWN` from Trends) highlights the selected reading. `START` or a tap on the
 selected row (or on the hint line) deletes that reading (a tap on another row
 selects it first) and `MENU` deletes all readings, always after a
@@ -662,10 +692,14 @@ compares the complete raw beat sequence 1-for-1 against the supine chest strap,
 including rejected beats. If the streams match identically (`issues & 32`),
 pairing is unverified (`setup != 3`, `issues & 16`), or coverage has gaps,
 optical rMSSD and RHR are excluded (`null`). Readiness, baseline, score, and
-watch history stay 100% chest-strap only.
+watch history use only the primary stream.
 
-**FIT.** Up to 17 fields (0-16) are saved per test as a generic-sport activity.
-Fields 13-16 (`optical_rmssd`, `optical_rhr`, `optical_setup`, `optical_issues`)
+**FIT:** up to 19 fields (0 to 18) are saved per test as a generic-sport activity.
+Field 17 (`sensor_source`) identifies the capture route (0 unknown, 1 ANT+,
+2 BLE, 3 OPT, 4 WATCH). Field 18 (`sensor_model`) records a model inferred from
+the direct BLE name (1 Polar H10, 2 Polar Verity Sense). Missing or zero means
+unknown. An ANT+ number or a saved Garmin pairing alone cannot identify the model.
+Fields 13 to 16 (`optical_rmssd`, `optical_rhr`, `optical_setup`, `optical_issues`)
 are added only when Optical Compare is enabled, and `optical_rmssd` /
 `optical_rhr` are written only when `optical_issues == 0`.
 The FIT session is closed and saved immediately when the measurement ends (before
@@ -675,10 +709,9 @@ provisional pre-check-in advice, while the watch summary, history, and
 Intervals.icu include your check-in scores and tags. Turn it off with "Save FIT
 Activity".
 
-**Troubleshooting.** TrueHRV does not use the sensors saved on the watch. It
-opens its own ANT+ channel and its own Bluetooth scan, so a strap that works in
-a watch activity may still not be found. After 20 s with no strap the screen
-reads "No strap yet" and cycles through what to try: wet the strap pads; free
+**Troubleshooting:** If Garmin already holds the strap connection, press
+START after 20 seconds of searching in Morning HRV and confirm Watch Sensor.
+For a direct connection, wet the strap pads; free
 the strap from the phone (a Bluetooth strap connected to an app such as Garmin
 Connect, Polar Beat or Zwift often stops advertising, so close that app or turn off
 the phone's Bluetooth while measuring); set Sensor Protocol to ANT+ Only for

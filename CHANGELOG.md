@@ -15,6 +15,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-26
+
+### Added
+
+- Use Watch Sensor for Morning HRV on compatible Garmin watches, with a source
+  label and its own readiness baseline. The orthostatic test uses a direct strap.
+- Recognize Polar H10 and Verity Sense by direct Bluetooth name. Save the source
+  and recognized model in history, FIT fields 17 and 18, and sync.
+- Show TrueHRV Cloud custom check-in switches in Lifestyle Tags. Refresh check-in
+  configuration when the watch app opens.
+
+### Changed
+
+- Keep history read-only and disable Optical Compare on Forerunner 245, fēnix 6,
+  fēnix 6S and Enduro so morning measurements fit in memory.
+- Update the English and Spanish store listings, privacy policy and user guide
+  with sensor guidance and links to the web app.
+
 ## [1.9.0] - 2026-12-23
 
 ### Added

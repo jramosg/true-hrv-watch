@@ -1,0 +1,111 @@
+TrueHRV 1.10.0: texts for the Connect IQ portal.
+Copy what is between two ##### lines, without the ##### lines.
+Plain text, no angle brackets (the portal rejects them).
+Limit: 4000 characters per field.
+
+
+##### APP NAME (English) (34 chars) #####
+
+TrueHRV: HRV, Readiness & Recovery
+
+##### APP NAME (Spanish) (32 chars) #####
+
+TrueHRV: HRV, VFC y Recuperación
+
+##### DESCRIPTION (English) (2945 chars) #####
+
+Check morning HRV (heart rate variability), readiness and recovery on your Garmin. Use a chest strap or choose Watch Sensor for a lying-down test.
+
+HRV measures the time between heartbeats. TrueHRV compares your reading with your personal range and gives a Green, Amber or Red readiness guide.
+
+CHOOSE YOUR SENSOR
+• Auto looks for a strap over ANT+ and Bluetooth. A direct strap gives consistent beat timing and is required for the orthostatic test.
+• For Morning HRV, choose Settings, Sensor Mode, Watch Sensor on compatible models. Garmin may use a strap connected to the watch or the wrist. The app shows a warning, labels those readings WATCH and keeps their baseline separate. Wrist readings can be less precise.
+• Optical Compare can record a second Garmin signal alongside a direct reading. This secondary signal is for comparison only.
+• On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable.
+
+TWO TESTS
+• Morning HRV: Lie still for 60, 90, 120 or 180 seconds.
+• Orthostatic test: Lie still for 90 or 120 seconds, stand at the vibration cue and stay still for 90 or 120 seconds. See supine and standing rMSSD, resting and peak heart rate and the change on standing.
+• Optional breathing guide at six breaths per minute and a settling period up to 60 seconds.
+
+SENSORS THAT SEND BEAT INTERVALS
+Use a Polar H10, Polar H9, Polar Verity Sense, Garmin HRM-Pro, Garmin HRM-Dual, Wahoo TICKR or another standard ANT+ or Bluetooth sensor that sends RR intervals. Bluetooth direct recognizes Polar H10 and Verity Sense by name. If a sensor sends only beats per minute, the app cannot calculate HRV.
+
+PERSONAL BASELINE AND CHECK-IN
+• Compare your reading with your 60-day range and 7-day trend. The baseline needs at least four valid days. Sick and Injury days stay out of the range.
+• Record sleep, fatigue, soreness, stress, readiness and lifestyle tags. Use custom check-in switches from TrueHRV Cloud in Lifestyle Tags.
+• Review your HRV history and trends on the watch. Tag Insights compares readings on days with and without each tag on supported watches.
+
+YOUR DATA, ONLINE OR OFFLINE
+• Save a FIT activity with beat intervals, HRV metrics, sensor source and recognized Bluetooth model.
+• Send readings to dedicated TrueHRV fields in Intervals.icu without replacing Garmin's overnight HRV or resting heart rate.
+• Link TrueHRV Cloud for longer trends, charts, sync, restore and export. Sign up free at https://truelabs.jonramos.dev/en/app/ and pair at https://truelabs.jonramos.dev/link.
+• The watch app works offline, with no ads or analytics.
+
+COMPATIBLE WATCHES
+Check the device list on this page. Supported families include Forerunner, fēnix, epix, Enduro, MARQ, Descent, D2, Approach, Venu, vívoactive and Instinct.
+
+TrueHRV is a wellness and training tool. It does not diagnose, treat or prevent any condition. TrueHRV is independent of Garmin, Polar, Wahoo, COROS and Intervals.icu.
+
+##### DESCRIPTION (Spanish) (3270 chars) #####
+
+Mide la HRV o VFC (variabilidad de la frecuencia cardiaca), la disposición y la recuperación matutinas con tu Garmin. Usa una banda pectoral o elige Sensor del reloj para una prueba tumbado.
+
+La HRV mide el tiempo entre latidos. TrueHRV compara tu medición con tu rango personal y muestra una guía Verde, Ámbar o Roja.
+
+ELIGE EL SENSOR
+• Automático busca una banda por ANT+ y Bluetooth. La conexión directa ofrece intervalos más consistentes y se requiere para el test ortostático.
+• Para la HRV matutina, elige Ajustes, Modo de sensor, Sensor del reloj en modelos compatibles. Garmin puede usar una banda conectada al reloj o la muñeca. La app muestra un aviso, identifica estas lecturas como WATCH y mantiene una línea base separada. La muñeca puede ser menos precisa.
+• Comparar óptico puede registrar una segunda señal de Garmin junto con una lectura directa. La señal secundaria sirve para comparar.
+• En Forerunner 245, fēnix 6, fēnix 6S y Enduro, el historial es de solo lectura y no está disponible Comparar óptico.
+
+DOS PRUEBAS
+• HRV matutina. Túmbate quieto durante 60, 90, 120 o 180 segundos.
+• Test ortostático. Túmbate durante 90 o 120 segundos, ponte de pie cuando vibre el reloj y quédate quieto durante 90 o 120 segundos. Consulta rMSSD tumbado y de pie, frecuencia cardiaca en reposo y máxima y el cambio al levantarte.
+• Guía de respiración opcional de seis respiraciones por minuto y espera previa de hasta 60 segundos.
+
+SENSORES QUE ENVÍAN INTERVALOS ENTRE LATIDOS
+Usa Polar H10, Polar H9, Polar Verity Sense, Garmin HRM-Pro, Garmin HRM-Dual, Wahoo TICKR u otro sensor ANT+ o Bluetooth que envíe intervalos RR. El Bluetooth directo reconoce la Polar H10 y el Polar Verity Sense por nombre. Si un sensor solo envía pulsaciones por minuto, la app no puede calcular la HRV.
+
+LÍNEA BASE PERSONAL Y CHECK-IN
+• Compara tu lectura con tu rango de 60 días y tu tendencia de 7 días. La línea base necesita al menos cuatro días válidos. Los días de enfermedad o lesión quedan fuera del rango.
+• Registra sueño, fatiga, agujetas, estrés, disposición y etiquetas de hábitos. Usa interruptores de check-in de TrueHRV Cloud en Etiquetas de hábitos.
+• Consulta el historial y las tendencias en el reloj. En los modelos compatibles, Tus etiquetas compara tus lecturas en días con y sin cada etiqueta.
+
+TUS DATOS, CON O SIN INTERNET
+• Guarda una actividad FIT con intervalos entre latidos, métricas de HRV, origen del sensor y modelo Bluetooth reconocido.
+• Envía lecturas a los campos de TrueHRV en Intervals.icu sin sustituir la HRV nocturna ni la frecuencia cardiaca en reposo de Garmin.
+• Vincula TrueHRV Cloud para consultar tendencias más largas y gráficos, sincronizar, restaurar y exportar. Regístrate gratis en https://truelabs.jonramos.dev/es/app/ y vincula el reloj en https://truelabs.jonramos.dev/link.
+• La app del reloj funciona sin internet, sin anuncios ni estadísticas de uso.
+
+RELOJES COMPATIBLES
+Consulta la lista de dispositivos de esta página. Incluye modelos de las familias Forerunner, fēnix, epix, Enduro, MARQ, Descent, D2, Approach, Venu, vívoactive e Instinct.
+
+TrueHRV es una herramienta de bienestar y entrenamiento. No diagnostica, trata ni previene enfermedades. TrueHRV es independiente de Garmin, Polar, Wahoo, COROS e Intervals.icu.
+
+##### WHAT'S NEW (English) (716 chars) #####
+
+What's new in 1.10.0
+
+Morning HRV can use Watch Sensor on compatible watches. Garmin may use a connected strap or your wrist. Readings are labeled and use a separate baseline. The orthostatic test still requires a direct strap connection.
+
+TrueHRV recognizes Polar H10 and Verity Sense by name when connected directly over Bluetooth. The source and recognized model are saved with the reading and included in FIT and sync.
+
+On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. These watches can still use Watch Sensor for Morning HRV.
+
+Custom check-in switches from TrueHRV Cloud appear in Lifestyle Tags. The watch refreshes the check-in configuration on launch.
+
+##### WHAT'S NEW (Spanish) (780 chars) #####
+
+Novedades de la 1.10.0
+
+Puedes medir la HRV matutina con Sensor del reloj en modelos compatibles. Garmin puede usar una banda conectada o la muñeca. Estas mediciones quedan identificadas y tienen su propia línea base. El test ortostático requiere conexión directa a la banda.
+
+TrueHRV reconoce por nombre la Polar H10 y el Polar Verity Sense por Bluetooth directo. El origen y el modelo reconocido se guardan con la lectura y se incluyen en el FIT y la sincronización.
+
+En Forerunner 245, fēnix 6, fēnix 6S y Enduro, el historial es de solo lectura y no está disponible Comparar óptico. Puedes usar Sensor del reloj para la HRV matutina.
+
+Los interruptores de check-in de TrueHRV Cloud aparecen en Etiquetas de hábitos. El reloj actualiza la configuración del check-in al iniciar.
+
+##### END #####
