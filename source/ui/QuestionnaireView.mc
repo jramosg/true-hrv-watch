@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -147,7 +148,7 @@ class QuestionnaireView extends WatchUi.View {
 
         Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.77f).toNumber(), Theme.MUTED, uiText(Rez.Strings.QuestHint), null);
         var backRes = (_step == 0) ? Rez.Strings.QuestSkip : Rez.Strings.QuestBack;
-        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(backRes) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY, Application.loadResource(backRes) as String, null);
     }
 
     private function getQuestionLabel(step as Number) as String {

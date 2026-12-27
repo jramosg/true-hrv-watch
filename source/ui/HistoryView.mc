@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -36,7 +37,7 @@ class HistoryView extends WatchUi.View {
     (:regular)
     private function loadDeleteHint() as Void {
         var isTouch = System.getDeviceSettings().isTouchScreen;
-        _hintStr = WatchUi.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
+        _hintStr = Application.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
     }
 
     // The history is loaded once, on the first show. Returning from a
