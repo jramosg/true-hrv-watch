@@ -5,7 +5,6 @@ import Toybox.Math;
 import Toybox.StringUtil;
 import Toybox.System;
 import Toybox.Time;
-import Toybox.WatchUi;
 
 // The Intervals.icu wellness notes (`comments`) are shared: TrueHRV writes
 // one line there and the user writes the rest in Intervals.icu.
@@ -197,13 +196,13 @@ class IntervalsSync {
     }
 
     public static function errorLabel(err as Number) as String {
-        if (err == ERR_DISABLED) { return WatchUi.loadResource(Rez.Strings.SyncErrDisabled) as String; }
-        if (err == ERR_NO_KEY) { return WatchUi.loadResource(Rez.Strings.SyncErrNoKey) as String; }
-        if (err == ERR_OFFLINE) { return WatchUi.loadResource(Rez.Strings.SyncErrOffline) as String; }
-        if (err == ERR_AUTH) { return WatchUi.loadResource(Rez.Strings.SyncErrAuth) as String; }
-        if (err == ERR_RATE_LIMIT) { return WatchUi.loadResource(Rez.Strings.SyncErrRateLimit) as String; }
-        if (err == ERR_NETWORK) { return WatchUi.loadResource(Rez.Strings.SyncErrNetwork) as String; }
-        return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+        if (err == ERR_DISABLED) { return Application.loadResource(Rez.Strings.SyncErrDisabled) as String; }
+        if (err == ERR_NO_KEY) { return Application.loadResource(Rez.Strings.SyncErrNoKey) as String; }
+        if (err == ERR_OFFLINE) { return Application.loadResource(Rez.Strings.SyncErrOffline) as String; }
+        if (err == ERR_AUTH) { return Application.loadResource(Rez.Strings.SyncErrAuth) as String; }
+        if (err == ERR_RATE_LIMIT) { return Application.loadResource(Rez.Strings.SyncErrRateLimit) as String; }
+        if (err == ERR_NETWORK) { return Application.loadResource(Rez.Strings.SyncErrNetwork) as String; }
+        return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
     }
 
     public function syncRecord(rec as HrvModels.DailyRecord, callback as Method?) as Boolean {

@@ -123,42 +123,89 @@ def validate_portal_field(label, text):
         )
 
 
+def store_versions():
+    """Return numeric store versions, oldest first."""
+    store_dir = os.path.join(ROOT, "store")
+    return sorted(
+        (name for name in os.listdir(store_dir)
+         if re.fullmatch(r"\d+\.\d+\.\d+", name)),
+        key=lambda name: tuple(int(part) for part in name.split(".")),
+    )
+
+
+def previous_store_version(v):
+    """Return the preceding numeric store version, if one exists."""
+    versions = store_versions()
+    index = versions.index(v)
+    return versions[index - 1] if index else None
+
+
+def previous_portal_field(v, field):
+    """Read the most recent explicit field value from an earlier bundle."""
+    versions = store_versions()
+    index = versions.index(v)
+    pattern = re.compile(
+        rf"##### {re.escape(field)} \(\d+ chars\) #####\n\n"
+        rf"(.*?)(?=\n\n#####)",
+        re.DOTALL,
+    )
+    for previous in reversed(versions[:index]):
+        paste_path = f"store/{previous}/PASTE_IN_PORTAL.txt"
+        if not os.path.exists(os.path.join(ROOT, paste_path)):
+            continue
+        match = pattern.search(read(paste_path))
+        if match:
+            return match.group(1).strip()
+    return None
+
+
 def build_paste_in_portal(v):
-    """Assemble `store/<v>/PASTE_IN_PORTAL.txt` from the four localized .txt files."""
+    """Assemble `store/<v>/PASTE_IN_PORTAL.txt` from localized text files."""
     desc_en = read(f"store/{v}/description_en.txt").strip()
     desc_es = read(f"store/{v}/description_es.txt").strip()
     new_en = read(f"store/{v}/whats_new_en.txt").strip()
     new_es = read(f"store/{v}/whats_new_es.txt").strip()
 
-    for label, text in (
-        ("APP NAME (English)", APP_NAME_EN),
-        ("APP NAME (Spanish)", APP_NAME_ES),
-        (f"store/{v}/description_en.txt", desc_en),
-        (f"store/{v}/description_es.txt", desc_es),
-        (f"store/{v}/whats_new_en.txt", new_en),
-        (f"store/{v}/whats_new_es.txt", new_es),
-    ):
+    previous = previous_store_version(v)
+    sections = []
+    previous_name_en = previous_portal_field(v, "APP NAME (English)")
+    previous_name_es = previous_portal_field(v, "APP NAME (Spanish)")
+    if previous is None:
+        previous_desc_en = previous_desc_es = None
+    else:
+        previous_desc_en = read(
+            f"store/{previous}/description_en.txt").strip()
+        previous_desc_es = read(
+            f"store/{previous}/description_es.txt").strip()
+
+    if previous_name_en is None or APP_NAME_EN != previous_name_en:
+        sections.append(("APP NAME (English)", APP_NAME_EN))
+    if previous_name_es is None or APP_NAME_ES != previous_name_es:
+        sections.append(("APP NAME (Spanish)", APP_NAME_ES))
+    if previous_desc_en is None or desc_en != previous_desc_en:
+        sections.append(("DESCRIPTION (English)", desc_en))
+    if previous_desc_es is None or desc_es != previous_desc_es:
+        sections.append(("DESCRIPTION (Spanish)", desc_es))
+    sections.extend([
+        ("WHAT'S NEW (English)", new_en),
+        ("WHAT'S NEW (Spanish)", new_es),
+    ])
+
+    for label, text in sections:
         validate_portal_field(label, text)
 
     bundle = (
         f"TrueHRV {v}: texts for the Connect IQ portal.\n"
         "Copy what is between two ##### lines, without the ##### lines.\n"
+        "APP NAME and DESCRIPTION appear only when changed from the previous version.\n"
         "Plain text, no angle brackets (the portal rejects them).\n"
         f"Limit: {PORTAL_CHAR_LIMIT} characters per field.\n\n\n"
-        f"##### APP NAME (English) ({len(APP_NAME_EN)} chars) #####\n\n"
-        f"{APP_NAME_EN}\n\n"
-        f"##### APP NAME (Spanish) ({len(APP_NAME_ES)} chars) #####\n\n"
-        f"{APP_NAME_ES}\n\n"
-        f"##### DESCRIPTION (English) ({len(desc_en)} chars) #####\n\n"
-        f"{desc_en}\n\n"
-        f"##### DESCRIPTION (Spanish) ({len(desc_es)} chars) #####\n\n"
-        f"{desc_es}\n\n"
-        f"##### WHAT'S NEW (English) ({len(new_en)} chars) #####\n\n"
-        f"{new_en}\n\n"
-        f"##### WHAT'S NEW (Spanish) ({len(new_es)} chars) #####\n\n"
-        f"{new_es}\n\n"
-        "##### END #####\n"
     )
+    bundle += "\n\n".join(
+        f"##### {label} ({len(text)} chars) #####\n\n{text}"
+        for label, text in sections
+    )
+    bundle += "\n\n##### END #####\n"
     out_rel = f"store/{v}/PASTE_IN_PORTAL.txt"
     write(out_rel, bundle)
     return {

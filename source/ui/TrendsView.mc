@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -34,7 +35,7 @@ class TrendsView extends WatchUi.View {
         var metric = (status != null) ? status.metric : HrvModels.METRIC_LN_RMSSD;
         var norm = metric == HrvModels.METRIC_NORMALISED;
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(WatchUi.loadResource(
+        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(Application.loadResource(
             norm ? Rez.Strings.TrendsTitleNorm : Rez.Strings.TrendsTitle) as String, [shown]), null);
 
         if (recent.size() < 2 || status == null) {

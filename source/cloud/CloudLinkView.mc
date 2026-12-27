@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Communications;
 import Toybox.Graphics;
@@ -239,7 +240,7 @@ class CloudLinkView extends WatchUi.View {
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.16f).toNumber(), Graphics.FONT_XTINY,
-            WatchUi.loadResource(Rez.Strings.CloudLinkTitle) as String, null);
+            Application.loadResource(Rez.Strings.CloudLinkTitle) as String, null);
 
         if (_stage == STAGE_WAIT) {
             dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
@@ -248,18 +249,18 @@ class CloudLinkView extends WatchUi.View {
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.52f).toNumber(), Graphics.FONT_MEDIUM, _userCode, null);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.CloudLinkWaiting) as String, null);
+                Application.loadResource(Rez.Strings.CloudLinkWaiting) as String, null);
         } else if (_stage == STAGE_DONE) {
             dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.50f).toNumber(), Graphics.FONT_MEDIUM,
-                WatchUi.loadResource(Rez.Strings.CloudLinkDone) as String, null);
+                Application.loadResource(Rez.Strings.CloudLinkDone) as String, null);
         } else if (_stage == STAGE_ERROR) {
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.46f).toNumber(), Graphics.FONT_SMALL,
-                WatchUi.loadResource(_errorRes) as String, null);
+                Application.loadResource(_errorRes) as String, null);
             dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * 0.68f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.CloudLinkRetry) as String, null);
+                Application.loadResource(Rez.Strings.CloudLinkRetry) as String, null);
         } else {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.50f).toNumber(), Graphics.FONT_SMALL, "...", null);

@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -550,5 +551,5 @@ module Theme {
 }
 
 function uiText(id as Lang.ResourceId) as String {
-    return WatchUi.loadResource(id) as String;
+    return Application.loadResource(id) as String;
 }
