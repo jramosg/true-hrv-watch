@@ -1,6 +1,6 @@
-# Repository Instructions (`true-hrv-watch`)
+# Repository instructions (`true-hrv-watch`)
 
-## Cutting Releases
+## Cutting releases
 
 Follow SemVer (`vMAJOR.MINOR.PATCH`) on `main` for every Connect IQ Store release:
 
@@ -9,7 +9,7 @@ Follow SemVer (`vMAJOR.MINOR.PATCH`) on `main` for every Connect IQ Store releas
 - **Major (`vX+1.0.0`)**: breaking protocol/data changes or major engine/UX overhauls.
 - **Skip a release** for docs-only updates or internal CI/test chores that do not ship a new `.iq` package.
 
-### Release Checklist
+### Release checklist
 1. Ensure `main` passes all project verification and unit tests.
 2. Update version metadata and store notes/changelog (`store/`, `docs/`) before tagging.
 3. Build and validate the `.iq` export for Connect IQ Store submission.

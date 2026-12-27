@@ -1,0 +1,9 @@
+What's new in 1.10.0
+
+Morning HRV can use Watch Sensor on compatible watches. Garmin may use a connected strap or your wrist. Readings are labeled and use a separate baseline. The orthostatic test still requires a direct strap connection.
+
+TrueHRV recognizes Polar H10 and Verity Sense by name when connected directly over Bluetooth. The source and recognized model are saved with the reading and included in FIT and sync.
+
+On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. These watches can still use Watch Sensor for Morning HRV.
+
+Custom check-in switches from TrueHRV Cloud appear in Lifestyle Tags. The watch refreshes the check-in configuration on launch.
