@@ -26,12 +26,13 @@ base.resourcePath = resources
 # keep 0 bytes (fr245 stub, and the fenix7pro client while unlinked), and it
 # fails when a hook leaks. It sees memory that stays allocated, not a transient
 # peak, and not how much heap the real app has free.
-base.excludeAnnotations = nocloud;solar
-enduro.excludeAnnotations = cloud;cloudtest;bigtest;solar
-fenix6.excludeAnnotations = cloud;cloudtest;bigtest;solar
-fenix6s.excludeAnnotations = cloud;cloudtest;bigtest;solar
-fr245.excludeAnnotations = cloud;cloudtest;bigtest;solar
-instinct3solar45mm.excludeAnnotations = cloud;cloudtest;bigtest;nosolar
+# Insights needs 13 days, so it cannot open on the five 7-record watches.
+base.excludeAnnotations = nocloud;solar;noinsights;lowmem
+enduro.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular
+fenix6.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular
+fenix6s.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular
+fr245.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular
+instinct3solar45mm.excludeAnnotations = cloud;cloudtest;bigtest;insights;nosolar;lowmem
 
 # The compact layout of the Instinct 3 Solar (Theme.slot, drawFitted, ...) is
 # annotated `solar`; every other watch excludes it and gets the `nosolar`

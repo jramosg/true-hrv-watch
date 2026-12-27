@@ -5,7 +5,7 @@
 Please **do not open a public issue** for a security problem.
 
 Report it privately through GitHub:
-[Security → Report a vulnerability](../../security/advisories/new).
+[Security, then Report a vulnerability](../../security/advisories/new).
 
 Include what you found, how to reproduce it and what you think the impact is.
 You will get an answer within 7 days. Fixes for confirmed issues are released

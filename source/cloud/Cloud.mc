@@ -238,6 +238,9 @@ module Cloud {
             var fa = ea as Array;
             if (!(fa[0] instanceof String) || !(fa[1] instanceof String) || !(fa[2] instanceof Array)) { return false; }
             if (!(fa[0] as String).equals(eb[0] as String) || !(fa[1] as String).equals(eb[1] as String)) { return false; }
+            var offA = (fa.size() >= 4 && (fa[3] instanceof Number)) ? fa[3] : 0;
+            var offB = (eb.size() >= 4 && (eb[3] instanceof Number)) ? eb[3] : 0;
+            if (offA != offB) { return false; }
             var oa = fa[2] as Array;
             var ob = eb[2] as Array;
             if (oa.size() != ob.size()) { return false; }
@@ -250,6 +253,25 @@ module Cloud {
                     return false;
                 }
             }
+        }
+        var rawTa = da.get("toggles");
+        var rawTb = b.get("toggles");
+        var ta = (rawTa instanceof Array) ? (rawTa as Array) : ([] as Array);
+        var tb = (rawTb instanceof Array) ? (rawTb as Array) : ([] as Array);
+        if (ta.size() != tb.size()) {
+            return false;
+        }
+        for (var k = 0; k < ta.size(); k++) {
+            var ea2 = ta[k];
+            var eb2 = tb[k] as Array;
+            if (!(ea2 instanceof Array) || (ea2 as Array).size() < 3) { return false; }
+            var ga = ea2 as Array;
+            if (!(ga[0] instanceof String) || !(ga[1] instanceof String)) { return false; }
+            if (!(ga[0] as String).equals(eb2[0] as String) || !(ga[1] as String).equals(eb2[1] as String)) { return false; }
+            if (ga[2] == null || eb2[2] == null || !ga[2].equals(eb2[2])) { return false; }
+            var tOffA = (ga.size() >= 4 && (ga[3] instanceof Number)) ? ga[3] : 0;
+            var tOffB = (eb2.size() >= 4 && (eb2[3] instanceof Number)) ? eb2[3] : 0;
+            if (tOffA != tOffB) { return false; }
         }
         return true;
     }
@@ -279,7 +301,11 @@ module Cloud {
         var askObj = cfg.get("ask");
         var ask = (askObj instanceof Number) ? ((askObj as Number) & AppConfig.ASK_ALL) : AppConfig.ASK_ALL;
         var slots = AppConfig.sanitizeCustomSlots(cfg.get("slots"));
+        var toggles = AppConfig.sanitizeCustomToggles(cfg.get("toggles"), slots);
         var clean = { "ask" => ask, "slots" => slots } as Dictionary<String, Object>;
+        if (toggles.size() > 0) {
+            clean.put("toggles", toggles);
+        }
         try {
             if (!checkinConfigEquals(Storage.getValue(AppConfig.CHECKIN_CONFIG_STORE), clean)) {
                 Storage.setValue(AppConfig.CHECKIN_CONFIG_STORE, clean);
@@ -682,7 +708,7 @@ module Cloud {
                 "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
                 "guided_breathing" => AppConfig.isGuidedBreathing(),
                 "readiness_metric" => AppConfig.getReadinessMetric(),
-                "sensor" => rec.src
+                "sensor" => uploadSensor(rec.src)
             },
             "summary" => summary,
             "checkin" => checkin,
@@ -690,6 +716,7 @@ module Cloud {
             "advice" => rec.advice
         } as Dictionary<String, Object>;
 
+        addSensorModel(payload, rec);
         if (rec.customFields != null && rec.customFields.size() > 0) {
             payload.put("custom_fields", rec.customFields as Object);
         }
@@ -758,11 +785,7 @@ module Cloud {
         if (dur < 20 || dur > 900) {
             dur = cfg.get("default_duration_sec") as Number;
         }
-        var sensor = rec.src;
-        if (sensor.length() > 16) {
-            var sub = sensor.substring(0, 16);
-            if (sub != null) { sensor = sub; }
-        }
+        var sensor = uploadSensor(rec.src);
         var score = (rec.score >= 0.0f && rec.score <= 10.0f) ? rec.score : 1.0f;
         var art = (rec.artPct >= 0.0f && rec.artPct <= 100.0f) ? rec.artPct : 0.0f;
         var quality = (art > 5.0f) ? HrvModels.QUALITY_FAIR : HrvModels.QUALITY_GOOD;
@@ -814,6 +837,7 @@ module Cloud {
             "tags" => tags,
             "advice" => advice
         } as Dictionary<String, Object>;
+        addSensorModel(payload, rec);
         if (rec.customFields != null && rec.customFields.size() > 0) {
             payload.put("custom_fields", rec.customFields as Object);
         }
@@ -826,6 +850,23 @@ module Cloud {
         return buildSummaryPayloadWithConfig(rec, readSummaryConfig());
     }
 
+    function uploadSensor(src as String) as String {
+        // Old history may contain arbitrary text. Never send a device name.
+        return HrvModels.fitSensorSourceCode(src) != 0
+            || src.equals(HrvModels.SRC_RESTORED) ? src : "";
+    }
+
+    function addSensorModel(
+        payload as Dictionary<String, Object>,
+        rec as HrvModels.DailyRecord
+    ) as Void {
+        var code = HrvModels.sensorModelCode(rec.src, rec.sensorModel);
+        if (code != null) {
+            var config = payload["config"] as Dictionary;
+            config.put("sensor_code", code);
+        }
+    }
+
     function flush() as Void {
         startBackfill();
         if (!isLinked()) {
@@ -836,17 +877,18 @@ module Cloud {
             bf.resume();
         }
         // A probe that fails is tried again at the next flush (CloudRestore
-        // resets `_probed`).
-        if (!_probed && _restore == null && isLinked()) {
-            _probed = true;
-            var known = null;
-            var customKnown = null;
+        // resets `_probed`). Probe once per launch when the outbox is empty so
+        // check-in config edits arrive before the next morning reading, or
+        // immediately whenever either skip store has never been fetched.
+        if (!_probed && _restore == null && _backfill == null && isLinked()) {
+            var missingSkip = false;
             try {
-                known = Storage.getValue(AppConfig.INTERVALS_SKIP_STORE);
-                customKnown = Storage.getValue(AppConfig.CUSTOM_SKIP_STORE);
+                missingSkip = (Storage.getValue(AppConfig.INTERVALS_SKIP_STORE) == null
+                    || Storage.getValue(AppConfig.CUSTOM_SKIP_STORE) == null);
             } catch (ex) {
             }
-            if (known == null || customKnown == null) {
+            if (readOutbox().size() == 0 || missingSkip) {
+                _probed = true;
                 restore(null, true);
             }
         }
@@ -1112,6 +1154,7 @@ class CloudSync {
             Cloud.setPlanLimit(false);
             Cloud.saveSkip(data);
             Cloud.saveCheckinConfig(data);
+            Cloud._probed = true;
         }
         if (responseCode == 422) {
             var box = Cloud.readOutbox();
@@ -1322,8 +1365,7 @@ class CloudRestore {
                 if (rec.lnRmssd <= 0.0f) {
                     rec.lnRmssd = Math.ln(rec.rmssd).toFloat();
                 }
-                rec.src = HrvModels.SRC_RESTORED;
-                rec.synced = true;
+                rec.markRestored();
                 rec.advice = HrvModels.ADVICE_BUILDING;
                 out.add(rec);
             }
@@ -1460,7 +1502,7 @@ class CloudBackfill {
             for (var i = records.size() - 1; i >= 0 && eligible.size() < MAX_DAYS; i--) {
                 var rec = records[i];
                 if (rec.ts <= lower || rec.ts > upper || rec.ts <= cursor
-                        || rec.src.equals(HrvModels.SRC_RESTORED)
+                        || rec.restored || rec.src.equals(HrvModels.SRC_RESTORED)
                         || rec.date.length() != 10 || dates.hasKey(rec.date)
                         || rec.rmssd <= 0.0f || rec.rmssd > 2000.0f) {
                     continue;
@@ -1543,6 +1585,7 @@ class CloudBackfill {
             Cloud._forbidden = false;
             Cloud.saveSkip(data);
             Cloud.saveCheckinConfig(data);
+            Cloud._probed = true;
             advance();
         } else if (responseCode == 422) {
             if (_singleDay && _sentCustom && !_stripCustom) {

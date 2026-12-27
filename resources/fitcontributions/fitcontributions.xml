@@ -17,5 +17,7 @@
         <fitField id="14" displayInActivitySummary="true" sortOrder="14" precision="0" dataLabel="@Strings.FitOptRhrLabel" unitLabel="@Strings.UnitBpm"/>
         <fitField id="15" displayInActivitySummary="false" sortOrder="15" precision="0" dataLabel="@Strings.FitOptSetupLabel" unitLabel="@Strings.UnitLevel"/>
         <fitField id="16" displayInActivitySummary="false" sortOrder="16" precision="0" dataLabel="@Strings.FitOptIssuesLabel" unitLabel="@Strings.UnitLevel"/>
+        <fitField id="17" displayInActivitySummary="false" sortOrder="17" precision="0" dataLabel="@Strings.FitSensorSourceLabel" unitLabel="@Strings.UnitLevel"/>
+        <fitField id="18" displayInActivitySummary="false" sortOrder="18" precision="0" dataLabel="@Strings.FitSensorModelLabel" unitLabel="@Strings.UnitLevel"/>
     </fitContributions>
 </resources>
