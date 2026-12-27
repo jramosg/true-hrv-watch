@@ -1,6 +1,6 @@
+import Toybox.Application;
 import Toybox.Lang;
 import Toybox.Time;
-import Toybox.WatchUi;
 
 module HrvModels {
     // Test protocols
@@ -116,7 +116,7 @@ module HrvModels {
             return "";
         }
         var masks = tagBits();
-        var rest = WatchUi.loadResource(Rez.Strings.TagShortList) as String;
+        var rest = Application.loadResource(Rez.Strings.TagShortList) as String;
         var out = "";
         for (var i = 0; i < masks.size(); i++) {
             var sep = rest.find("|");
