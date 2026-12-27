@@ -36,5 +36,9 @@
         <string id="SummaryRangeAbove">Alto</string>
         <string id="SummaryRangeWithin">Normal</string>
         <string id="SummaryRangeBelow">Bajo</string>
+        <string id="TipUseWatch">START: Reloj</string>
+        <string id="WatchWarnConfirm">Banda o muñeca|Muñeca menos|precisa. Túmbate</string>
+        <string id="MeasureWatchOrtho">Orto: banda</string>
+        <string id="MeasureWatchNoIbi">Sin IBI: banda</string>
     </strings>
 </resources>

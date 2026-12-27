@@ -157,7 +157,7 @@ module HistoryStore {
         var prefix = [] as Array<HrvModels.DailyRecord>;
         for (var i = 0; i < merged.size(); i++) {
             var cur = merged[i];
-            if (cur.src.equals(HrvModels.SRC_RESTORED) && hasDateKey(addedDates, cur.date)) {
+            if ((cur.restored || cur.src.equals(HrvModels.SRC_RESTORED)) && hasDateKey(addedDates, cur.date)) {
                 var status = BaselineEngine.evaluate(cur, prefix);
                 cur.advice = status.adviceCode;
             }
@@ -177,6 +177,8 @@ module HistoryStore {
                 var arr = raw as Array;
                 for (var i = 0; i < arr.size(); i++) {
                     var item = arr[i];
+                    // Release each stored row as its DailyRecord takes its place.
+                    arr[i] = null;
                     if (item instanceof Array) {
                         result.add(HrvModels.DailyRecord.fromCompact(item as Array<Object?>));
                     } else if (item instanceof Dictionary) {
@@ -211,6 +213,13 @@ module HistoryStore {
         }
     }
 
+    (:lowmem)
+    const RELEASE_PACKED_ROWS = true;
+    (:regular)
+    const RELEASE_PACKED_ROWS = false;
+
+    // On small watches this consumes the input while packing it. Callers
+    // must release the history after saving and reload it for another use.
     function saveHistoryOnly(records as Array<HrvModels.DailyRecord>) as Boolean {
         var raw = [] as Array<Storage.ValueType>;
         var startIdx = 0;
@@ -218,8 +227,14 @@ module HistoryStore {
         if (records.size() > cap) {
             startIdx = records.size() - cap;
         }
-        for (var i = startIdx; i < records.size(); i++) {
-            raw.add(records[i].toCompact() as Storage.ValueType);
+        for (var i = 0; i < records.size(); i++) {
+            if (i >= startIdx) {
+                raw.add(records[i].toCompact() as Storage.ValueType);
+            }
+            if (RELEASE_PACKED_ROWS) {
+                // Keep only the newest record alive for the glance summary.
+                records[i] = records[records.size() - 1];
+            }
         }
         try {
             Storage.setValue(STORAGE_KEY, raw);
@@ -267,6 +282,7 @@ module HistoryStore {
     // saves it. The newest remaining record gets its advice and score
     // recomputed so HomeView and GlanceView agree; older records keep what
     // was recorded on their day. An empty result clears the stored keys.
+    (:regular)
     function deleteRecordFrom(
         all as Array<HrvModels.DailyRecord>,
         dateStr as String
@@ -300,12 +316,14 @@ module HistoryStore {
     // enforce it) and the app dies on start-up or when the metric is switched.
     const RESCORE_CHUNK = 5;
     const RESCORE_TICK_MS = 60;
+    (:regular)
     var _rescorer as MetricRescorer? = null;
 
     // Re-scores every stored day when the readiness metric changed since the
     // stored advice was computed, so History, Home and the glance agree with
     // the new setting. Cheap when nothing changed: one Storage read. The work
     // runs in small timer steps; until it ends the old advice stays shown.
+    (:regular)
     function refreshForMetric() as Void {
         var metric = AppConfig.getReadinessMetric();
         var last = Storage.getValue(AppConfig.SCORED_METRIC_STORE);
@@ -334,6 +352,31 @@ module HistoryStore {
         _rescorer.start();
     }
 
+    // A seven-day history is bounded to 28 record visits. Avoid the
+    // long-history timer, cancellation and merge path on legacy watches.
+    (:lowmem)
+    function refreshForMetric() as Void {
+        var metric = AppConfig.getReadinessMetric();
+        var last = Storage.getValue(AppConfig.SCORED_METRIC_STORE);
+        if (last == metric || (last == null && metric == HrvModels.METRIC_LN_RMSSD)) {
+            return;
+        }
+        var all = loadAll();
+        var prefix = [] as Array<HrvModels.DailyRecord>;
+        for (var i = 0; i < all.size(); i++) {
+            var cur = all[i];
+            var st = BaselineEngine.evaluateWith(cur, prefix, metric);
+            cur.advice = st.adviceCode;
+            cur.score = st.score;
+            prefix.add(cur);
+        }
+        if (all.size() == 0 || saveAll(all)) {
+            Storage.setValue(AppConfig.SCORED_METRIC_STORE, metric);
+        }
+        Storage.deleteValue(AppConfig.RESCORE_RUNNING_STORE);
+    }
+
+    (:regular)
     function rescoreLatest(metric as Number) as Void {
         var all = loadAll();
         if (all.size() == 0) {
@@ -346,6 +389,7 @@ module HistoryStore {
         saveAll(all);
     }
 
+    (:regular)
     class MetricRescorer {
         private var _all as Array<HrvModels.DailyRecord>;
         private var _metric as Number;
@@ -410,6 +454,7 @@ module HistoryStore {
         }
     }
 
+    (:regular)
     function clearAll() as Void {
         try {
             Storage.deleteValue(STORAGE_KEY);
@@ -429,19 +474,22 @@ module HistoryStore {
         return all[all.size() - 1];
     }
 
-    // Last `days` records of an already loaded history (the array itself when
-    // it is not longer), so callers need not load the history twice.
+    // Last `days` readings comparable to the latest, for the trend chart.
     function recentOf(
         all as Array<HrvModels.DailyRecord>,
         days as Number
     ) as Array<HrvModels.DailyRecord> {
         var count = all.size();
-        if (count <= days) {
-            return all;
-        }
+        if (count == 0) { return all; }
+        var family = HrvModels.sensorFamily(all[count - 1].src);
         var slice = [] as Array<HrvModels.DailyRecord>;
-        for (var i = count - days; i < count; i++) {
-            slice.add(all[i]);
+        for (var i = 0; i < count; i++) {
+            if (HrvModels.sensorFamily(all[i].src) == family) {
+                slice.add(all[i]);
+            }
+        }
+        if (slice.size() > days) {
+            return slice.slice(slice.size() - days, slice.size());
         }
         return slice;
     }

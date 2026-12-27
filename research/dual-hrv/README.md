@@ -2,10 +2,10 @@
 
 Can one watch record chest R–R intervals and wrist pulse intervals during the
 same minute? **One FIT can hold both sequences. We still need to establish
-which sensor supplies Garmin’s intervals on a physical watch.**
+which sensor supplies Garmin's intervals on a physical watch.**
 
 This is a standalone 60-second Connect IQ test app. It has its own app ID
-and storage. It reuses TrueHRV’s direct ANT+ and Bluetooth LE receivers and
+and storage. It reuses TrueHRV's direct ANT+ and Bluetooth LE receivers and
 runs the same interval filter independently on each stream. It does not update
 TrueHRV history, readiness or Intervals.icu wellness data. It requires a strap
 to start and does not provide wrist-only fallback.
@@ -13,7 +13,7 @@ to start and does not provide wrist-only fallback.
 ## Why the second column says Garmin
 
 A heart-rate graph loses the beat-to-beat differences needed for rMSSD.
-The app reads the strap directly, requests Garmin’s
+The app reads the strap directly, requests Garmin's
 [onboard heart-rate sensor](https://developer.garmin.com/connect-iq/api-docs/Toybox/Sensor.html)
 and subscribes to one-second batches of
 [beat intervals](https://developer.garmin.com/connect-iq/api-docs/Toybox/Sensor/HeartRateData.html).
@@ -25,12 +25,12 @@ on some watches. The normal FIT heart-rate field cannot establish the source.
 ## Record on a watch
 
 1. From the kit, open `dual-hrv/bin`. Choose **one** `PairTest-<device>.prg`
-   matching your exact watch. Follow Garmin’s
+   matching your exact watch. Follow Garmin's
    [side-loading instructions](https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/)
    to copy it to `GARMIN/APPS`, safely eject and disconnect. In a source
    checkout, build the PRG first using the instructions below.
 2. **Before opening the app**, go to Garmin **Sensors** or **Sensors &
-   Accessories**. Select each saved chest strap and set **Status → Off** for
+   Accessories**. Select each saved chest strap and set **Status** to **Off** for
    both ANT+ and Bluetooth entries. An enabled strap can supply both the
    direct strap and Garmin columns. Keep wearing it for the direct connection.
    Leave wrist HR on and select **Every Second** recording if available.
@@ -46,7 +46,7 @@ on some watches. The normal FIT heart-rate field cannot establish the source.
    screen are rMSSD in ms. A dash means that stream failed a check.
    **Garmin = strap** means the intervals matched throughout. Keep the strap
    result, discard Garmin from the comparison and recheck Sensors before retrying.
-5. Copy the original FIT from the watch’s activity folder or use
+5. Copy the original FIT from the watch's activity folder or use
    [Export File in Garmin Connect](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8)
    and unzip it. Keep the original file. GPX and TCX can omit the custom fields.
 
@@ -65,13 +65,13 @@ relative times and intervals, which are still personal health data.
 
 These are compiler targets. Hardware and firmware behavior may vary.
 
-### If you see “Check native HRM”
+### If you see "Check native HRM"
 
-On a fēnix 7, exit the app and hold **MENU → Sensors & Accessories**. Select
+On a fēnix 7, exit the app and hold **MENU**, then **Sensors & Accessories**. Select
 the [external monitor](https://forums.garmin.com/developer/connect-iq/f/showcase/314512/ant-hrm-heart-rate-monitor-data-field/1596992)
-and set **Status → Off** for each saved strap entry, including Bluetooth
+and set **Status** to **Off** for each saved strap entry, including Bluetooth
 and ANT+ duplicates. Leave
-[Wrist Heart Rate → Status](https://www8.garmin.com/manuals/webhelp/GUID-C001C335-A8EC-4A41-AB0E-BAC434259F92/EN-AU/GUID-AB9A0CB2-FA4B-4AD0-894B-B4B6808642A7.html)
+[Wrist Heart Rate, then Status](https://www8.garmin.com/manuals/webhelp/GUID-C001C335-A8EC-4A41-AB0E-BAC434259F92/EN-AU/GUID-AB9A0CB2-FA4B-4AD0-894B-B4B6808642A7.html)
 on **Auto**. Keep the strap on. Reopen the app so it checks the settings
 again and connects directly. Changing only **Source Switching** leaves the
 external monitor paired and enabled.
@@ -137,7 +137,7 @@ Do not pair rows by index or interpret receipt time as a precise beat time.
 
 ## FIT format and screening rules
 
-Garmin’s [field documentation](https://developer.garmin.com/connect-iq/api-docs/Toybox/FitContributor/Field.html)
+Garmin's [field documentation](https://developer.garmin.com/connect-iq/api-docs/Toybox/FitContributor/Field.html)
 explains why a single value can lose beats between FIT writes. This test uses
 [array fields](https://developer.garmin.com/connect-iq/api-docs/Toybox/ActivityRecording/Session.html)
 and repeats the last snapshot in SESSION so the final beats survive even
@@ -160,7 +160,7 @@ raw duration, receipt time in ms and flags. Strap units are 1/1024 s and
 Garmin units are ms. Beat flag bits are 1 accepted, 2 break before this beat,
 4 unrepresentable duration stored as zero. Rejected intervals remain available.
 
-Both streams use TrueHRV’s adaptive filter with an initial 20% threshold.
+Both streams use TrueHRV's adaptive filter with an initial 20% threshold.
 rMSSD uses adjacent accepted intervals and never bridges a rejection or gap.
 These additional screening thresholds are experimental.
 
@@ -218,7 +218,7 @@ the strap result stays intact. The duplicate fixture repeats the strap
 intervals rounded to milliseconds, setting Garmin issue 32, keeping the
 46.875 ms strap rMSSD and writing only strap rows to the CSV.
 
-We also exercised Garmin’s simulated listener with an injected strap. With
+We also exercised Garmin's simulated listener with an injected strap. With
 playback off it supplied no intervals. With playback on it returned 240
 intervals totaling 120.357 seconds in one minute. The duration check correctly
 withheld the Garmin summary. The [Garmin FIT Python SDK](https://github.com/garmin/fit-python-sdk)

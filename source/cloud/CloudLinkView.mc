@@ -181,6 +181,17 @@ class CloudLinkView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    private function linkStatusPart(idx as Number) as String {
+        var s = WatchUi.loadResource(Rez.Strings.CloudLinkStatus) as String;
+        for (var i = 0; i < idx; i++) {
+            var sep = s.find("|");
+            if (sep == null) { return ""; }
+            s = s.substring(sep + 1, s.length()) as String;
+        }
+        var sep = s.find("|");
+        return (sep == null) ? s : (s.substring(0, sep) as String);
+    }
+
     public function onUpdate(dc as Graphics.Dc) as Void {
         Theme.enableAA(dc);
         var w = dc.getWidth();
@@ -204,16 +215,16 @@ class CloudLinkView extends WatchUi.View {
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.72f).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.CloudLinkWaiting) as String, null);
+                linkStatusPart(0), null);
         } else if (_stage == STAGE_DONE) {
             dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_MEDIUM,
-                WatchUi.loadResource(Rez.Strings.CloudLinkDone) as String,
+                linkStatusPart(1),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         } else if (_stage == STAGE_ERROR) {
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, (h * 0.5f).toNumber(), Graphics.FONT_SMALL,
-                WatchUi.loadResource(Rez.Strings.CloudLinkError) as String,
+                linkStatusPart(2),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
