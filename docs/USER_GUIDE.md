@@ -27,14 +27,17 @@ Garmin, Polar, Wahoo, COROS ni Intervals.icu.
 
 - Un reloj Garmin compatible (Connect IQ 3.2.0 o superior).
 - La app **TrueHRV** instalada desde [Garmin Connect IQ Store](https://apps.garmin.com/apps/b790225f-3cf1-43fa-ad95-859e65c1fbe1).
-- Para el test ortostático y el modo Auto, usa una **banda con intervalos
-  RR** por ANT+ o Bluetooth LE, como Polar H10, Garmin HRM-Pro o Wahoo TICKR.
-- Para la HRV matutina también puedes elegir **Ajustes, Modo de sensor, Sensor del reloj**. Si la banda ya está conectada a Garmin, puedes aprovechar
-  esa conexión. Garmin también puede usar la muñeca, que puede ser menos
-  precisa. Túmbate boca arriba y permanece quieto.
-- La etiqueta `WATCH` identifica la vía de Garmin. La app no puede confirmar qué
-  sensor aportó cada latido. Mantén la misma configuración de un día a otro.
-  Estas lecturas tienen una línea base independiente de la banda directa.
+- En modo Auto, usa una **banda con intervalos RR** por ANT+ o Bluetooth LE,
+  como Polar H10, Garmin HRM-Pro o Wahoo TICKR.
+- Para ambos protocolos puedes elegir **Ajustes, Modo de sensor, Sensor
+  del reloj**. Garmin puede aportar intervalos de una banda conectada o de
+  la muñeca, que puede ser menos precisa. No identifica el sensor de cada
+  latido. TrueHRV guarda estas lecturas como `WATCH` y mantiene una línea
+  base independiente de la banda directa.
+- Si la búsqueda directa tarda 20 segundos o la banda no envía intervalos,
+  pulsa **START** para abrir el aviso de Sensor del reloj. Pulsa **START**
+  de nuevo para confirmar o **BACK** para seguir buscando la banda.
+  Solo puedes cambiar antes del primer latido válido.
 - Brazaletes que solo envían BPM (por ejemplo COROS HRM) **no sirven**: sin RR
   no hay HRV. El reloj mostrará "¡Sin datos RR!".
 
@@ -150,7 +153,7 @@ Si una medición termina con calidad **Pobre** (en cualquiera de las fases si es
 ortostática), TrueHRV **la descarta**: no pasa al check-in, no muestra cifra de
 HRV ni recomendación Verde/Ámbar/Rojo, no guarda el registro diario ni la
 actividad FIT y no sincroniza con Intervals.icu. En su lugar muestra la pantalla
-**Señal pobre** con el motivo para que revises la banda y repitas la medición.
+**Señal pobre** con el motivo para que revises el ajuste del reloj o la banda y repitas la medición.
 
 **Calibración.** Necesitas **4 días válidos** para obtener recomendación. Hasta
 entonces verás CALIBRANDO (BUILDING). Con 7 o más días el sistema detecta
@@ -173,6 +176,11 @@ Fases:
 
 El reloj vibra al comenzar cada fase. Se guarda un lap en el FIT al pasar de
 supino a la transición.
+
+Sensor del reloj permanece activo en las tres fases. Los intervalos de la
+transición cuentan para la FC máxima y se excluyen del cálculo de HRV.
+Para calcular la HRV hacen falta al menos 20 latidos válidos en cada fase
+de reposo y al menos un par consecutivo sin interrupciones en cada una.
 
 **Resultados que verás.**
 
@@ -356,7 +364,7 @@ usa siempre ln(rMSSD).
 
 ### Comparación óptica simultánea
 
-En Forerunner 245, fēnix 6, fēnix 6S y Enduro, el historial es de solo lectura y no está disponible Comparar óptico. Puedes usar Sensor del reloj para la HRV matutina.
+En Forerunner 245, fēnix 6, fēnix 6S y Enduro, el historial es de solo lectura y no está disponible Comparar óptico. Sensor del reloj está disponible para ambos protocolos.
 
 El ajuste **Comparar óptico** (`recordOpticalCompare`, activado por defecto y desactivable en Ajustes)
 registra una segunda señal de Garmin durante la fase tumbada de una medición
@@ -505,6 +513,17 @@ genérica en Garmin Connect con hasta 19 campos (0 a 18):
 
 La actividad FIT se cierra y guarda en cuanto termina la medición (antes del check-in), de modo que el tiempo total y la gráfica de intervalos RR en Garmin Connect reflejen solo la medición y no el tiempo del check-in. Por ello, el campo `readiness` (campo 7) del archivo FIT guarda la evaluación provisional previa a las etiquetas y puntuaciones subjetivas, mientras que el resumen del reloj, el historial y Intervals.icu sí incluyen tu check-in y tus etiquetas.
 
+**Comprobación manual de Sensor del reloj.** Elige Sensor del reloj en
+Ajustes o confirma el atajo durante la búsqueda de banda. Prueba ambos
+protocolos. Tras cada lectura válida, comprueba el historial antes de hacer
+otra el mismo día. Debe indicar `WATCH` o `W` si falta espacio. En el resumen
+ortostático comprueba las dos fases y la FC máxima. Con **Guardar actividad
+FIT** activo, verifica `sensor_source = 4` (campo 17) y los campos 9-12 en
+el test ortostático. Sincroniza con Intervals.icu y comprueba la nota
+`Sensor: WATCH`. Repite con banda directa y comprueba que las líneas base
+se mantienen separadas. Una medición descartada por señal pobre no debe
+aparecer en el historial, FIT ni Intervals.icu.
+
 ## 11. Solución de problemas
 
 | Problema | Causa probable | Solución |
@@ -522,9 +541,10 @@ La actividad FIT se cierra y guarda en cuanto termina la medición (antes del ch
 
 ### Banda no encontrada
 
-Si la banda ya está conectada a Garmin, tras 20 segundos de búsqueda en
-HRV matutina puedes pulsar START y confirmar el uso del Sensor del reloj.
-Si prefieres la conexión directa por ANT+ o Bluetooth, prueba estos pasos.
+Si Garmin ya tiene conectada la banda, o la búsqueda directa no encuentra RR,
+tras 20 segundos puedes pulsar START y confirmar el uso del Sensor del reloj
+en cualquiera de los dos protocolos. BACK mantiene la búsqueda directa por
+ANT+ o Bluetooth. Prueba estos pasos para conectar la banda directamente.
 
 1. **Humedece los electrodos** y colócate la banda. Muchas bandas (Garmin HRM
    600, HRM-Pro, Polar H9/H10) no transmiten hasta detectar el pulso.
@@ -549,11 +569,16 @@ reloj, banda, versión de TrueHRV y el protocolo de sensor elegido.
 
 # English summary
 
-**TrueHRV** uses a direct chest strap by default. For Morning HRV, select
+**TrueHRV** uses a direct chest strap by default. For either protocol, select
 **Settings, Sensor Mode, Watch Sensor** to use an already connected strap
 or the wrist through Garmin. Lie still on your back. Wrist timing may be less
 precise. Garmin does not identify the sensor per beat. Readings labeled
-`WATCH` use a separate baseline. Orthostatic tests require a direct strap.
+`WATCH` use a separate baseline. Watch Sensor also works for all orthostatic
+phases: supine, the 15-second transition and standing.
+If direct search has no RR intervals, choose Watch Sensor before the first
+recorded beat with **START**, or press **BACK** to keep searching for a strap.
+Valid Watch Sensor and direct-strap readings are saved and counted only in
+their own baselines.
 Optical Compare can record a secondary stream during direct strap measurements.
 It is a wellness tool, not a
 medical device, and is not affiliated with Garmin, Polar, Wahoo, COROS or
@@ -661,7 +686,7 @@ fetches the last 75 days from the portal, imported readings included, and runs
 once right after linking. Not on the Forerunner 245, fēnix 6 / 6S, Enduro or
 Instinct 3 Solar 45 mm.
 
-**History and deleting readings:** On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. Watch Sensor remains available for Morning HRV.
+**History and deleting readings:** On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. Watch Sensor remains available for both protocols.
 On other models, the History screen (`UP` from Home, or
 `DOWN` from Trends) highlights the selected reading. `START` or a tap on the
 selected row (or on the hint line) deletes that reading (a tap on another row
@@ -709,8 +734,18 @@ provisional pre-check-in advice, while the watch summary, history, and
 Intervals.icu include your check-in scores and tags. Turn it off with "Save FIT
 Activity".
 
+**Manual Watch Sensor check.** Select Watch Sensor in Settings or confirm
+the shortcut during direct search. Try both protocols. After each valid
+reading, check History before taking another reading that day. Look for
+`WATCH` or `W` on narrow screens. Check both phases and peak HR in the
+orthostatic summary. With **Save FIT Activity** enabled, verify
+`sensor_source = 4` (field 17) and fields 9-12 for the orthostatic test.
+Sync to Intervals.icu and check for `Sensor: WATCH` in the note. Repeat
+with a direct strap and confirm separate baselines. A poor-signal run
+should leave no History entry, FIT activity or Intervals.icu reading.
+
 **Troubleshooting:** If Garmin already holds the strap connection, press
-START after 20 seconds of searching in Morning HRV and confirm Watch Sensor.
+START after 20 seconds of searching in either protocol and confirm Watch Sensor.
 For a direct connection, wet the strap pads; free
 the strap from the phone (a Bluetooth strap connected to an app such as Garmin
 Connect, Polar Beat or Zwift often stops advertising, so close that app or turn off

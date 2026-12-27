@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Use Watch Sensor for the orthostatic test, including the option to switch
+  before the first valid beat. Readings retain the separate `WATCH` baseline
+  and source label in history, FIT and sync (#71).
+
 ## [1.10.0] - 2026-12-26
 
 ### Added
