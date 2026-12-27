@@ -22,7 +22,8 @@ flowchart LR
 ```mermaid
 stateDiagram-v2
     [*] --> SEARCHING: Start ANT+ / BLE
-    SEARCHING --> ERROR_NO_RR: BLE 15 packets without RR
+    SEARCHING --> ERROR_NO_RR: Unproven BLE device sends 15 packets without RR and ANT+ is unavailable
+    ERROR_NO_RR --> SEARCHING: BLE cooldown expires
     SEARCHING --> WARMUP: First valid RR beat (warmup > 0)
     SEARCHING --> RECORDING: First valid RR beat (warmup = 0)
     WARMUP --> SEARCHING: Link drops before first RR
@@ -40,7 +41,7 @@ stateDiagram-v2
 - **Watch Sensor (explicit, Morning HRV only):** `WatchSensorReceiver.mc` subscribes to Garmin beat intervals without forcing the onboard sensor. Garmin can route a connected strap or wrist data. [HeartRateData](https://developer.garmin.com/connect-iq/api-docs/Toybox/Sensor/HeartRateData.html) does not identify the source per beat. Record the acquisition route as `WATCH` and keep its baseline separate from direct ANT+/BLE. A registered sensor alone cannot establish provenance. Never infer intervals from BPM.
 - **Optical Compare:** secondary stream for direct measurements only. Matching streams can reflect the same strap. A comparison record alone does not establish independent wrist data.
 - **ANT+ (`AntHrmReceiver.mc`):** Opens a passive receive-only `Ant.GenericChannel` on ANT+ network (`deviceType = 120`, `radioFrequency = 57`, `messagePeriod = 8070`). Beat interval ticks (`1/1024 s`) wrap at `65536`; Page `4` is used to recover single missed beats (`beatDelta == 2`), while larger drops emit `onAntBeatGap()` so successive-difference pairs are never fabricated. The channel searches for the saved strap's device number; if it has not answered after 30 s (`SensorManager.ANT_PIN_S`), `SensorManager` opens a new receiver with the wildcard device number `0`, so a new or replaced strap is found without "Forget Paired Sensor".
-- **BLE (`BleHrmReceiver.mc`):** Registers GATT Heart Rate Service `0x180D` with `0x2A37` + CCCD `0x2902`, uses a single-flight GATT write guard (`_gattBusy`), decodes 8/16-bit HR and `1/1024 s` RR arrays, and aborts with `STATUS_ERROR_NO_RR` after 15 consecutive packets lacking the bit-4 RR flag.
+- **BLE (`BleHrmReceiver.mc`):** Registers GATT Heart Rate Service `0x180D` with `0x2A37` + CCCD `0x2902`, uses a single-flight GATT write guard (`_gattBusy`), and decodes 8/16-bit HR and `1/1024 s` RR arrays. After 15 packets without RR from an unproven device, the receiver skips it for the current search and pauses Bluetooth scanning for 15, 30, or 60 seconds. ANT+ can still acquire a strap in Auto mode. A locked Bluetooth strap stays connected through missing RR packets.
 - **No strap found (`MeasureView.mc`):** after 20 s of searching the title reads "No strap yet" and the hint line cycles every 3 s through the usual hint and fixes: turn off the phone's Bluetooth (a strap held by a phone stops advertising), try ANT+ Only, wet the strap pads. ANT+ Only mode suggests Auto instead of the phone. A BLE device that is connecting keeps the line.
 
 ## 4. HRV4Training signal and baseline engine
