@@ -261,21 +261,24 @@ class MeasureView extends WatchUi.View {
         _sensorLabel = label;
 
         if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
-            if (_state != STATE_SEARCHING) {
-                (_fitRecorder as FitRecorder).discard();
-                Cloud.go(Cloud.OP_DISCARD, null, null);
+            if (!isActivePhase()) {
+                var wasErr = (_state == STATE_ERROR_NO_RR);
+                _state = STATE_ERROR_NO_RR;
+                _signalLost = false;
+                _contactLost = false;
+                _noBeatSec = 0;
+                _dropAlerted = false;
+                if (!wasErr) {
+                    vibratePulse(80, 250);
+                }
             }
-            var optErr = _optical;
-            if (HAS_OPTICAL_COMPARE && optErr != null) {
-                optErr.stop();
-                _optical = null;
-            }
-            _state = STATE_ERROR_NO_RR;
+        } else if (_state == STATE_ERROR_NO_RR && (status == _sensorMgr.STATUS_SEARCHING || status == _sensorMgr.STATUS_CONNECTED)) {
+            _state = STATE_SEARCHING;
+            _searchTicks = 0;
             _signalLost = false;
             _contactLost = false;
             _noBeatSec = 0;
             _dropAlerted = false;
-            vibratePulse(80, 250);
         } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && !_hadBeat) {
             (_fitRecorder as FitRecorder).discard();
             Cloud.go(Cloud.OP_DISCARD, null, null);
@@ -589,7 +592,7 @@ class MeasureView extends WatchUi.View {
                 Graphics.FONT_SMALL, uiText(Rez.Strings.SetModeWatch), HrvModels.SRC_WATCH);
             dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 4) : (h * 0.55f).toNumber(),
-                Graphics.FONT_XTINY, WatchUi.loadResource(hint) as String, null);
+                Graphics.FONT_XTINY, Application.loadResource(hint) as String, null);
             return;
         }
         if (_state == STATE_ERROR_NO_RR) {
@@ -771,8 +774,8 @@ class MeasureView extends WatchUi.View {
             : (help ? Rez.Strings.MeasureNoStrapShort : Rez.Strings.MeasureSearchingShort);
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_SMALL,
-            WatchUi.loadResource(titleRes) as String,
-            WatchUi.loadResource(titleShortRes) as String);
+            Application.loadResource(titleRes) as String,
+            Application.loadResource(titleShortRes) as String);
 
         if (!compact) {
             Theme.drawEcgPulse(dc, cx, (h * 0.44f).toNumber(), (w * 0.48f).toNumber(), (h * 0.08f).toNumber(), accent);
@@ -828,15 +831,15 @@ class MeasureView extends WatchUi.View {
         // While connected without a beat yet, or while a BLE device is
         // connecting, show that state instead of the generic search hint.
         var hint = uiText(Rez.Strings.MeasureSearchingHint);
-        var hintShort = WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
+        var hintShort = Application.loadResource(Rez.Strings.MeasureSearchingHintShort) as String?;
         if (connected) {
             hint = uiText(Rez.Strings.MeasureWaitingBeat);
             hintShort = uiText(Rez.Strings.MeasureWaitingBeatShort);
         } else if (help) {
             var tip = searchTip((_searchTicks - HELP_AFTER_S) / HELP_STEP_S);
             if (tip != null) {
-                hint = WatchUi.loadResource(tip[0]) as String;
-                hintShort = WatchUi.loadResource(tip[1]) as String;
+                hint = Application.loadResource(tip[0]) as String;
+                hintShort = Application.loadResource(tip[1]) as String;
             }
         } else if (bleBusy) {
             hintShort = uiText(Rez.Strings.MeasureConnecting);
@@ -879,7 +882,7 @@ class MeasureView extends WatchUi.View {
             else if (antErr == ANT_E_REOPEN) { resId = Rez.Strings.ErrAntReopen; }
         }
         if (resId != null) {
-            return WatchUi.loadResource(resId) as String;
+            return Application.loadResource(resId) as String;
         }
         return null;
     }

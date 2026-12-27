@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Time;
@@ -73,7 +74,7 @@ class HomeView extends WatchUi.View {
             dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, (h * 0.55f).toNumber(), Graphics.FONT_SMALL, uiText(Rez.Strings.HomeNoData), null);
 
-            Theme.drawLabel(dc, (h * 0.67f).toNumber(), Theme.MUTED, WatchUi.loadResource(AppConfig.getSensorMode() == HrvModels.SENSOR_WATCH
+            Theme.drawLabel(dc, (h * 0.67f).toNumber(), Theme.MUTED, Application.loadResource(AppConfig.getSensorMode() == HrvModels.SENSOR_WATCH
                     ? Rez.Strings.SetModeWatch : Rez.Strings.HomeNoDataSub) as String,
                 uiText(Rez.Strings.HomeStartCue));
         } else {
