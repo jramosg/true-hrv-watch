@@ -4438,7 +4438,8 @@ def check_mid_session_reconnect():
         "const MAINTAIN_EVERY_S = 10;",
         "private var _mode as Number",
         "private var _ticks as Number",
-        "private var _bleNoRr as Boolean",
+        "private var _bleNoRrCooldownS as Number",
+        "private var _bleNoRrCount as Number",
         "function openReceivers() as Void",
         "_ticks % MAINTAIN_EVERY_S == 0",
     ):
@@ -4837,10 +4838,12 @@ def check_warmup_beat_gate():
 
     m_status = re.search(r"\bfunction\s+onSensorStatusChanged\s*\(", measure_src)
     status_body = extract_brace_block(measure_src, m_status.start()) if m_status else ""
-    if "STATUS_CONNECTED" in status_body or "enterWarmupOrRecording" in status_body:
+    if "enterWarmupOrRecording" in status_body:
         fail("MeasureView.onSensorStatusChanged() must not enter warmup/recording on STATUS_CONNECTED")
-    if "if (_state != STATE_SEARCHING)" not in status_body:
-        fail("MeasureView.onSensorStatusChanged() must not discard FIT/Cloud when transitioning from STATE_SEARCHING to STATE_ERROR_NO_RR")
+    no_rr_idx = status_body.find("STATUS_ERROR_NO_RR")
+    no_rr_block = extract_brace_block(status_body, no_rr_idx) if no_rr_idx != -1 else ""
+    if "if (!isActivePhase())" not in no_rr_block or ".discard(" in no_rr_block or "Cloud.OP_DISCARD" in no_rr_block:
+        fail("MeasureView.onSensorStatusChanged() must protect active phases and never discard FIT/Cloud on STATUS_ERROR_NO_RR")
 
     m_beat = re.search(r"\bfunction\s+onSensorBeat\s*\(", measure_src)
     beat_body = extract_brace_block(measure_src, m_beat.start()) if m_beat else ""

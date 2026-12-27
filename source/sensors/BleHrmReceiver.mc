@@ -543,6 +543,27 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         return _err;
     }
 
+    // Called before RR lock. Returns true if the rejected device was preferred.
+    public function skipNoRrAndPause(pauseSec as Number) as Boolean {
+        if (!_running) {
+            return false;
+        }
+        var c = _candidate;
+        var wasPreferred = bleNameMatches(_deviceName, _preferredName) == BLE_MATCH_EXACT;
+        if (c != null) {
+            addSkip(c);
+            wasPreferred = wasPreferred
+                || bleNameMatches(scanDeviceName(c), _preferredName) == BLE_MATCH_EXACT;
+        }
+        if (wasPreferred) {
+            _preferredName = "";
+        }
+        dropDevice();
+        _pauseT = pauseSec;
+        setPhase(BLE_SCAN);
+        return wasPreferred;
+    }
+
     // Once a second while a measurement runs.
     public function tick() as Void {
         if (!_running) {
@@ -900,6 +921,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         _verifyName = verifyName && !isProven;
         _enableDrops = 0;
         _sawHrService = false;
+        _noRrPackets = 0;
+        _emittedNoRrError = false;
         _candidateModel = HrvModels.MODEL_UNKNOWN;
         var name = scanDeviceName(res);
         if (name != null) {
@@ -1073,6 +1096,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _enableDrops = 0;
             _verifyName = false;
             _resubscribed = false;
+            _noRrPackets = 0;
+            _emittedNoRrError = false;
             var dev = _device;
             if (dev != null) {
                 updateDeviceName(bleCleanName(dev.getName()));
@@ -1134,6 +1159,8 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
         var d = _device;
         _device = null;
         _gattBusy = GATT_NONE;
+        _noRrPackets = 0;
+        _emittedNoRrError = false;
         if (d != null) {
             try {
                 BluetoothLowEnergy.unpairDevice(d);
