@@ -12,6 +12,8 @@ class SensorManager {
     private const ANT_PIN_S = 30;
     private const BLE_PIN_S = 30;
     private const MAINTAIN_EVERY_S = 10;
+    private const BLE_NO_RR_COOLDOWN_S = 15;
+    private const BLE_NO_RR_MAX_COOLDOWN_S = 60;
 
     private var _ant as AntHrmReceiver?;
     private var _ble as BleHrmReceiver?;
@@ -24,7 +26,8 @@ class SensorManager {
     private var _running as Boolean = false;
     private var _mode as Number = HrvModels.SENSOR_AUTO;
     private var _ticks as Number = 0;
-    private var _bleNoRr as Boolean = false;
+    private var _bleNoRrCooldownS as Number = 0;
+    private var _bleNoRrCount as Number = 0;
     private var _bleGapOpen as Boolean = false;
     private var _savedBleName as String = "";
     // ANT+ device number searched for: the saved strap, or 0 for any strap.
@@ -50,7 +53,8 @@ class SensorManager {
         _running = true;
         _mode = mode;
         _ticks = 0;
-        _bleNoRr = false;
+        _bleNoRrCooldownS = 0;
+        _bleNoRrCount = 0;
         _bleGapOpen = false;
         _savedBleName = "";
         _lastAntErr = ANT_E_NONE;
@@ -115,7 +119,7 @@ class SensorManager {
                 startAnt();
             }
         }
-        if (useBle && !_bleNoRr && (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_BLE))) {
+        if (useBle && _bleNoRrCooldownS <= 0 && (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_BLE))) {
             var b = _ble;
             if (b == null || !b.isRunning()) {
                 if (b != null) {
@@ -232,6 +236,10 @@ class SensorManager {
         return BLE_PIN_S - _blePinT;
     }
 
+    public function getBleNoRrCooldown() as Number {
+        return _bleNoRrCooldownS;
+    }
+
     // Once a second while measuring: the BLE receiver's watchdog, periodic
     // revival of dead receivers (including after lock), and the time limits
     // of ANT+ and BLE searches pinned to saved straps.
@@ -245,6 +253,14 @@ class SensorManager {
             return;
         }
         _ticks += 1;
+        if (_bleNoRrCooldownS > 0) {
+            _bleNoRrCooldownS -= 1;
+            if (_bleNoRrCooldownS == 0 && _status == STATUS_ERROR_NO_RR) {
+                _status = STATUS_SEARCHING;
+                _sensorLabel = "";
+                notifyStatus();
+            }
+        }
         var b = _ble;
         if (b != null) {
             b.tick();
@@ -432,6 +448,8 @@ class SensorManager {
             var validRr = HrvCalculator.isValidRr(rrMs);
             if (validRr) {
                 _bleGapOpen = false;
+                _bleNoRrCount = 0;
+                _bleNoRrCooldownS = 0;
                 var b = _ble;
                 var label = (b != null) ? b.getDeviceLabel() : _sensorLabel;
                 _sensorLabel = label;
@@ -473,18 +491,36 @@ class SensorManager {
         if (!_running || _mode == HrvModels.SENSOR_WATCH) {
             return;
         }
-        if (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_BLE)) {
-            var b = _ble;
-            if (b != null) {
-                b.stop();
-                _ble = null;
+        if (_lockedSource.equals(HrvModels.SRC_BLE)) {
+            var d = _delegate;
+            if (d != null && !_bleGapOpen) {
+                _bleGapOpen = true;
+                d.onSensorBeatGap();
             }
-            _bleNoRr = true;
+            return;
+        }
+        if (_lockedSource.length() == 0) {
+            _bleNoRrCount += 1;
+            var cd = BLE_NO_RR_COOLDOWN_S;
+            if (_bleNoRrCount == 2) {
+                cd = 30;
+            } else if (_bleNoRrCount >= 3) {
+                cd = BLE_NO_RR_MAX_COOLDOWN_S;
+            }
+            _bleNoRrCooldownS = cd;
             if (label.length() > 0 && label.equals(AppConfig.getPreferredBleName())) {
                 AppConfig.clearPreferredBleName();
             }
+            if (label.length() > 0 && _bleName.length() > 0
+                    && bleNameMatches(label, _bleName) != BLE_MATCH_NONE) {
+                _bleName = "";
+            }
+            var b = _ble;
+            if (b != null) {
+                b.skipNoRrAndPause(cd);
+            }
             // In AUTO mode, revert to searching if ANT+ is still active
-            if (_ant != null && _lockedSource.length() == 0) {
+            if (_ant != null) {
                 _status = STATUS_SEARCHING;
                 _sensorLabel = "";
                 notifyStatus();
