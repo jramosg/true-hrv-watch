@@ -1,6 +1,6 @@
 # TrueHRV
 
-Morning HRV and a guided orthostatic test on your Garmin watch, with a direct chest strap or optional Watch Sensor for Morning HRV.
+Morning HRV and a guided orthostatic test on your Garmin watch, using a direct chest strap or Garmin Watch Sensor.
 
 [![CI](https://github.com/jramosg/true-hrv-watch/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv-watch/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
@@ -10,7 +10,16 @@ Morning HRV and a guided orthostatic test on your Garmin watch, with a direct ch
 
 TrueHRV is a native Connect IQ app written in Monkey C. You choose a sensor, press START, and about a minute later the watch tells you to proceed, reduce or rest. It runs on 98 watch families: fēnix 5 Plus/6/7/8/9/E, Epix 2, Enduro, Forerunner, MARQ, Venu, Vivoactive, Instinct AMOLED and Solar, Descent, D2 and Approach.
 
-Auto connects directly over ANT+ or Bluetooth LE. For Morning HRV, choose **Settings, Sensor Mode, Watch Sensor** to use Garmin's beat intervals from an already connected strap or the wrist. Lie still on your back. Garmin does not identify the physical sensor for each beat, so these readings are labeled WATCH and use a separate baseline. Orthostatic tests require a direct strap. If the strap sends only BPM, the watch shows "No RR Intervals!" and refuses to invent a result.
+Auto connects directly over ANT+ or Bluetooth LE. For either protocol, choose
+**Settings, Sensor Mode, Watch Sensor** to use Garmin's beat intervals.
+Garmin can supply intervals from the wrist or a connected strap without
+identifying the physical sensor. TrueHRV labels these readings `WATCH` and
+keeps their baseline separate from direct strap readings.
+
+If direct search takes 20 seconds or the strap supplies no RR intervals,
+press START to open the Watch Sensor prompt. Press START again to confirm
+or BACK to resume direct search. You can switch only before the first valid
+beat. A heart rate in BPM alone cannot start a measurement.
 
 <p align="center">
   <img src="store/screenshots/screen_1_readiness.jpg" width="160" alt="Readiness" />
