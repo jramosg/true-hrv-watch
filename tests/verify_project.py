@@ -257,6 +257,39 @@ def check_release_metadata(manifest_root):
             fail(str(exc))
             bad += 1
 
+    # APP NAME and DESCRIPTION only need pasting when they changed this release.
+    previous = sv.previous_store_version(version)
+    paste = open(
+        os.path.join(ROOT, f"store/{version}/PASTE_IN_PORTAL.txt"),
+        encoding="utf-8",
+    ).read()
+    previous_desc = {
+        locale: (
+            open(os.path.join(ROOT, f"store/{previous}/description_{locale}.txt"),
+                 encoding="utf-8").read().strip()
+            if previous else None
+        )
+        for locale in ("en", "es")
+    }
+    for label, value, old_value in (
+        ("APP NAME (English)", sv.APP_NAME_EN,
+         sv.previous_portal_field(version, "APP NAME (English)")),
+        ("APP NAME (Spanish)", sv.APP_NAME_ES,
+         sv.previous_portal_field(version, "APP NAME (Spanish)")),
+        ("DESCRIPTION (English)",
+         open(os.path.join(ROOT, f"store/{version}/description_en.txt"),
+              encoding="utf-8").read().strip(), previous_desc["en"]),
+        ("DESCRIPTION (Spanish)",
+         open(os.path.join(ROOT, f"store/{version}/description_es.txt"),
+              encoding="utf-8").read().strip(), previous_desc["es"]),
+    ):
+        present = f"##### {label} (" in paste
+        changed = old_value is None or value != old_value
+        if present != changed:
+            fail(f"{label} should be {'included' if changed else 'omitted'} "
+                 "in PASTE_IN_PORTAL.txt")
+            bad += 1
+
     # Verify validate_portal_field rejects em dashes, en dashes, and Unicode arrows.
     for sample, desc in (
         ("range 30\u2013200 bpm", "en dash"),
@@ -338,6 +371,8 @@ def check_monkeyc_hygiene(en_ids):
             fail(f"Invalid Connect IQ StringUtil API encodeBase64 in {rel}")
         if re.search(r"\bconst\s+var\b", stripped):
             fail(f"Invalid 'const var' syntax in {rel}")
+        if "WatchUi.loadResource" in stripped:
+            fail(f"Deprecated WatchUi.loadResource usage in {rel}; use Application.loadResource")
 
         # Verify Rez.Strings.* references exist
         for ref in re.findall(r"Rez\.Strings\.([A-Za-z0-9_]+)", src):
@@ -5312,10 +5347,10 @@ def check_measure_view_string_caching():
             return ""
         return body
 
-    # 1. Zero WatchUi.loadResource / uiText calls in active hot-path draw methods
+    # 1. Zero Application.loadResource / WatchUi.loadResource / uiText calls in active hot-path draw methods
     for fn_name in ("onUpdate", "drawReconnectingBanner", "drawBreathingCue"):
         body = get_fn_body(fn_name)
-        if "WatchUi.loadResource" in body or "uiText(" in body:
+        if "Application.loadResource" in body or "WatchUi.loadResource" in body or "uiText(" in body:
             fail(f"MeasureView.{fn_name}() must not load localized resources per frame")
 
     # 2. initialize() caches invariant strings and gates optional protocol labels
@@ -5374,7 +5409,7 @@ def check_measure_view_string_caching():
         "Rez.Strings.MeasureWaitingBeat",
         "Rez.Strings.MeasureConnecting",
     ):
-        for loader in ("WatchUi.loadResource", "uiText"):
+        for loader in ("Application.loadResource", "WatchUi.loadResource", "uiText"):
             forbidden = f"{loader}({res_key})"
             if forbidden in draw_search_body:
                 fail(f"MeasureView.drawSearching() must use cached field instead of {forbidden}")
