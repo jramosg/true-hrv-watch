@@ -236,10 +236,6 @@ class SensorManager {
         return BLE_PIN_S - _blePinT;
     }
 
-    public function getBleNoRrCooldown() as Number {
-        return _bleNoRrCooldownS;
-    }
-
     // Once a second while measuring: the BLE receiver's watchdog, periodic
     // revival of dead receivers (including after lock), and the time limits
     // of ANT+ and BLE searches pinned to saved straps.
@@ -508,16 +504,12 @@ class SensorManager {
                 cd = BLE_NO_RR_MAX_COOLDOWN_S;
             }
             _bleNoRrCooldownS = cd;
-            if (label.length() > 0 && label.equals(AppConfig.getPreferredBleName())) {
-                AppConfig.clearPreferredBleName();
-            }
-            if (label.length() > 0 && _bleName.length() > 0
-                    && bleNameMatches(label, _bleName) != BLE_MATCH_NONE) {
-                _bleName = "";
-            }
             var b = _ble;
-            if (b != null) {
-                b.skipNoRrAndPause(cd);
+            var wasPreferred = (b != null) ? b.skipNoRrAndPause(cd)
+                : bleNameMatches(label, AppConfig.getPreferredBleName()) == BLE_MATCH_EXACT;
+            if (wasPreferred) {
+                AppConfig.clearPreferredBleName();
+                _bleName = "";
             }
             // In AUTO mode, revert to searching if ANT+ is still active
             if (_ant != null) {
