@@ -11,23 +11,34 @@ class HistoryView extends WatchUi.View {
     private var _selectedIdx as Number = 0;
     private var _rowStartY as Number = 0;
     private var _rowStep as Number = 0;
+    (:regular)
     private var _hintTopY as Number = 0;
+    (:regular)
     private var _hintBotY as Number = 0;
 
     private var _headerStr as String;
     private var _emptyStr as String;
-    private var _hintStr as String;
     private var _legendStr as String;
+    (:regular)
+    private var _hintStr as String = "";
 
     public function initialize() {
         // Compact screens: the rows start below the subscreen.
         _visibleRows = Theme.compactScreen() ? 3 : 4;
         View.initialize();
-        _headerStr = WatchUi.loadResource(Rez.Strings.HistoryTitle) as String;
-        _emptyStr = WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String;
+        _headerStr = uiText(Rez.Strings.HistoryTitle);
+        _emptyStr = uiText(Rez.Strings.HistoryEmpty);
+        _legendStr = uiText(Rez.Strings.HistoryLegend);
+        loadDeleteHint();
+    }
+
+    (:lowmem)
+    private function loadDeleteHint() as Void {}
+
+    (:regular)
+    private function loadDeleteHint() as Void {
         var isTouch = System.getDeviceSettings().isTouchScreen;
         _hintStr = WatchUi.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
-        _legendStr = WatchUi.loadResource(Rez.Strings.HistoryLegend) as String;
     }
 
     // The history is loaded once, on the first show. Returning from a
@@ -48,12 +59,14 @@ class HistoryView extends WatchUi.View {
     }
 
     // Deletes the day `d` from the loaded history and saves it.
+    (:regular)
     public function deleteDate(d as String) as Void {
         HistoryStore.deleteRecordFrom(_records, d);
         syncSelection();
         WatchUi.requestUpdate();
     }
 
+    (:regular)
     public function deleteAll() as Void {
         HistoryStore.clearAll();
         _records = [] as Array<HrvModels.DailyRecord>;
@@ -85,10 +98,12 @@ class HistoryView extends WatchUi.View {
         return false;
     }
 
+    (:regular)
     public function getRecordCount() as Number {
         return _records.size();
     }
 
+    (:regular)
     public function getSelectedRecord() as HrvModels.DailyRecord? {
         var count = _records.size();
         if (count == 0) {
@@ -99,6 +114,7 @@ class HistoryView extends WatchUi.View {
     }
 
     // Returns: 0 = ignore tap, 1 = newly selected row, 2 = open delete prompt
+    (:regular)
     public function handleTapY(tapY as Number) as Number {
         var count = _records.size();
         if (count == 0) {
@@ -175,13 +191,12 @@ class HistoryView extends WatchUi.View {
         Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.14f).toNumber(), titleFont, title, null);
 
         if (count == 0) {
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, _emptyStr, null);
+            Theme.drawLabel(dc, (h * 0.48f).toNumber(), Theme.MUTED, _emptyStr, null);
             return;
         }
 
         // The 454 px AMOLED watches get the widest rows (the text is larger there).
-        var wide = (minDim >= 400);
+        var wide = (Theme.isWide(minDim));
         var leftX = (w * (wide ? 0.10f : 0.12f)).toNumber();
         var rightX = (w * (wide ? 0.90f : 0.88f)).toNumber();
         _rowStartY = (h * 0.28f).toNumber();
@@ -227,6 +242,7 @@ class HistoryView extends WatchUi.View {
             dc.fillCircle(leftX + 3, y, dotR);
 
             var leftTxt = HistoryStore.formatShortDate(rec.date);
+            if (HrvModels.isWatchSensorSrc(rec.src)) { leftTxt += " " + rec.src; }
             if (rec.ortho) { leftTxt += " O"; }
             if (rec.tags != 0) { leftTxt += rec.ortho ? "#" : " #"; }
 
@@ -240,6 +256,11 @@ class HistoryView extends WatchUi.View {
                 if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW) {
                     rightTxt = rec.rmssd.format("%.0f") + "ms" + syncMark;
                 }
+            }
+
+            if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW
+                    && HrvModels.isWatchSensorSrc(rec.src)) {
+                leftTxt = HistoryStore.formatShortDate(rec.date) + (rec.src.equals(HrvModels.SRC_WATCH) ? " W" : " OPT");
             }
 
             dc.setColor(isSelected ? Theme.TEXT : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
@@ -260,9 +281,17 @@ class HistoryView extends WatchUi.View {
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         Theme.drawFitted(dc, legendY, Graphics.FONT_XTINY, _legendStr, null);
 
+        drawDeleteHint(dc, h, fontH);
+    }
+
+    (:lowmem)
+    private function drawDeleteHint(dc as Graphics.Dc, h as Number, fontH as Number) as Void {}
+
+    (:regular)
+    private function drawDeleteHint(dc as Graphics.Dc, h as Number, fontH as Number) as Void {
         var hintY = Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.855f).toNumber();
         _hintTopY = hintY - (fontH / 2) - 4;
         _hintBotY = hintY + (fontH / 2) + 4;
-        Theme.drawFitted(dc, hintY, Graphics.FONT_XTINY, _hintStr, null);
+        Theme.drawLabel(dc, hintY, Theme.MUTED, _hintStr, null);
     }
 }

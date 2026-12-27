@@ -1,4 +1,4 @@
-# Connect IQ Simulator Harness (`simulator-harness/`)
+# Connect IQ simulator harness (`simulator-harness/`)
 
 Executes the real Monkey C `HrvCalculator` inside the Garmin Connect IQ simulator via `monkeyc -t` / `monkeydo -t` and compares every output field, per-beat accept/reject verdict string, and big-endian IEEE-754 binary32 `rMSSD` hex encoding against the independent Python port (`hrv_port.py`).
 
@@ -17,15 +17,15 @@ Executes the real Monkey C `HrvCalculator` inside the Garmin Connect IQ simulato
 - A user-supplied DER developer signing key (`CIQ_KEY`). Never commit a key; see [`research/README.md`](../README.md) for `openssl` commands to generate a temporary throwaway key outside the repository.
 - Python 3.9+ (standard library only).
 
-## Exact Commands & Runtime Estimates
+## Exact commands and runtime estimates
 
-### 1. Regenerate Deterministic Test Sequences (< 1 s, no SDK needed)
+### 1. Regenerate deterministic test sequences (< 1 s, no SDK needed)
 
 ```bash
 python3 -B research/simulator-harness/gen_sequences.py
 ```
 
-### 2. Assemble Temporary Monkey C Projects (< 1 s, no SDK needed)
+### 2. Assemble temporary Monkey C projects (< 1 s, no SDK needed)
 
 Verifies that `source/hrv/HrvCalculator.mc`, `source/models/HrvModels.mc`, `shell/`, and `variants/` assemble cleanly:
 
@@ -33,7 +33,7 @@ Verifies that `source/hrv/HrvCalculator.mc`, `source/models/HrvModels.mc`, `shel
 ./research/simulator-harness/assemble.sh
 ```
 
-### 3. Full Simulator Build, Test Execution & Comparison (~2–4 min)
+### 3. Full simulator build, test execution and comparison (~2–4 min)
 
 Requires a GUI session (macOS `ConnectIQ.app` or Linux `simulator`) and user-supplied `CIQ_KEY`:
 
@@ -51,7 +51,7 @@ To run a single `(:test)` entry point manually on an already-compiled `.prg`:
 CIQ_SDK="/path/to/sdk" ./research/simulator-harness/runone.sh ValSim-fenix7pro-new.prg t_midhrv_gate out.raw
 ```
 
-## Expected Output (`results/compare_report.txt`)
+## Expected output (`results/compare_report.txt`)
 
 - **Bit-exact agreement (`36/36` runs)** across all 6 `<device> / <variant>` combinations (`fenix7pro` and `fr245` $\times$ `new`, `prev`, `legacy`): `216/216` integer fields, `36/36` per-beat verdict strings, and `36/36` big-endian float32 `rMSSD` hex values (`max abs=0.000e+00`).
 - **Cross-device identity (`147/147` non-volatile output lines)** between `fenix7pro` and low-memory `fr245`.
