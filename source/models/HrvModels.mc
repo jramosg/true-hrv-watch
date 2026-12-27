@@ -21,11 +21,67 @@ module HrvModels {
     const SENSOR_AUTO = 0;
     const SENSOR_ANT = 1;
     const SENSOR_BLE = 2;
+    const SENSOR_WATCH = 3;
 
     // Sensor source identifiers
     const SRC_ANT = "ANT+";
     const SRC_BLE = "BLE";
+    const SRC_OPTICAL = "OPT";
+    const SRC_WATCH = "WATCH";
     const SRC_RESTORED = "Intervals";
+
+    const FIT_SRC_ANT = 1;
+    const FIT_SRC_BLE = 2;
+    const FIT_SRC_OPTICAL = 3;
+    const FIT_SRC_WATCH = 4;
+
+    // BLE models inferred from the current device name. IDs are used in FIT.
+    const MODEL_UNKNOWN = 0;
+    const MODEL_POLAR_H10 = 1;
+    const MODEL_POLAR_VERITY_SENSE = 2;
+    const CODE_POLAR_H10 = "polar_h10";
+    const CODE_POLAR_VERITY_SENSE = "polar_verity_sense";
+
+    function fitSensorModel(src as String, model as Number) as Number {
+        if (src.equals(SRC_BLE)
+                && (model == MODEL_POLAR_H10 || model == MODEL_POLAR_VERITY_SENSE)) {
+            return model;
+        }
+        return MODEL_UNKNOWN;
+    }
+
+    function sensorModelCode(src as String, model as Number) as String? {
+        var known = fitSensorModel(src, model);
+        if (known == MODEL_POLAR_H10) { return CODE_POLAR_H10; }
+        if (known == MODEL_POLAR_VERITY_SENSE) { return CODE_POLAR_VERITY_SENSE; }
+        return null;
+    }
+
+    function sensorModelFromCode(src as String, code as Object?) as Number {
+        if (src.equals(SRC_BLE) && code instanceof String) {
+            if (code.equals(CODE_POLAR_H10)) { return MODEL_POLAR_H10; }
+            if (code.equals(CODE_POLAR_VERITY_SENSE)) { return MODEL_POLAR_VERITY_SENSE; }
+        }
+        return MODEL_UNKNOWN;
+    }
+
+    function isWatchSensorSrc(src as String) as Boolean {
+        return src.equals(SRC_OPTICAL) || src.equals(SRC_WATCH);
+    }
+
+    function sensorFamily(src as String) as Number {
+        if (src.equals(SRC_WATCH)) { return FIT_SRC_WATCH; }
+        if (src.equals(SRC_OPTICAL)) { return FIT_SRC_OPTICAL; }
+        return 0; // Direct straps and legacy records with no source.
+    }
+
+    function fitSensorSourceCode(src as String) as Number {
+        if (src.equals(SRC_ANT)) { return FIT_SRC_ANT; }
+        if (src.equals(SRC_BLE)) { return FIT_SRC_BLE; }
+        if (src.equals(SRC_OPTICAL)) { return FIT_SRC_OPTICAL; }
+        if (src.equals(SRC_WATCH)) { return FIT_SRC_WATCH; }
+        return 0;
+    }
 
     // Lifestyle tag bitmasks
     const TAG_ALCOHOL = 1;
@@ -43,46 +99,36 @@ module HrvModels {
     // ln(rMSSD / mean RR): ln(rMSSD) with the heart-rate dependence taken out
     const METRIC_NORMALISED = 1;
 
+    // Display order puts Sick before Travel, unlike their storage bits.
+    function tagBits() as Array<Number> {
+        return [TAG_ALCOHOL, TAG_SICK, TAG_TRAVEL, TAG_HARD_TRAIN,
+            TAG_LATE_MEAL, TAG_CAFFEINE, TAG_INJURY, TAG_CYCLE, TAG_LOW_INTAKE];
+    }
+
+    function tagNames() as Array<String> {
+        return ["Alcohol", "Sick", "Travel", "Hard Session", "Late Meal",
+            "Late Caffeine", "Injury", "Cycle", "Low Intake"];
+    }
+
     function formatTagsShort(tags as Number) as String {
-        if (tags == 0) {
-            return "";
-        }
-        var parts = [] as Array<String>;
-        if ((tags & TAG_ALCOHOL) != 0) { parts.add("Alc"); }
-        if ((tags & TAG_SICK) != 0) { parts.add("Sick"); }
-        if ((tags & TAG_TRAVEL) != 0) { parts.add("Trv"); }
-        if ((tags & TAG_HARD_TRAIN) != 0) { parts.add("Hard"); }
-        if ((tags & TAG_LATE_MEAL) != 0) { parts.add("Meal"); }
-        if ((tags & TAG_CAFFEINE) != 0) { parts.add("Caff"); }
-        if ((tags & TAG_INJURY) != 0) { parts.add("Inj"); }
-        if ((tags & TAG_CYCLE) != 0) { parts.add("Cyc"); }
-        if ((tags & TAG_LOW_INTAKE) != 0) { parts.add("Fuel"); }
-        var out = "";
-        for (var i = 0; i < parts.size(); i++) {
-            if (i > 0) { out += ","; }
-            out += parts[i];
-        }
-        return out;
+        if (tags == 0) { return ""; }
+        return joinTags(tags, ["Alc", "Sick", "Trv", "Hard", "Meal",
+            "Caff", "Inj", "Cyc", "Fuel"], ",");
     }
 
     function formatTagsFull(tags as Number) as String {
-        if (tags == 0) {
-            return "";
-        }
-        var parts = [] as Array<String>;
-        if ((tags & TAG_ALCOHOL) != 0) { parts.add("Alcohol"); }
-        if ((tags & TAG_SICK) != 0) { parts.add("Sick"); }
-        if ((tags & TAG_TRAVEL) != 0) { parts.add("Travel"); }
-        if ((tags & TAG_HARD_TRAIN) != 0) { parts.add("Hard Session"); }
-        if ((tags & TAG_LATE_MEAL) != 0) { parts.add("Late Meal"); }
-        if ((tags & TAG_CAFFEINE) != 0) { parts.add("Late Caffeine"); }
-        if ((tags & TAG_INJURY) != 0) { parts.add("Injury"); }
-        if ((tags & TAG_CYCLE) != 0) { parts.add("Cycle"); }
-        if ((tags & TAG_LOW_INTAKE) != 0) { parts.add("Low Intake"); }
+        if (tags == 0) { return ""; }
+        return joinTags(tags, tagNames(), ", ");
+    }
+
+    function joinTags(tags as Number, names as Array<String>, separator as String) as String {
+        var bits = tagBits();
         var out = "";
-        for (var i = 0; i < parts.size(); i++) {
-            if (i > 0) { out += ", "; }
-            out += parts[i];
+        for (var i = 0; i < bits.size(); i++) {
+            if ((tags & bits[i]) != 0) {
+                if (out.length() > 0) { out += separator; }
+                out += names[i];
+            }
         }
         return out;
     }
@@ -118,6 +164,7 @@ module HrvModels {
         public var durationSec as Number = 60;
         public var sensorType as String = SRC_ANT;
         public var sensorName as String = "";
+        public var sensorModel as Number = MODEL_UNKNOWN;
 
         // Orthostatic fields
         public var isOrthostatic as Boolean = false;
@@ -192,6 +239,8 @@ module HrvModels {
         public var artPct as Float = 0.0f;
         public var dur as Number = 60;
         public var src as String = "";
+        public var sensorModel as Number = MODEL_UNKNOWN;
+        public var restored as Boolean = false;
         public var sleep as Number = 0;
         public var fatigue as Number = 0;
         public var soreness as Number = 0;
@@ -225,6 +274,7 @@ module HrvModels {
             r.artPct = result.artifactPct;
             r.dur = result.durationSec;
             r.src = result.sensorType;
+            r.sensorModel = fitSensorModel(r.src, result.sensorModel);
             r.ortho = result.isOrthostatic;
             r.sRmssd = result.standRmssd;
             r.sHr = result.standHr;
@@ -239,9 +289,15 @@ module HrvModels {
                 artPct, dur, src, sleep, fatigue, soreness, stress, cond,
                 tags, advice, synced, ortho, sRmssd, sHr, pHr, dHr
             ] as Array<Object?>;
-            if (customFields != null && customFields.size() > 0) {
+            var model = fitSensorModel(src, sensorModel);
+            if (model != MODEL_UNKNOWN || restored
+                    || (customFields != null && customFields.size() > 0)) {
                 a.add(customFields);
             }
+            // Keep the sensor independent of the backfill exclusion. Older
+            // records use SRC_RESTORED and need no extra storage slot.
+            if (model != MODEL_UNKNOWN || restored) { a.add(restored); }
+            if (model != MODEL_UNKNOWN) { a.add(model); }
             return a;
         }
 
@@ -279,35 +335,34 @@ module HrvModels {
             if (a.size() >= 25 && a[24] instanceof Dictionary) {
                 r.customFields = a[24] as Dictionary<String, Object>;
             }
+            if (a.size() >= 26) { r.restored = asBool(a[25], false); }
+            if (a.size() >= 27 && a[26] instanceof Number) {
+                r.sensorModel = fitSensorModel(r.src, a[26] as Number);
+            }
             return r;
         }
 
+        public function markRestored() as Void {
+            if (HrvModels.fitSensorSourceCode(src) != 0) {
+                restored = true;
+            } else {
+                src = SRC_RESTORED;
+            }
+            synced = true;
+        }
+
         public static function fromDict(d as Dictionary<Object, Object?>) as DailyRecord {
-            var r = new DailyRecord();
-            r.date = asStr(d.get("date"), "");
-            r.ts = asNum(d.get("ts"), 0);
-            r.rmssd = asFloat(d.get("rmssd"), 0.0f);
-            r.lnRmssd = asFloat(d.get("lnRmssd"), 0.0f);
-            r.score = asFloat(d.get("score"), 1.0f);
-            r.rhr = asFloat(d.get("rhr"), 0.0f);
-            r.sdnn = asFloat(d.get("sdnn"), 0.0f);
-            r.pnn50 = asFloat(d.get("pnn50"), 0.0f);
-            r.artPct = asFloat(d.get("artPct"), 0.0f);
-            r.dur = asNum(d.get("dur"), 60);
-            r.src = asStr(d.get("src"), "");
-            r.sleep = asNum(d.get("sleep"), 0);
-            r.fatigue = asNum(d.get("fatigue"), 0);
-            r.soreness = asNum(d.get("soreness"), 0);
-            r.stress = asNum(d.get("stress"), 0);
-            r.cond = asNum(d.get("cond"), 0);
-            r.tags = asNum(d.get("tags"), 0);
-            r.advice = asNum(d.get("advice"), ADVICE_BUILDING);
-            r.synced = asBool(d.get("synced"), false);
-            r.ortho = asBool(d.get("ortho"), false);
-            r.sRmssd = asFloat(d.get("sRmssd"), 0.0f);
-            r.sHr = asFloat(d.get("sHr"), 0.0f);
-            r.pHr = asNum(d.get("pHr"), 0);
-            r.dHr = asFloat(d.get("dHr"), 0.0f);
+            // Match the first 24 history slots and share their type checks.
+            var keys = [
+                "date", "ts", "rmssd", "lnRmssd", "score", "rhr", "sdnn", "pnn50",
+                "artPct", "dur", "src", "sleep", "fatigue", "soreness", "stress",
+                "cond", "tags", "advice", "synced", "ortho", "sRmssd", "sHr", "pHr", "dHr"
+            ] as Array<Object?>;
+            for (var j = 0; j < keys.size(); j++) {
+                keys[j] = d.get(keys[j] as String);
+            }
+            var r = fromCompact(keys);
+            r.sensorModel = sensorModelFromCode(r.src, d.get("sensorCode"));
             var rawCf = d.get("customFields");
             if (rawCf instanceof Dictionary) {
                 var cfDict = rawCf as Dictionary;

@@ -38,8 +38,7 @@ class TrendsView extends WatchUi.View {
             norm ? Rez.Strings.TrendsTitleNorm : Rez.Strings.TrendsTitle) as String, [shown]), null);
 
         if (recent.size() < 2 || status == null) {
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            Theme.drawFitted(dc, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.TrendsNoData) as String, null);
+            Theme.drawLabel(dc, (h * 0.48f).toNumber(), Theme.MUTED, uiText(Rez.Strings.TrendsNoData), null);
             return;
         }
 
@@ -137,10 +136,9 @@ class TrendsView extends WatchUi.View {
         // Footer
         var footer = "7d: " +
             BaselineEngine.displayValue(status.decBase7, metric) +
-            " • " + (WatchUi.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
+            " • " + (uiText(Rez.Strings.TrendsRange)) + ": " +
             BaselineEngine.displayRange(status.decSwcLow, status.decSwcHigh, metric);
-        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        Theme.drawFitted(dc, (h * 0.79f).toNumber(), Graphics.FONT_XTINY, footer, null);
+        Theme.drawLabel(dc, (h * 0.79f).toNumber(), Theme.MUTED, footer, null);
     }
 
     private function valueToY(val as Float, minVal as Float, span as Float, chartY as Number, chartH as Number) as Number {

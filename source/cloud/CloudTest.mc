@@ -349,6 +349,53 @@ function cloudRestoredDaysAreSyncedRecords(logger as Test.Logger) as Boolean {
         && b.ortho && b.pHr == 88 && b.sleep == 4 && b.tags == 4 && b.synced;
 }
 
+(:test, :cloudtest)
+function cloudUsesTheCapturedModelForQueuedAndBackfilledReadings(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Storage.setValue("cloud_token_v1", "token");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    AppConfig.setPreferredBleName("Polar H10 A1B2C3D4");
+    var result = new HrvModels.HrvMeasurementResult();
+    result.sensorType = HrvModels.SRC_BLE;
+    result.sensorName = "Polar H10 A1B2C3D4";
+    result.sensorModel = HrvModels.MODEL_POLAR_H10;
+    result.rmssd = 55.0f;
+    var now = Time.now();
+    var rec = HrvModels.DailyRecord.fromResult(result, now);
+    Cloud.go(Cloud.OP_ENQUEUE, rec, result);
+
+    AppConfig.setPreferredBleName("Polar Verity Sense E5F6A7B8");
+    var legacy = new HrvModels.DailyRecord();
+    legacy.src = HrvModels.SRC_BLE;
+    legacy.rmssd = 50.0f;
+    var backfill = Cloud.buildSummaryPayload(HrvModels.DailyRecord.fromCompact(rec.toCompact()));
+    var oldConfig = Cloud.buildSummaryPayload(legacy)["config"] as Dictionary;
+    legacy.src = "Polar H10 A1B2C3D4";
+    var redacted = Cloud.buildSummaryPayload(legacy)["config"] as Dictionary;
+    Test.assertMessage(redacted["sensor"].equals("") && !redacted.hasKey("sensor_code"),
+        "legacy free text is not uploaded");
+    var outbox = Cloud.readOutbox();
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    AppConfig.clearPreferredBleName();
+
+    var days = new CloudRestore(null, false).parseDays([
+        {
+            "src" => "BLE", "sensorCode" => "polar_verity_sense",
+            "date" => rec.date, "ts" => rec.ts, "rmssd" => rec.rmssd
+        }
+    ]);
+    Test.assertMessage(days.size() == 1 && days[0].restored && days[0].sensorModel == 2,
+        "restore reads the allowlisted device history code");
+    Test.assertMessage(!oldConfig.hasKey("sensor_code"), "legacy BLE remains unknown");
+    Test.assertMessage((backfill["config"] as Dictionary)["sensor_code"].equals("polar_h10"),
+        "backfill uses the stored model");
+    Test.assertMessage(outbox.size() == 1, "one reading persisted in the outbox");
+    var live = outbox[0] as Dictionary;
+    return (live["config"] as Dictionary)["sensor_code"].equals("polar_h10")
+        && live.toString().find("A1B2C3D4") == null
+        && backfill.toString().find("E5F6A7B8") == null;
+}
+
 // Unlinking forgets the previous account's fields to skip: the watch writes
 // to Intervals.icu as before.
 (:test, :cloudtest)

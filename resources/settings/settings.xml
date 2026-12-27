@@ -1,6 +1,6 @@
 <resources>
     <settings>
-        <setting propertyKey="@Properties.protocolType" title="@Strings.SetProtocolType">
+        <setting propertyKey="@Properties.protocolType" title="@Strings.MenuProtocol">
             <settingConfig type="list">
                 <listEntry value="0">@Strings.SetProtoMorning</listEntry>
                 <listEntry value="1">@Strings.SetProtoOrtho</listEntry>
@@ -14,7 +14,7 @@
                 <listEntry value="180">@Strings.SetDur180</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.orthoPhaseSec" title="@Strings.SetOrthoPhase">
+        <setting propertyKey="@Properties.orthoPhaseSec" title="@Strings.MenuOrthoPhase">
             <settingConfig type="list">
                 <listEntry value="90">@Strings.SetOrtho90</listEntry>
                 <listEntry value="120">@Strings.SetOrtho120</listEntry>
@@ -30,11 +30,12 @@
                 <listEntry value="60">@Strings.SetDur60</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.sensorMode" title="@Strings.SetSensorMode">
+        <setting propertyKey="@Properties.sensorMode" title="@Strings.MenuSensorMode">
             <settingConfig type="list">
                 <listEntry value="0">@Strings.SetModeAuto</listEntry>
                 <listEntry value="1">@Strings.SetModeAnt</listEntry>
                 <listEntry value="2">@Strings.SetModeBle</listEntry>
+                <listEntry value="3">@Strings.SetModeWatch</listEntry>
             </settingConfig>
         </setting>
         <setting propertyKey="@Properties.artifactThresholdPct" title="@Strings.MenuArtifact">
@@ -50,7 +51,7 @@
                 <listEntry value="1">@Strings.SetMetricNorm</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.guidedBreathing" title="@Strings.SetGuidedBreathing">
+        <setting propertyKey="@Properties.guidedBreathing" title="@Strings.MenuBreathing">
             <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.saveFitActivity" title="@Strings.MenuSaveFit">
