@@ -262,6 +262,7 @@ class HistoryView extends WatchUi.View {
             if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW
                     && HrvModels.isWatchSensorSrc(rec.src)) {
                 leftTxt = HistoryStore.formatShortDate(rec.date) + (rec.src.equals(HrvModels.SRC_WATCH) ? " W" : " OPT");
+                if (rec.ortho) { leftTxt += " O"; }
             }
 
             dc.setColor(isSelected ? Theme.TEXT : Theme.MUTED, Graphics.COLOR_TRANSPARENT);

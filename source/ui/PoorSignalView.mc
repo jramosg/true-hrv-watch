@@ -46,7 +46,9 @@ class PoorSignalView extends WatchUi.View {
 
         Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 4) : (h * 0.48f).toNumber(), Theme.TEXT, secondaryReason, null);
 
-        Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.60f).toNumber(), Theme.MUTED, uiText(Rez.Strings.PoorSignalHint1), null);
+        var hint = _result.sensorType.equals(HrvModels.SRC_WATCH)
+            ? Rez.Strings.PoorSignalWatch : Rez.Strings.PoorSignalHint1;
+        Theme.drawLabel(dc, Theme.compact(dc) ? Theme.slot(dc, 5) : (h * 0.60f).toNumber(), Theme.MUTED, uiText(hint), null);
         if (!Theme.compact(dc)) {
             Theme.drawFitted(dc, (h * 0.69f).toNumber(), Graphics.FONT_XTINY, uiText(Rez.Strings.PoorSignalHint2), null);
         }

@@ -35,10 +35,10 @@
         <string id="SetProtoOrtho">Test Ortostático</string>
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
-        <string id="SetDur60">60 segundos</string>
-        <string id="SetDur90">90 segundos</string>
-        <string id="SetDur120">120 segundos</string>
-        <string id="SetDur180">180 segundos</string>
+        <string id="SetDur60" scope="settings">60 segundos</string>
+        <string id="SetDur90" scope="settings">90 segundos</string>
+        <string id="SetDur120" scope="settings">120 segundos</string>
+        <string id="SetDur180" scope="settings">180 segundos</string>
         <string id="SetWarmup0">Sin espera (0 s)</string>
         <string id="SetWarmup10">10 segundos</string>
         <string id="SetWarmup15">15 segundos</string>
@@ -55,8 +55,8 @@
         <string id="SetOpticalCompare">Comparar óptico</string>
         <string id="SetReadinessMetric">Métrica de disposición</string>
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>
-        <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
-        <string id="SetIntervalsApiKey">API Key de Intervals.icu</string>
+        <string id="SetIntervalsAthleteId" scope="settings">ID Atleta Intervals.icu (0=tú)</string>
+        <string id="SetIntervalsApiKey" scope="settings">API Key de Intervals.icu</string>
         <string id="SetCustomSlot1">Campo extra 1</string>
         <string id="SetCustomSlot2">Campo extra 2</string>
         <string id="SetCustomSlot3">Campo extra 3</string>
@@ -117,7 +117,6 @@
         <string id="TipWetPads">Moja los electrodos</string>
         <string id="TipWetPadsShort">Moja banda</string>
         <string id="TipUseWatch">START: Reloj</string>
-        <string id="MeasureWatchOrtho">Ortostático requiere banda</string>
         <string id="MeasureWatchNoIbi">Sin IBI en reloj. Usa banda</string>
         <string id="MeasureErrRadioTitle">Error radio</string>
         <string id="MeasureErrRadioPill">Sin radio</string>
@@ -133,6 +132,12 @@
         <string id="ErrAntReopen">ANT+: cierre</string>
         <string id="MeasureWarmup">Estabilizando</string>
         <string id="MeasureHoldStill">Respira normal, quieto</string>
+        <string id="DiagnosticRecording">Grabación de diagnóstico</string>
+        <string id="DiagnosticLabOnly">60 s, solo Lab óptico</string>
+        <string id="DiagnosticSending">Enviando al Lab…</string>
+        <string id="DiagnosticSent">Enviado al Lab óptico</string>
+        <string id="DiagnosticUnavailable">Captura óptica no disponible</string>
+        <string id="DiagnosticRetry">START: Reintentar</string>
         <string id="MeasureRecording">Midiendo HRV</string>
         <string id="MeasureSupine">Fase Tumbado</string>
         <string id="MeasureStandUp">LEVÁNTATE YA</string>
@@ -151,6 +156,7 @@
         <string id="PoorSignalArtifacts">artefactos</string>
         <string id="PoorSignalOnly">Solo</string>
         <string id="PoorSignalValidBeats">latidos válidos</string>
+        <string id="PoorSignalWatch">Ajusta el reloj o la banda</string>
         <string id="PoorSignalHint1">Humedece y ajusta la banda</string>
         <string id="PoorSignalHint2">Quédate quieto al medir</string>
         <string id="PoorSignalAction">Repite la medición</string>

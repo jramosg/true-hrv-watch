@@ -132,9 +132,22 @@ function watchCloudPayloadAndRestoreKeepSensor(logger as Test.Logger) as Boolean
     var result = new HrvModels.HrvMeasurementResult();
     result.sensorType = HrvModels.SRC_WATCH;
     result.rmssd = 55.0f;
+    result.isOrthostatic = true;
+    result.standRmssd = 25.0f;
+    result.standHr = 80.0f;
+    result.peakStandHr = 100;
+    result.orthoDeltaHr = 20.0f;
     var rec = HrvModels.DailyRecord.fromResult(result, Time.now());
     var live = Cloud.buildPayload(rec, result, null);
     var backfill = Cloud.buildSummaryPayload(rec);
+    for (var i = 0; i < 2; i++) {
+        var payload = (i == 0) ? live : backfill;
+        var summary = payload["summary"] as Dictionary;
+        Test.assertMessage(payload["protocol"] == 1
+            && summary["stand_rmssd"] == 25 && summary["stand_hr"] == 80
+            && summary["peak_hr"] == 100 && summary["delta_hr"] == 20,
+            "orthostatic live and backfill payloads");
+    }
     var days = new CloudRestore(null, false).parseDays([
         { "src" => "WATCH", "date" => rec.date, "ts" => rec.ts, "rmssd" => rec.rmssd }
     ]);
