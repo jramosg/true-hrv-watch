@@ -27,11 +27,13 @@ base.resourcePath = resources
 # fails when a hook leaks. It sees memory that stays allocated, not a transient
 # peak, and not how much heap the real app has free.
 # Insights needs 13 days, so it cannot open on the five 7-record watches.
+# On these four CIQ 3.x targets the SDK ignores (:glance) for watch apps
+# and otherwise includes the unused view in the foreground program.
 base.excludeAnnotations = nocloud;solar;noinsights;lowmem
-enduro.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular
-fenix6.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular
-fenix6s.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular
-fr245.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular
+enduro.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular;glance
+fenix6.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular;glance
+fenix6s.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular;glance
+fr245.excludeAnnotations = cloud;cloudtest;bigtest;insights;solar;regular;glance
 instinct3solar45mm.excludeAnnotations = cloud;cloudtest;bigtest;insights;nosolar;lowmem
 
 # The compact layout of the Instinct 3 Solar (Theme.slot, drawFitted, ...) is
