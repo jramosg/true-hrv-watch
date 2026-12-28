@@ -35,10 +35,10 @@
         <string id="SetProtoOrtho">Test Ortostático</string>
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
-        <string id="SetDur60">60 segundos</string>
-        <string id="SetDur90">90 segundos</string>
-        <string id="SetDur120">120 segundos</string>
-        <string id="SetDur180">180 segundos</string>
+        <string id="SetDur60" scope="settings">60 segundos</string>
+        <string id="SetDur90" scope="settings">90 segundos</string>
+        <string id="SetDur120" scope="settings">120 segundos</string>
+        <string id="SetDur180" scope="settings">180 segundos</string>
         <string id="SetWarmup">Estabilización previa</string>
         <string id="SetWarmup0">Sin espera (0 s)</string>
         <string id="SetWarmup10">10 segundos</string>
@@ -58,8 +58,8 @@
         <string id="SetMetricNorm">Normalizada ln(rMSSD/RR)</string>
         <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
         <string id="SetIntervalsAthleteId">ID Atleta Intervals.icu (0=tú)</string>
-        <string id="SetIntervalsApiKey">API Key de Intervals.icu</string>
-        <string id="SetCloudApiBase">URL del servidor TrueHRV Cloud (opcional)</string>
+        <string id="SetIntervalsApiKey" scope="settings">API Key de Intervals.icu</string>
+        <string id="SetCloudApiBase" scope="settings">URL del servidor TrueHRV Cloud (opcional)</string>
         <string id="SetCustomSlot1">Campo extra 1</string>
         <string id="SetCustomSlot2">Campo extra 2</string>
         <string id="SetCustomSlot3">Campo extra 3</string>
@@ -134,6 +134,12 @@
         <string id="ErrAntReopen">ANT+: cierre</string>
         <string id="MeasureWarmup">Estabilizando</string>
         <string id="MeasureHoldStill">Respira normal, quieto</string>
+        <string id="DiagnosticRecording">Grabación de diagnóstico</string>
+        <string id="DiagnosticLabOnly">60 s, solo Lab óptico</string>
+        <string id="DiagnosticSending">Enviando al Lab…</string>
+        <string id="DiagnosticSent">Enviado al Lab óptico</string>
+        <string id="DiagnosticUnavailable">Captura óptica no disponible</string>
+        <string id="DiagnosticRetry">START: Reintentar</string>
         <string id="MeasureRecording">Midiendo HRV</string>
         <string id="MeasureSupine">Fase Tumbado</string>
         <string id="MeasureStandUp">LEVÁNTATE YA</string>
