@@ -433,12 +433,15 @@ module HistoryStore {
             }
         }
 
-        // A measurement saved while this ran must not be lost: re-read the
-        // store and copy the new advice onto the days that are still there.
+        // A same-day retake can replace a reading between timer ticks.
         private function finish() as Void {
+            if (_rescorer != self) {
+                return;
+            }
+            _rescorer = null; // Release the snapshot when this callback returns.
             var fresh = loadAll();
             for (var i = 0; i < fresh.size() && i < _all.size(); i++) {
-                if (fresh[i].date.equals(_all[i].date)) {
+                if (fresh[i].ts == _all[i].ts && fresh[i].date.equals(_all[i].date)) {
                     fresh[i].advice = _all[i].advice;
                     fresh[i].score = _all[i].score;
                 }
