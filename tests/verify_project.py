@@ -53,8 +53,19 @@ def check_xml_and_resources():
     en_ids = {el.attrib["id"]: (el.text or "") for el in parsed["resources/strings/strings.xml"].findall(".//string")}
     es_ids = {el.attrib["id"]: (el.text or "") for el in parsed["resources-spa/strings/strings.xml"].findall(".//string")}
 
-    if len(en_ids) > 254:
-        fail(f"Default Rez.Strings exceeds the fr245 limit of 254 keys ({len(en_ids)})")
+    settings_only = {
+        el.attrib["id"]
+        for el in parsed["resources/strings/strings.xml"].findall(".//string[@scope='settings']")
+    }
+    spanish_settings_only = {
+        el.attrib["id"]
+        for el in parsed["resources-spa/strings/strings.xml"].findall(".//string[@scope='settings']")
+    }
+    if settings_only != spanish_settings_only:
+        fail("Settings-only string scopes must match in English and Spanish")
+    watch_ids = en_ids.keys() - settings_only
+    if len(watch_ids) > 254:
+        fail(f"Default Rez.Strings exceeds the fr245 limit of 254 keys ({len(watch_ids)})")
 
     missing_es = set(en_ids.keys()) - set(es_ids.keys())
     extra_es = set(es_ids.keys()) - set(en_ids.keys())
@@ -211,7 +222,7 @@ def check_xml_and_resources():
 
     check_release_metadata(parsed.get("manifest.xml"))
 
-    return en_ids
+    return watch_ids
 
 
 def _release_files_loader():
@@ -324,7 +335,7 @@ def check_release_metadata(manifest_root):
         ok(f"Prose punctuation check passed (0 em dashes, en dashes, or Unicode arrows across {len(sv.active_doc_files(version))} active docs and store portal fields)")
 
 
-def check_monkeyc_hygiene(en_ids):
+def check_monkeyc_hygiene(watch_ids):
     mc_files = []
     for dirpath, _, filenames in os.walk(os.path.join(ROOT, "source")):
         for fn in filenames:
@@ -376,8 +387,8 @@ def check_monkeyc_hygiene(en_ids):
 
         # Verify Rez.Strings.* references exist
         for ref in re.findall(r"Rez\.Strings\.([A-Za-z0-9_]+)", src):
-            if ref not in en_ids:
-                fail(f"{rel} references undefined Rez.Strings.{ref}")
+            if ref not in watch_ids:
+                fail(f"{rel} references undefined watch string Rez.Strings.{ref}")
 
     # Check GlanceView isolation
     glance_src = open(os.path.join(ROOT, "source/ui/GlanceView.mc"), "r", encoding="utf-8").read()
@@ -4995,6 +5006,7 @@ def check_measure_view_string_caching():
         "Rez.Strings.ErrBleProfile",
         "Rez.Strings.TipUseWatch",
         "Rez.Strings.SetModeWatch",
+        "Rez.Strings.DiagnosticRecording",
     ):
         if rare_sym in init_body:
             fail(f"MeasureView.initialize() must not eagerly load rare string: {rare_sym}")
@@ -5058,6 +5070,18 @@ def check_measure_view_string_caching():
     ):
         if sym not in watch_search_body:
             fail(f"MeasureView.drawWatchSearching() missing lazy cache symbol: {sym}")
+
+    diag_body = get_fn_body("enableDiagnostic")
+    for sym in (
+        "_strPhaseTitle = uiText(",
+        "Rez.Strings.DiagnosticRecording",
+        "Rez.Strings.MeasureRecording",
+        "if (_strWarmup.length() == 0)",
+        "Rez.Strings.MeasureWarmup",
+        "Rez.Strings.MeasureHoldStill",
+    ):
+        if sym not in diag_body:
+            fail(f"MeasureView.enableDiagnostic() missing cached string refresh: {sym}")
 
     # 5. All MeasureView Rez.Strings.* references exist in both EN and ES
     refs = sorted(set(re.findall(r"Rez\.Strings\.([A-Za-z0-9_]+)", view_src)))
@@ -5811,8 +5835,8 @@ def check_reserved_codes_parity():
 
 
 if __name__ == "__main__":
-    en_ids = check_xml_and_resources() or {}
-    check_monkeyc_hygiene(en_ids)
+    watch_ids = check_xml_and_resources() or set()
+    check_monkeyc_hygiene(watch_ids)
     check_sensor_gap_invariants()
     check_late_ble_unpair_and_app_stop_teardown()
     check_ble_contact_loss()
