@@ -1,6 +1,6 @@
 # TrueHRV privacy policy / Política de privacidad
 
-Effective / Vigente desde: 2026-11-27 · **App version / Versión:** 1.10.0
+Effective / Vigente desde: 2026-11-27 · **App version / Versión:** 1.11.0
 Publisher / Editor: Jon ("TrueHRV") · Contact / Contacto: jonurnieta@gmail.com
 
 English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))
@@ -25,11 +25,15 @@ English first · Español más abajo ([ir a la versión en español](#política-
   your watch, synced readings and account data are stored on TrueHRV Cloud so
   you can view analytics on the web. You can export or delete your Cloud data
   and account at any time.
-- Watch Sensor uses beat intervals from Garmin for morning HRV, readiness
-  and a separate baseline. Garmin may use a connected strap or your wrist.
+- Watch Sensor uses beat intervals from Garmin for morning HRV and the
+  orthostatic test. Both use a separate WATCH baseline for readiness.
+  Garmin may use a connected strap or your wrist.
   The WATCH label records the capture mode. With a direct strap, Optical
   Compare can save a second stream in FIT and linked Cloud for comparison
-  only. This second stream does not affect readiness.
+  only. This second stream does not affect readiness. On a Cloud-linked
+  watch that supports Optical Compare, Diagnostic recording can upload a
+  60-second strap and wrist capture to the Optical Lab. That capture does
+  not save a morning reading.
 
 ## 2. Who is responsible
 
@@ -226,12 +230,14 @@ app's Store "What's New". Questions: **jonurnieta@gmail.com**.
   tu reloj, las lecturas sincronizadas y los datos de tu cuenta se guardan en
   TrueHRV Cloud para el análisis web. Puedes exportar o eliminar tus datos y tu
   cuenta Cloud en cualquier momento.
-- Sensor del reloj utiliza los intervalos de Garmin para la HRV matutina,
-  la disposición y una línea base independiente. Garmin puede usar una
-  banda conectada o la muñeca. La etiqueta WATCH identifica el modo usado.
+- Sensor del reloj utiliza los intervalos de Garmin para la HRV matutina
+  y el test ortostático. Ambos usan una línea base WATCH independiente.
+  Garmin puede usar una banda conectada o la muñeca. La etiqueta WATCH identifica el modo usado.
   Con banda directa, Comparar óptico puede guardar una segunda señal en el
   FIT y en Cloud si lo vinculas. Solo sirve para comparar y no influye en
-  la disposición.
+  la disposición. En un reloj vinculado a Cloud que admite Comparar óptico,
+  Grabación de diagnóstico puede subir una captura de 60 segundos de banda
+  y muñeca al Lab óptico. Esa captura no guarda una lectura matutina.
 
 ## 2. Responsable
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrueHRV: HRV readiness for Garmin watches</title>
-<meta name="description" content="TrueHRV is a Garmin Connect IQ app that measures morning and orthostatic HRV with a chest strap. Offline-first on the watch, no tracking, optional Intervals.icu or TrueHRV Cloud sync.">
+<meta name="description" content="TrueHRV is a Garmin Connect IQ app that measures morning and orthostatic HRV with a chest strap or Garmin Watch Sensor. Offline-first on the watch, no tracking, optional Intervals.icu or TrueHRV Cloud sync.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070B10">
 <style>
@@ -109,7 +109,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 
 <div class="hero">
   <div class="wrap">
-    <p><span class="pill">Garmin Connect IQ · v1.10.0</span></p>
+    <p><span class="pill">Garmin Connect IQ · v1.11.0</span></p>
     <h1>Know when to push.<br><span>Know when to rest.</span></h1>
     <p class="lead">TrueHRV turns a 1-2 minute chest-strap reading into a clear daily
       readiness signal. Measure morning HRV or run an orthostatic test right on your Garmin watch.
@@ -141,8 +141,9 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
     </div>
     <h3>Sensors</h3>
     <p class="meta">Works with ANT+ and Bluetooth LE heart-rate straps and armbands that
-      broadcast RR intervals. For morning HRV, Watch Sensor can also use a strap
-      already connected to Garmin or the wrist. English and Spanish.</p>
+      broadcast RR intervals. Watch Sensor can also use Garmin intervals from a
+      connected strap or the wrist in both protocols, including every phase of
+      the orthostatic test. English and Spanish.</p>
   </div>
 </section>
 
@@ -178,7 +179,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 <section id="privacy-en" class="alt">
   <div class="wrap">
     <h2>Privacy policy</h2>
-    <p class="meta">Effective 2026-11-27 · App version 1.10.0 · Publisher: Jon ("TrueHRV")
+    <p class="meta">Effective 2026-11-27 · App version 1.11.0 · Publisher: Jon ("TrueHRV")
       · Contact: <a href="mailto:jonurnieta@gmail.com">jonurnieta@gmail.com</a></p>
     <div class="langbar">
       <a class="btn ghost" href="#privacy-es">Leer en español</a>
@@ -201,10 +202,14 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <li><strong>Optional (TrueHRV Cloud).</strong> If you create a TrueHRV Cloud account and
           link your watch, TrueHRV Cloud stores synced readings and account data so you can
           view analytics on the web. You can export or delete your Cloud data and account at any time.</li>
-        <li>Watch Sensor uses Garmin intervals for morning HRV and readiness.
+        <li>Watch Sensor uses Garmin intervals for Morning HRV and all phases of
+          the orthostatic test.
           Garmin may use your wrist or a connected strap. These readings are saved as
           WATCH with a separate baseline. In direct strap mode, Optical Compare can
-          save a secondary stream to FIT and linked Cloud for comparison only.</li>
+          save a secondary stream to FIT and linked Cloud for comparison only.
+          On a Cloud-linked watch that supports Optical Compare, Diagnostic
+          recording can upload a 60-second strap and wrist capture to the
+          Optical Lab. That capture does not save a morning reading.</li>
       </ul>
 
       <h3>2. Who is responsible</h3>
@@ -336,7 +341,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 <section id="privacy-es">
   <div class="wrap" lang="es">
     <h2>Política de privacidad</h2>
-    <p class="meta">Vigente desde 2026-11-27 · Versión de la app 1.10.0 · Editor: Jon ("TrueHRV")
+    <p class="meta">Vigente desde 2026-11-27 · Versión de la app 1.11.0 · Editor: Jon ("TrueHRV")
       · Contacto: <a href="mailto:jonurnieta@gmail.com">jonurnieta@gmail.com</a></p>
     <div class="langbar">
       <a class="btn ghost" href="#privacy-en" hreflang="en" lang="en">Read in English</a>
@@ -359,10 +364,13 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
           tu reloj, las lecturas sincronizadas y los datos de tu cuenta se guardan en TrueHRV Cloud
           para el análisis web. Puedes exportar o eliminar tus datos y tu cuenta Cloud en cualquier momento.</li>
         <li>Sensor del reloj usa los intervalos de Garmin para la HRV matutina y
-          la disposición. Pueden proceder de la muñeca o de una banda conectada.
+          todas las fases del test ortostático. Pueden proceder de la muñeca o de una banda conectada.
           Se guardan con la etiqueta WATCH y una línea base independiente. Con banda
           directa, Comparar óptico puede guardar una segunda señal en el FIT y en
-          Cloud si lo vinculas, solo para comparar.</li>
+          Cloud si lo vinculas, solo para comparar. En un reloj vinculado a Cloud
+          que admite Comparar óptico, Grabación de diagnóstico puede subir una
+          captura de 60 segundos de banda y muñeca al Lab óptico. Esa captura no
+          guarda una lectura matutina.</li>
       </ul>
 
       <h3>2. Responsable</h3>
