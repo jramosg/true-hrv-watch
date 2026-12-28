@@ -44,7 +44,8 @@ module Cloud {
     const OP_RESTORE = 10;
     const OP_STATUS = 11;
     const OP_MANUAL_SYNC = 12;
-    const OP_SET_STATUS_CB = 13;
+    const OP_DIAGNOSTIC = 13;
+    const OP_SET_STATUS_CB = 14;
 
     const STATE_OFF = 0;
     const STATE_UNLINKED = 1;
@@ -101,6 +102,8 @@ module Cloud {
             restore(a as Method?, false);
         } else if (op == OP_STATUS) {
             writeStatus(a);
+        } else if (op == OP_DIAGNOSTIC) {
+            uploadDiagnostic(a as Array, b as Method);
         } else if (op == OP_MANUAL_SYNC) {
             manualSync((a instanceof WatchUi.MenuItem) ? (a as WatchUi.MenuItem) : null);
         } else if (op == OP_SET_STATUS_CB) {
@@ -175,6 +178,10 @@ module Cloud {
             null
         ));
         if (isLinked()) {
+            if (HAS_OPTICAL_COMPARE) {
+                menu.addItem(new WatchUi.MenuItem(uiText(Rez.Strings.DiagnosticRecording),
+                    uiText(Rez.Strings.DiagnosticLabOnly), :cloud_diagnostic, null));
+            }
             menu.addItem(new WatchUi.MenuItem(
                 Application.loadResource(Rez.Strings.MenuSyncCloud) as String,
                 syncMenuLabel(),
@@ -794,26 +801,62 @@ module Cloud {
             }
         }
         if (result.hasOptical) {
-            var opt = {
-                "art_pct" => result.opticalArtPct,
-                "valid_beats" => result.opticalValidBeats,
-                "total_beats" => result.opticalTotalBeats,
-                "setup" => result.opticalSetup,
-                "issues" => result.opticalIssues,
-                "callbacks" => result.opticalCallbacks
-            } as Dictionary<String, Object>;
-            if (result.opticalRmssd != null) {
-                opt.put("rmssd", result.opticalRmssd as Float);
-            }
-            if (result.opticalRhr != null) {
-                opt.put("rhr", result.opticalRhr as Float);
-            }
-            if (result.opticalRr != null) {
-                opt.put("rr", result.opticalRr as String);
-            }
-            payload.put("optical", opt);
+            payload.put("optical", opticalPayload(result));
         }
-        return payload as Dictionary;
+        return payload;
+    }
+
+    function opticalPayload(result as HrvModels.HrvMeasurementResult) as Dictionary {
+        var opt = {
+            "art_pct" => result.opticalArtPct,
+            "valid_beats" => result.opticalValidBeats,
+            "total_beats" => result.opticalTotalBeats,
+            "setup" => result.opticalSetup,
+            "issues" => result.opticalIssues,
+            "callbacks" => result.opticalCallbacks
+        } as Dictionary<String, Object>;
+        if (result.opticalRmssd != null) {
+            opt.put("rmssd", result.opticalRmssd as Float);
+        }
+        if (result.opticalRhr != null) {
+            opt.put("rhr", result.opticalRhr as Float);
+        }
+        if (result.opticalRr != null) {
+            opt.put("rr", result.opticalRr as String);
+        }
+        return opt;
+    }
+
+    function uploadDiagnostic(capture as Array, callback as Method) as Void {
+        if (!isLinked() || !System.getDeviceSettings().phoneConnected) {
+            callback.invoke(-1, null);
+            return;
+        }
+        var result = capture[0] as HrvModels.HrvMeasurementResult;
+        var payload = {
+            "started_at" => capture[1] as Number,
+            "tz_offset_min" => capture[2] as Number,
+            "artifact_threshold_pct" => capture[3] as Number,
+            "duration_sec" => result.durationSec,
+            "strap_transport" => result.sensorType,
+            "optical" => opticalPayload(result)
+        } as Dictionary<String, Object>;
+        if (_rr != null) {
+            payload.put("rr", _rr as String);
+        }
+        try {
+            Communications.makeWebRequest(baseUrl() + "/v1/device/optical/diagnostics",
+                payload as Dictionary, {
+                    :method => Communications.HTTP_REQUEST_METHOD_POST,
+                    :headers => {
+                        "Authorization" => "Bearer " + getToken(),
+                        "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
+                    },
+                    :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+                }, callback);
+        } catch (ex) {
+            callback.invoke(-1, null);
+        }
     }
 
     // Snapshots clock timezone offset and batch-invariant AppConfig settings
@@ -1094,6 +1137,14 @@ module Cloud {
     }
 
     function onMenuSelect(item as WatchUi.MenuItem) as Void {
+        if (item.getId() == :cloud_diagnostic) {
+            if (isLinked()) {
+                var view = new MeasureView();
+                view.enableDiagnostic();
+                WatchUi.pushView(view, new MeasureDelegate(view), WatchUi.SLIDE_LEFT);
+            }
+            return;
+        }
         if (baseUrl().length() == 0) {
             return;
         }

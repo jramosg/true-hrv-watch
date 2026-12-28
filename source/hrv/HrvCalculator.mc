@@ -221,6 +221,10 @@ class HrvCalculator {
         }
 
         res.quality = classifyQuality(res.artifactPct, res.validBeats);
+        // Isolated watch intervals separated by gaps cannot yield RMSSD.
+        if (_pairCount == 0 && sensorType.equals(HrvModels.SRC_WATCH)) {
+            res.quality = HrvModels.QUALITY_POOR;
+        }
         return res;
     }
 

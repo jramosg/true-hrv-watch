@@ -35,10 +35,10 @@
         <string id="SetProtoOrtho">Orthostatic Test</string>
         <string id="SetOrtho90">90s + 90s</string>
         <string id="SetOrtho120">120s + 120s</string>
-        <string id="SetDur60">60 seconds</string>
-        <string id="SetDur90">90 seconds</string>
-        <string id="SetDur120">120 seconds</string>
-        <string id="SetDur180">180 seconds</string>
+        <string id="SetDur60" scope="settings">60 seconds</string>
+        <string id="SetDur90" scope="settings">90 seconds</string>
+        <string id="SetDur120" scope="settings">120 seconds</string>
+        <string id="SetDur180" scope="settings">180 seconds</string>
         <string id="SetWarmup">Stabilization Warmup</string>
         <string id="SetWarmup0">None (0 s)</string>
         <string id="SetWarmup10">10 seconds</string>
@@ -58,8 +58,8 @@
         <string id="SetMetricNorm">Normalised ln(rMSSD/RR)</string>
         <string id="SetIntervalsEnabled">Sync to Intervals.icu</string>
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
-        <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
-        <string id="SetCloudApiBase">TrueHRV Cloud server URL (optional)</string>
+        <string id="SetIntervalsApiKey" scope="settings">Intervals.icu API Key</string>
+        <string id="SetCloudApiBase" scope="settings">TrueHRV Cloud server URL (optional)</string>
         <string id="SetCustomSlot1">Custom Slot 1</string>
         <string id="SetCustomSlot2">Custom Slot 2</string>
         <string id="SetCustomSlot3">Custom Slot 3</string>
@@ -119,7 +119,6 @@
         <string id="TipWetPads">Wet the strap pads</string>
         <string id="TipWetPadsShort">Wet pads</string>
         <string id="TipUseWatch">START: Watch sensor</string>
-        <string id="MeasureWatchOrtho">Ortho needs chest strap</string>
         <string id="MeasureWatchNoIbi">No watch IBI. Use strap</string>
         <string id="MeasureErrRadioTitle">Radio Error</string>
         <string id="MeasureErrRadioPill">No radio</string>
@@ -135,6 +134,12 @@
         <string id="ErrAntReopen">ANT+: closed</string>
         <string id="MeasureWarmup">Stabilizing</string>
         <string id="MeasureHoldStill">Breathe easy, hold still</string>
+        <string id="DiagnosticRecording">Diagnostic recording</string>
+        <string id="DiagnosticLabOnly">60 s, Optical Lab only</string>
+        <string id="DiagnosticSending">Sending to Lab…</string>
+        <string id="DiagnosticSent">Sent to Optical Lab</string>
+        <string id="DiagnosticUnavailable">Optical capture unavailable</string>
+        <string id="DiagnosticRetry">START: Retry</string>
         <string id="MeasureRecording">Measuring HRV</string>
         <string id="MeasureSupine">Supine Phase</string>
         <string id="MeasureStandUp">STAND UP NOW</string>
@@ -154,6 +159,7 @@
         <string id="PoorSignalArtifacts">artifacts</string>
         <string id="PoorSignalOnly">Only</string>
         <string id="PoorSignalValidBeats">valid beats</string>
+        <string id="PoorSignalWatch">Check watch or strap fit</string>
         <string id="PoorSignalHint1">Check strap fit &amp; moisture</string>
         <string id="PoorSignalHint2">Stay still during reading</string>
         <string id="PoorSignalAction">Repeat measurement</string>
