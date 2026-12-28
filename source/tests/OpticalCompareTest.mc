@@ -466,3 +466,41 @@ function opticalStartRearmAndStopSensorLifecycle(logger as Test.Logger) as Boole
         && ((setupRearm & OpticalCompareRecorder.LISTENER) != 0);
     return listenerPreserved && !rec.hasPreRecordCallbacks();
 }
+
+(:test, :regular)
+class DiagnosticMeasureProbe extends MeasureView {
+    var finished as Boolean = false;
+
+    function initialize() {
+        MeasureView.initialize();
+        enableDiagnostic();
+    }
+
+    protected function finishMeasurement() as Void {
+        finished = true;
+        onAppStop();
+    }
+
+    function checkStrapGate() as Void {
+        onShow();
+        onSensorBeat(60, 0.0f, HrvModels.SRC_BLE, "Strap");
+        for (var i = 0; i < 70; i++) { onTick(); }
+        Test.assertMessage(!finished, "A BPM-only strap must not start a diagnostic recording");
+
+        onSensorStatusChanged(_sensorMgr.STATUS_ERROR_NO_RR, "", "BPM only");
+        onSensorStatusChanged(_sensorMgr.STATUS_CONNECTED, HrvModels.SRC_BLE, "Strap");
+        onSensorBeat(60, 1000.0f, HrvModels.SRC_BLE, "Strap");
+        for (var t = 0; t < 69; t++) { onTick(); }
+        var waitedForWindow = !finished;
+        onTick();
+        onAppStop();
+
+        Test.assertMessage(waitedForWindow && finished, "A valid strap beat unlocks the full recording");
+    }
+}
+
+(:test, :regular)
+function diagnosticWaitsForUsableStrapRr(logger as Test.Logger) as Boolean {
+    new DiagnosticMeasureProbe().checkStrapGate();
+    return true;
+}

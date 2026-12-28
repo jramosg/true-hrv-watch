@@ -76,6 +76,7 @@ class SensorManager {
     private var _bleNoRrCount as Number = 0;
     private var _bleGapOpen as Boolean = false;
     private var _savedBleThisRun as Boolean = false;
+    private var _rememberSensor as Boolean = true;
     // ANT+ device number searched for: the saved strap, or 0 for any strap.
     private var _antId as Number = 0;
     private var _antPinT as Number = 0;
@@ -85,6 +86,10 @@ class SensorManager {
 
     public function initialize(delegate as MeasureView) {
         _delegate = delegate;
+    }
+
+    public function disableRememberingSensor() as Void {
+        _rememberSensor = false;
     }
 
     public function start(mode as Number) as Void {
@@ -438,7 +443,7 @@ class SensorManager {
                 var b = _ble;
                 var label = (b != null) ? b.getDeviceLabel() : _sensorLabel;
                 _sensorLabel = label;
-                if (!_savedBleThisRun && label.length() > 0 && !label.equals("BLE HRM")) {
+                if (_rememberSensor && !_savedBleThisRun && label.length() > 0 && !label.equals("BLE HRM")) {
                     AppConfig.setPreferredBleName(label);
                     _savedBleThisRun = true;
                 }
@@ -537,7 +542,7 @@ class SensorManager {
             if (a != null) {
                 _sensorLabel = a.getDeviceLabel();
             }
-            if (_antId > 0) {
+            if (_rememberSensor && _antId > 0) {
                 AppConfig.setPreferredAntId(_antId);
             }
             var b = _ble;
