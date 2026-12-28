@@ -1,4 +1,5 @@
 import Toybox.Application.Storage;
+import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Math;
@@ -42,6 +43,7 @@ module Cloud {
     const OP_RESTORE = 10;
     const OP_STATUS = 11;
     const OP_MANUAL_SYNC = 12;
+    const OP_DIAGNOSTIC = 13;
 
     var _buf as ByteArray? = null;
     var _n as Number = 0;
@@ -86,6 +88,8 @@ module Cloud {
             restore(a as Method?, false);
         } else if (op == OP_STATUS) {
             writeStatus(a);
+        } else if (op == OP_DIAGNOSTIC) {
+            uploadDiagnostic(a as Array, b as Method);
         } else if (op == OP_MANUAL_SYNC) {
             manualSync((a instanceof WatchUi.MenuItem) ? (a as WatchUi.MenuItem) : null);
         }
@@ -142,14 +146,18 @@ module Cloud {
             null
         ));
         if (isLinked()) {
+            if (HAS_OPTICAL_COMPARE) {
+                menu.addItem(new WatchUi.MenuItem(uiText(Rez.Strings.DiagnosticRecording),
+                    uiText(Rez.Strings.DiagnosticLabOnly), :cloud_diagnostic, null));
+            }
             menu.addItem(new WatchUi.MenuItem(
-                WatchUi.loadResource(Rez.Strings.MenuSyncCloud) as String,
+                Application.loadResource(Rez.Strings.MenuSyncCloud) as String,
                 syncMenuLabel(),
                 :cloud_sync,
                 null
             ));
             menu.addItem(new WatchUi.MenuItem(
-                WatchUi.loadResource(Rez.Strings.MenuRestoreCloud) as String,
+                Application.loadResource(Rez.Strings.MenuRestoreCloud) as String,
                 null,
                 :cloud_restore,
                 null
@@ -730,26 +738,62 @@ module Cloud {
             }
         }
         if (result.hasOptical) {
-            var opt = {
-                "art_pct" => result.opticalArtPct,
-                "valid_beats" => result.opticalValidBeats,
-                "total_beats" => result.opticalTotalBeats,
-                "setup" => result.opticalSetup,
-                "issues" => result.opticalIssues,
-                "callbacks" => result.opticalCallbacks
-            } as Dictionary<String, Object>;
-            if (result.opticalRmssd != null) {
-                opt.put("rmssd", result.opticalRmssd as Float);
-            }
-            if (result.opticalRhr != null) {
-                opt.put("rhr", result.opticalRhr as Float);
-            }
-            if (result.opticalRr != null) {
-                opt.put("rr", result.opticalRr as String);
-            }
-            payload.put("optical", opt);
+            payload.put("optical", opticalPayload(result));
         }
-        return payload as Dictionary;
+        return payload;
+    }
+
+    function opticalPayload(result as HrvModels.HrvMeasurementResult) as Dictionary {
+        var opt = {
+            "art_pct" => result.opticalArtPct,
+            "valid_beats" => result.opticalValidBeats,
+            "total_beats" => result.opticalTotalBeats,
+            "setup" => result.opticalSetup,
+            "issues" => result.opticalIssues,
+            "callbacks" => result.opticalCallbacks
+        } as Dictionary<String, Object>;
+        if (result.opticalRmssd != null) {
+            opt.put("rmssd", result.opticalRmssd as Float);
+        }
+        if (result.opticalRhr != null) {
+            opt.put("rhr", result.opticalRhr as Float);
+        }
+        if (result.opticalRr != null) {
+            opt.put("rr", result.opticalRr as String);
+        }
+        return opt;
+    }
+
+    function uploadDiagnostic(capture as Array, callback as Method) as Void {
+        if (!isLinked() || !System.getDeviceSettings().phoneConnected) {
+            callback.invoke(-1, null);
+            return;
+        }
+        var result = capture[0] as HrvModels.HrvMeasurementResult;
+        var payload = {
+            "started_at" => capture[1] as Number,
+            "tz_offset_min" => capture[2] as Number,
+            "artifact_threshold_pct" => capture[3] as Number,
+            "duration_sec" => result.durationSec,
+            "strap_transport" => result.sensorType,
+            "optical" => opticalPayload(result)
+        } as Dictionary<String, Object>;
+        if (_rr != null) {
+            payload.put("rr", _rr as String);
+        }
+        try {
+            Communications.makeWebRequest(baseUrl() + "/v1/device/optical/diagnostics",
+                payload as Dictionary, {
+                    :method => Communications.HTTP_REQUEST_METHOD_POST,
+                    :headers => {
+                        "Authorization" => "Bearer " + getToken(),
+                        "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
+                    },
+                    :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+                }, callback);
+        } catch (ex) {
+            callback.invoke(-1, null);
+        }
     }
 
     // Snapshots clock timezone offset and batch-invariant AppConfig settings
@@ -907,7 +951,7 @@ module Cloud {
         if (!isLinked()) {
             _syncItem = null;
             if (item != null) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncFail) as String);
                 WatchUi.requestUpdate();
             }
             return;
@@ -937,7 +981,7 @@ module Cloud {
                 restore(null, true);
             }
             if (item != null) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncNone) as String);
                 WatchUi.requestUpdate();
             }
             return;
@@ -946,7 +990,7 @@ module Cloud {
             _syncItem = null;
             s.flush();
             if (item != null) {
-                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+                item.setSubLabel(Application.loadResource(Rez.Strings.MenuSyncFail) as String);
                 WatchUi.requestUpdate();
             }
             return;
@@ -959,7 +1003,7 @@ module Cloud {
         var item = _syncItem;
         _syncItem = null;
         if (item != null) {
-            item.setSubLabel(WatchUi.loadResource(resId) as String);
+            item.setSubLabel(Application.loadResource(resId) as String);
             WatchUi.requestUpdate();
         }
     }
@@ -976,37 +1020,37 @@ module Cloud {
     function syncMenuLabel() as String {
         var pending = readOutbox().size();
         if (hasOutboxOverflow()) {
-            return (WatchUi.loadResource(Rez.Strings.CloudOutboxFull) as String)
+            return (Application.loadResource(Rez.Strings.CloudOutboxFull) as String)
                 + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
         }
         if (pending > 0) {
-            return pending.toString() + " " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
+            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
         }
-        return WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String;
+        return Application.loadResource(Rez.Strings.MenuSyncNone) as String;
     }
 
     function menuLabel() as String {
         if (baseUrl().length() == 0) {
-            return WatchUi.loadResource(Rez.Strings.CloudNoServer) as String;
+            return Application.loadResource(Rez.Strings.CloudNoServer) as String;
         }
         if (!isLinked()) {
-            return WatchUi.loadResource(Rez.Strings.CloudNotLinked) as String;
+            return Application.loadResource(Rez.Strings.CloudNotLinked) as String;
         }
         if (hasPlanLimit()) {
-            return WatchUi.loadResource(Rez.Strings.CloudPlanLimit) as String;
+            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
         }
         if (_forbidden) {
-            return WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String;
+            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
         }
         var pending = readOutbox().size();
         if (hasOutboxOverflow()) {
-            return (WatchUi.loadResource(Rez.Strings.CloudOutboxOverflow) as String)
+            return (Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String)
                 + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
         }
         if (pending > 0) {
-            return pending.toString() + " " + (WatchUi.loadResource(Rez.Strings.CloudPending) as String);
+            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
         }
-        return WatchUi.loadResource(Rez.Strings.CloudLinked) as String;
+        return Application.loadResource(Rez.Strings.CloudLinked) as String;
     }
 
     // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"
@@ -1022,6 +1066,14 @@ module Cloud {
     }
 
     function onMenuSelect(item as WatchUi.MenuItem) as Void {
+        if (item.getId() == :cloud_diagnostic) {
+            if (isLinked()) {
+                var view = new MeasureView();
+                view.enableDiagnostic();
+                WatchUi.pushView(view, new MeasureDelegate(view), WatchUi.SLIDE_LEFT);
+            }
+            return;
+        }
         if (baseUrl().length() == 0) {
             return;
         }
@@ -1029,7 +1081,7 @@ module Cloud {
             _unlinkItem = item;
             WatchUi.pushView(
                 new WatchUi.Confirmation(
-                    WatchUi.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
+                    Application.loadResource(Rez.Strings.CloudUnlinkConfirm) as String
                 ),
                 new ConfirmActionDelegate(new Lang.Method(Cloud, :unlinkConfirmed)),
                 WatchUi.SLIDE_LEFT

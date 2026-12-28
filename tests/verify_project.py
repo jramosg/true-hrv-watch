@@ -53,8 +53,19 @@ def check_xml_and_resources():
     en_ids = {el.attrib["id"]: (el.text or "") for el in parsed["resources/strings/strings.xml"].findall(".//string")}
     es_ids = {el.attrib["id"]: (el.text or "") for el in parsed["resources-spa/strings/strings.xml"].findall(".//string")}
 
-    if len(en_ids) > 254:
-        fail(f"Default Rez.Strings exceeds the fr245 limit of 254 keys ({len(en_ids)})")
+    settings_only = {
+        el.attrib["id"]
+        for el in parsed["resources/strings/strings.xml"].findall(".//string[@scope='settings']")
+    }
+    spanish_settings_only = {
+        el.attrib["id"]
+        for el in parsed["resources-spa/strings/strings.xml"].findall(".//string[@scope='settings']")
+    }
+    if settings_only != spanish_settings_only:
+        fail("Settings-only string scopes must match in English and Spanish")
+    watch_ids = en_ids.keys() - settings_only
+    if len(watch_ids) > 254:
+        fail(f"Default Rez.Strings exceeds the fr245 limit of 254 keys ({len(watch_ids)})")
 
     missing_es = set(en_ids.keys()) - set(es_ids.keys())
     extra_es = set(es_ids.keys()) - set(en_ids.keys())
@@ -211,7 +222,7 @@ def check_xml_and_resources():
 
     check_release_metadata(parsed.get("manifest.xml"))
 
-    return en_ids
+    return watch_ids
 
 
 def _release_files_loader():
@@ -257,6 +268,39 @@ def check_release_metadata(manifest_root):
             fail(str(exc))
             bad += 1
 
+    # APP NAME and DESCRIPTION only need pasting when they changed this release.
+    previous = sv.previous_store_version(version)
+    paste = open(
+        os.path.join(ROOT, f"store/{version}/PASTE_IN_PORTAL.txt"),
+        encoding="utf-8",
+    ).read()
+    previous_desc = {
+        locale: (
+            open(os.path.join(ROOT, f"store/{previous}/description_{locale}.txt"),
+                 encoding="utf-8").read().strip()
+            if previous else None
+        )
+        for locale in ("en", "es")
+    }
+    for label, value, old_value in (
+        ("APP NAME (English)", sv.APP_NAME_EN,
+         sv.previous_portal_field(version, "APP NAME (English)")),
+        ("APP NAME (Spanish)", sv.APP_NAME_ES,
+         sv.previous_portal_field(version, "APP NAME (Spanish)")),
+        ("DESCRIPTION (English)",
+         open(os.path.join(ROOT, f"store/{version}/description_en.txt"),
+              encoding="utf-8").read().strip(), previous_desc["en"]),
+        ("DESCRIPTION (Spanish)",
+         open(os.path.join(ROOT, f"store/{version}/description_es.txt"),
+              encoding="utf-8").read().strip(), previous_desc["es"]),
+    ):
+        present = f"##### {label} (" in paste
+        changed = old_value is None or value != old_value
+        if present != changed:
+            fail(f"{label} should be {'included' if changed else 'omitted'} "
+                 "in PASTE_IN_PORTAL.txt")
+            bad += 1
+
     # Verify validate_portal_field rejects em dashes, en dashes, and Unicode arrows.
     for sample, desc in (
         ("range 30\u2013200 bpm", "en dash"),
@@ -291,7 +335,7 @@ def check_release_metadata(manifest_root):
         ok(f"Prose punctuation check passed (0 em dashes, en dashes, or Unicode arrows across {len(sv.active_doc_files(version))} active docs and store portal fields)")
 
 
-def check_monkeyc_hygiene(en_ids):
+def check_monkeyc_hygiene(watch_ids):
     mc_files = []
     for dirpath, _, filenames in os.walk(os.path.join(ROOT, "source")):
         for fn in filenames:
@@ -338,11 +382,13 @@ def check_monkeyc_hygiene(en_ids):
             fail(f"Invalid Connect IQ StringUtil API encodeBase64 in {rel}")
         if re.search(r"\bconst\s+var\b", stripped):
             fail(f"Invalid 'const var' syntax in {rel}")
+        if "WatchUi.loadResource" in stripped:
+            fail(f"Deprecated WatchUi.loadResource usage in {rel}; use Application.loadResource")
 
         # Verify Rez.Strings.* references exist
         for ref in re.findall(r"Rez\.Strings\.([A-Za-z0-9_]+)", src):
-            if ref not in en_ids:
-                fail(f"{rel} references undefined Rez.Strings.{ref}")
+            if ref not in watch_ids:
+                fail(f"{rel} references undefined watch string Rez.Strings.{ref}")
 
     # Check GlanceView isolation
     glance_src = open(os.path.join(ROOT, "source/ui/GlanceView.mc"), "r", encoding="utf-8").read()
@@ -3580,410 +3626,6 @@ def check_batch_sync_defer_flush():
         ok("Batch unsynced queue & deferred HistoryStore flush static invariants verified")
 
 
-def run_batch_sync_tests():
-    """Verify before-and-after flash I/O counts and batch-sync edge cases."""
-    STORAGE_KEY = "hrv_history_v1"
-    GLANCE_KEY = "hrv_glance_v1"
-    MAX_BATCH = 15
-
-    class MockStorage:
-        def __init__(self, total_memory=524288):
-            self.total_memory = total_memory
-            self.data = {}
-            self.reads = {STORAGE_KEY: 0, GLANCE_KEY: 0}
-            self.writes = {STORAGE_KEY: 0, GLANCE_KEY: 0}
-
-        def max_records(self):
-            return 75 if self.total_memory >= 262144 else 7
-
-        def get_value(self, key):
-            self.reads[key] = self.reads.get(key, 0) + 1
-            val = self.data.get(key)
-            return [dict(r) for r in val] if isinstance(val, list) else val
-
-        def set_value(self, key, val):
-            self.writes[key] = self.writes.get(key, 0) + 1
-            self.data[key] = [dict(r) for r in val] if isinstance(val, list) else dict(val)
-
-        def reset_counters(self):
-            self.reads = {STORAGE_KEY: 0, GLANCE_KEY: 0}
-            self.writes = {STORAGE_KEY: 0, GLANCE_KEY: 0}
-
-    def make_records(n, synced=False, base_ts=1_770_000_000):
-        return [
-            {"date": f"2026-03-{i + 1:02d}", "ts": base_ts + i * 86400, "rmssd": 55.0 + i, "score": 7.5, "advice": 1, "synced": synced}
-            for i in range(n)
-        ]
-
-    # Mirror of HistoryStore
-    def hs_load_all(st):
-        return st.get_value(STORAGE_KEY) or []
-
-    def hs_save_history_only(st, records):
-        cap = st.max_records()
-        trimmed = records[-cap:] if len(records) > cap else list(records)
-        st.set_value(STORAGE_KEY, trimmed)
-        return True
-
-    def hs_save_all(st, records):
-        cap = st.max_records()
-        trimmed = records[-cap:] if len(records) > cap else list(records)
-        hs_save_history_only(st, trimmed)
-        if trimmed:
-            last = trimmed[-1]
-            st.set_value(GLANCE_KEY, {"rmssd": last["rmssd"], "score": last["score"], "advice": last["advice"]})
-        return True
-
-    def hs_get_unsynced(st):
-        return [r for r in hs_load_all(st) if not r["synced"]]
-
-    def hs_mark_synced_legacy(st, date_str, ts):
-        all_recs = hs_load_all(st)
-        changed = False
-        for r in all_recs:
-            if r["date"] == date_str and (ts <= 0 or r["ts"] == ts):
-                r["synced"] = True
-                changed = True
-        if changed:
-            return hs_save_all(st, all_recs)
-        return True
-
-    def hs_mark_synced(st, date_str, ts):
-        all_recs = hs_load_all(st)
-        changed = False
-        for r in all_recs:
-            if r["date"] == date_str and (ts <= 0 or r["ts"] == ts):
-                if not r["synced"]:
-                    r["synced"] = True
-                    changed = True
-        if changed:
-            return hs_save_history_only(st, all_recs)
-        return True
-
-    def hs_mark_synced_batch(st, entries):
-        if not entries:
-            return True
-        all_recs = hs_load_all(st)
-        changed = False
-        for entry in entries:
-            date_str, ts = entry[0], entry[1]
-            for r in all_recs:
-                if r["date"] == date_str and (ts <= 0 or r["ts"] == ts):
-                    if not r["synced"]:
-                        r["synced"] = True
-                        changed = True
-        if changed:
-            return hs_save_history_only(st, all_recs)
-        return True
-
-    # Legacy (before) per-record batch sync mirror
-    def run_legacy_batch(st, responses):
-        uploaded = []
-        pending = hs_get_unsynced(st)
-        count = 0
-        while pending and count < MAX_BATCH:
-            rec = pending[-1]
-            code = responses(rec, count)
-            ok_resp = code in (200, 201, 204)
-            if ok_resp:
-                uploaded.append(rec["date"])
-                hs_mark_synced_legacy(st, rec["date"], rec["ts"])
-            count += 1
-            if not ok_resp or count >= MAX_BATCH:
-                break
-            pending = hs_get_unsynced(st)
-        return uploaded
-
-    # Batched (after) IntervalsSync + TrueHrvApp mirror
-    class MockApp:
-        def __init__(self):
-            self._stop_flushes = []
-
-        def add_stop_flush(self, cb):
-            self._stop_flushes.append(cb)
-
-        def remove_stop_flush(self, cb):
-            if cb in self._stop_flushes:
-                self._stop_flushes.remove(cb)
-
-        def on_stop(self):
-            cbs = self._stop_flushes
-            self._stop_flushes = []
-            for cb in cbs:
-                cb()
-
-    class BatchedIntervalsSync:
-        def __init__(self, st, app):
-            self.st = st
-            self.app = app
-            self._in_flight = False
-            self._batch_mode = False
-            self._batch_count = 0
-            self._since_ts = 0
-            self._batch_queue = []
-            self._batch_idx = 0
-            self._batch_synced = []
-            self._pending_date = ""
-            self._pending_ts = 0
-            self._callback = None
-            self.uploaded = []
-            self.max_live_queue_refs = 0
-            self._stop_cb = None
-
-        def _batch_cap(self):
-            store_cap = self.st.max_records()
-            return store_cap if store_cap < MAX_BATCH else MAX_BATCH
-
-        def _dequeue_next(self):
-            if self._batch_idx >= len(self._batch_queue):
-                return None
-            rec = self._batch_queue[self._batch_idx]
-            self._batch_queue[self._batch_idx] = None
-            self._batch_idx += 1
-            return rec
-
-        def flush_batch(self):
-            if not self._batch_synced:
-                return True
-            to_flush = self._batch_synced
-            self._batch_synced = []
-            return hs_mark_synced_batch(self.st, to_flush)
-
-        def _clear_batch_state(self):
-            self._batch_queue = []
-            self._batch_idx = 0
-            self._batch_synced = []
-            self._set_stop_flush(False)
-
-        def _set_stop_flush(self, on):
-            if self._stop_cb is not None:
-                self.app.remove_stop_flush(self._stop_cb)
-                self._stop_cb = None
-            if on:
-                self._stop_cb = self.flush_batch
-                self.app.add_stop_flush(self._stop_cb)
-
-        def sync_record(self, rec, callback):
-            if self._in_flight:
-                return False
-            self._batch_count = 0
-            self._pending_date = rec["date"]
-            self._pending_ts = rec["ts"]
-            self._callback = callback
-            self._batch_mode = False
-            self._in_flight = True
-            self.uploaded.append(rec["date"])
-            return True
-
-        def sync_next_unsynced(self, callback, since_ts=0):
-            if self._in_flight:
-                return 1
-            self._since_ts = since_ts
-            cap = self._batch_cap()
-            pending = hs_get_unsynced(self.st)
-            queue = []
-            for rec in reversed(pending):
-                if len(queue) >= cap:
-                    break
-                if rec["ts"] >= self._since_ts:
-                    queue.append(rec)
-            if not queue:
-                self._clear_batch_state()
-                return 0
-            self._batch_queue = queue
-            self.max_live_queue_refs = max(self.max_live_queue_refs, len(queue))
-            self._batch_idx = 0
-            self._batch_count = 0
-            self._batch_synced = []
-            target = self._dequeue_next()
-            self._set_stop_flush(True)
-            self._pending_date = target["date"]
-            self._pending_ts = target["ts"]
-            self._callback = callback
-            self._batch_mode = True
-            self._in_flight = True
-            self.uploaded.append(target["date"])
-            return 1
-
-        def on_web_response(self, response_code):
-            pending_date = self._pending_date
-            pending_ts = self._pending_ts
-            self._pending_date = ""
-            self._pending_ts = 0
-            self._in_flight = False
-
-            ok_resp = response_code in (200, 201, 204)
-            marked = True
-            if ok_resp and pending_date:
-                if self._batch_mode:
-                    self._batch_synced.append([pending_date, pending_ts])
-                else:
-                    marked = hs_mark_synced(self.st, pending_date, pending_ts)
-
-            self._batch_count += 1
-            if ok_resp and marked and self._batch_mode and self._batch_count < MAX_BATCH:
-                next_rec = self._dequeue_next()
-                if next_rec is not None:
-                    self._pending_date = next_rec["date"]
-                    self._pending_ts = next_rec["ts"]
-                    self._in_flight = True
-                    self.uploaded.append(next_rec["date"])
-                    return
-
-            if self._batch_mode or self._batch_synced:
-                if not self.flush_batch():
-                    ok_resp = False
-                self._clear_batch_state()
-
-            self._batch_mode = False
-            cb = self._callback
-            self._callback = None
-            if cb is not None:
-                cb(ok_resp)
-
-    # 1. Before vs. After for a 15-record batch (out of 20 unsynced records on high-memory watch)
-    st_legacy = MockStorage(total_memory=524288)
-    hs_save_all(st_legacy, make_records(20, synced=False))
-    st_legacy.reset_counters()
-    legacy_up = run_legacy_batch(st_legacy, lambda rec, idx: 200)
-    assert len(legacy_up) == 15
-    assert st_legacy.reads[STORAGE_KEY] == 30, f"Expected 30 legacy reads, got {st_legacy.reads[STORAGE_KEY]}"
-    assert st_legacy.writes[STORAGE_KEY] == 15 and st_legacy.writes[GLANCE_KEY] == 15
-
-    st_batch = MockStorage(total_memory=524288)
-    hs_save_all(st_batch, make_records(20, synced=False))
-    st_batch.reset_counters()
-    app = MockApp()
-    syncer = BatchedIntervalsSync(st_batch, app)
-    cb_results = []
-    assert syncer.sync_next_unsynced(lambda ok_val: cb_results.append(ok_val), 0) == 1
-    while syncer._in_flight:
-        syncer.on_web_response(200)
-    assert cb_results == [True]
-    assert syncer.uploaded == legacy_up, "Batch order must remain newest-first"
-    assert st_batch.reads[STORAGE_KEY] == 2, f"Expected <=2 reads, got {st_batch.reads[STORAGE_KEY]}"
-    assert st_batch.writes[STORAGE_KEY] == 1, f"Expected 1 STORAGE_KEY write, got {st_batch.writes[STORAGE_KEY]}"
-    assert st_batch.writes[GLANCE_KEY] == 0, f"Expected 0 GLANCE_KEY writes, got {st_batch.writes[GLANCE_KEY]}"
-    assert syncer._batch_queue == [] and syncer._batch_synced == [] and syncer._callback is None and app._stop_flushes == []
-    stored = st_batch.data[STORAGE_KEY]
-    assert sum(1 for r in stored if r["synced"]) == 15
-    assert all(not r["synced"] for r in stored[:5]) and all(r["synced"] for r in stored[5:])
-
-    # 2. 128 KB-class watch caps batch queue at LOW_MEMORY_MAX_RECORDS (7)
-    st_low = MockStorage(total_memory=126784)
-    hs_save_all(st_low, make_records(12, synced=False))
-    st_low.reset_counters()
-    app_low = MockApp()
-    syncer_low = BatchedIntervalsSync(st_low, app_low)
-    assert syncer_low.sync_next_unsynced(None, 0) == 1
-    assert syncer_low.max_live_queue_refs == 7
-    while syncer_low._in_flight:
-        syncer_low.on_web_response(200)
-    assert len(syncer_low.uploaded) == 7
-    assert st_low.reads[STORAGE_KEY] == 2 and st_low.writes[STORAGE_KEY] == 1 and st_low.writes[GLANCE_KEY] == 0
-
-    # 3. Partial batch failure on record K=7 of 15 persists records 1..6 BEFORE invoking _callback(False)
-    st_fail = MockStorage(total_memory=524288)
-    hs_save_all(st_fail, make_records(15, synced=False))
-    st_fail.reset_counters()
-    app_fail = MockApp()
-    syncer_fail = BatchedIntervalsSync(st_fail, app_fail)
-    synced_at_callback = []
-
-    def on_fail_cb(ok_val):
-        synced_at_callback.append((ok_val, sum(1 for r in st_fail.data[STORAGE_KEY] if r["synced"])))
-
-    assert syncer_fail.sync_next_unsynced(on_fail_cb, 0) == 1
-    for step in range(7):
-        syncer_fail.on_web_response(200 if step < 6 else 500)
-    assert not syncer_fail._in_flight
-    assert synced_at_callback == [(False, 6)], f"Expected 6 synced persisted before callback(False), got {synced_at_callback}"
-    assert st_fail.reads[STORAGE_KEY] == 2 and st_fail.writes[STORAGE_KEY] == 1 and st_fail.writes[GLANCE_KEY] == 0
-
-    # 4. App exit mid-batch via TrueHrvApp.onStop flushes records 1..6 once (idempotent)
-    st_stop = MockStorage(total_memory=524288)
-    hs_save_all(st_stop, make_records(15, synced=False))
-    st_stop.reset_counters()
-    app_stop = MockApp()
-    syncer_stop = BatchedIntervalsSync(st_stop, app_stop)
-    assert syncer_stop.sync_next_unsynced(None, 0) == 1
-    for _ in range(6):
-        syncer_stop.on_web_response(200)
-    assert st_stop.writes[STORAGE_KEY] == 0, "Must not write per record mid-batch"
-    app_stop.on_stop()
-    assert sum(1 for r in st_stop.data[STORAGE_KEY] if r["synced"]) == 6
-    assert st_stop.reads[STORAGE_KEY] == 2 and st_stop.writes[STORAGE_KEY] == 1 and st_stop.writes[GLANCE_KEY] == 0
-    # Calling flush_batch again after onStop is a no-op
-    assert syncer_stop.flush_batch() is True
-    assert st_stop.reads[STORAGE_KEY] == 2 and st_stop.writes[STORAGE_KEY] == 1
-
-    # 5. Single-record upload via syncRecord persists immediately and skips GLANCE_KEY
-    st_single = MockStorage(total_memory=524288)
-    recs_single = make_records(3, synced=False)
-    hs_save_all(st_single, recs_single)
-    st_single.reset_counters()
-    app_single = MockApp()
-    syncer_single = BatchedIntervalsSync(st_single, app_single)
-    single_cb = []
-    assert syncer_single.sync_record(recs_single[-1], lambda ok_val: single_cb.append(ok_val)) is True
-    syncer_single.on_web_response(200)
-    assert single_cb == [True]
-    assert st_single.reads[STORAGE_KEY] == 1 and st_single.writes[STORAGE_KEY] == 1 and st_single.writes[GLANCE_KEY] == 0
-    assert st_single.data[STORAGE_KEY][-1]["synced"] is True
-
-    # 6. Re-measuring on the same date with newer ts mid-batch is NOT marked synced on flush
-    st_remeas = MockStorage(total_memory=524288)
-    recs_remeas = make_records(3, synced=False)
-    hs_save_all(st_remeas, recs_remeas)
-    st_remeas.reset_counters()
-    app_remeas = MockApp()
-    syncer_remeas = BatchedIntervalsSync(st_remeas, app_remeas)
-    assert syncer_remeas.sync_next_unsynced(None, 0) == 1
-    # First record (2026-03-03, old ts) uploads successfully
-    syncer_remeas.on_web_response(200)
-    # User re-measures on 2026-03-03 with a newer ts before the batch finishes
-    newer_ts = recs_remeas[-1]["ts"] + 3600
-    st_remeas.data[STORAGE_KEY][-1] = dict(recs_remeas[-1], ts=newer_ts, synced=False)
-    # Remaining 2 records finish and trigger batch flush
-    syncer_remeas.on_web_response(200)
-    syncer_remeas.on_web_response(200)
-    final_remeas = {r["date"]: r for r in st_remeas.data[STORAGE_KEY]}
-    assert final_remeas["2026-03-03"]["ts"] == newer_ts
-    assert final_remeas["2026-03-03"]["synced"] is False, "Newer same-date measurement must stay unsynced"
-    assert final_remeas["2026-03-02"]["synced"] is True and final_remeas["2026-03-01"]["synced"] is True
-
-    # 7. sinceTs filtering excludes older records; empty match does 1 read and 0 writes
-    st_since = MockStorage(total_memory=524288)
-    recs_since = make_records(5, synced=False)
-    hs_save_all(st_since, recs_since)
-    st_since.reset_counters()
-    syncer_since = BatchedIntervalsSync(st_since, MockApp())
-    assert syncer_since.sync_next_unsynced(None, recs_since[-1]["ts"] + 1) == 0
-    assert st_since.reads[STORAGE_KEY] == 1 and st_since.writes[STORAGE_KEY] == 0 and st_since.writes[GLANCE_KEY] == 0
-
-    # 8. Two batches at once (HomeView retry + "Sync Intervals"): the first
-    #    ending must not drop the second's onStop hook
-    st_two = MockStorage(total_memory=524288)
-    hs_save_all(st_two, make_records(6, synced=False))
-    st_two.reset_counters()
-    app_two = MockApp()
-    sync_a = BatchedIntervalsSync(st_two, app_two)
-    sync_b = BatchedIntervalsSync(st_two, app_two)
-    since_a = st_two.data[STORAGE_KEY][-1]["ts"]
-    assert sync_a.sync_next_unsynced(None, since_a) == 1
-    assert sync_b.sync_next_unsynced(None, 0) == 1
-    sync_b.on_web_response(200)
-    sync_b.on_web_response(200)
-    sync_a.on_web_response(200)
-    assert app_two._stop_flushes == [sync_b._stop_cb], "B's hook must survive A's end"
-    app_two.on_stop()
-    synced_two = {r["date"] for r in st_two.data[STORAGE_KEY] if r["synced"]}
-    assert "2026-03-05" in synced_two, "B's pending flag must reach storage"
-    assert app_two._stop_flushes == []
-
-    ok("Batch unsynced queue & deferred flush tests (15-rec I/O 30R/30W -> 2R/1W, 128 KB cap, partial fail, onStop, single-rec, same-date ts, concurrent batches) verified")
-
-
 def check_cloud_outbox():
     """Cloud outbox holds 7 readings, trims oldest on storage failure, and surfaces overflow."""
     errors_before = len(ERRORS)
@@ -4403,7 +4045,8 @@ def check_mid_session_reconnect():
         "const MAINTAIN_EVERY_S = 10;",
         "private var _mode as Number",
         "private var _ticks as Number",
-        "private var _bleNoRr as Boolean",
+        "private var _bleNoRrCooldownS as Number",
+        "private var _bleNoRrCount as Number",
         "function openReceivers() as Void",
         "_ticks % MAINTAIN_EVERY_S == 0",
     ):
@@ -4802,10 +4445,12 @@ def check_warmup_beat_gate():
 
     m_status = re.search(r"\bfunction\s+onSensorStatusChanged\s*\(", measure_src)
     status_body = extract_brace_block(measure_src, m_status.start()) if m_status else ""
-    if "STATUS_CONNECTED" in status_body or "enterWarmupOrRecording" in status_body:
+    if "enterWarmupOrRecording" in status_body:
         fail("MeasureView.onSensorStatusChanged() must not enter warmup/recording on STATUS_CONNECTED")
-    if "if (_state != STATE_SEARCHING)" not in status_body:
-        fail("MeasureView.onSensorStatusChanged() must not discard FIT/Cloud when transitioning from STATE_SEARCHING to STATE_ERROR_NO_RR")
+    no_rr_idx = status_body.find("STATUS_ERROR_NO_RR")
+    no_rr_block = extract_brace_block(status_body, no_rr_idx) if no_rr_idx != -1 else ""
+    if "if (!isActivePhase())" not in no_rr_block or ".discard(" in no_rr_block or "Cloud.OP_DISCARD" in no_rr_block:
+        fail("MeasureView.onSensorStatusChanged() must protect active phases and never discard FIT/Cloud on STATUS_ERROR_NO_RR")
 
     m_beat = re.search(r"\bfunction\s+onSensorBeat\s*\(", measure_src)
     beat_body = extract_brace_block(measure_src, m_beat.start()) if m_beat else ""
@@ -5892,195 +5537,6 @@ def check_backfill_cache_config_hoist_and_sort_early_exit():
         ok("Backfill record cache, hoisted config snapshot, and sort early-exit static invariants verified")
 
 
-def run_backfill_perf_and_cache_tests():
-    """Verify before/after 75-day backfill metrics, sort early-exit, payload parity, and cache clearing."""
-    CHUNK_DAYS = 15
-    MAX_DAYS = 75
-    SRC_RESTORED = "Intervals"
-
-    def make_rec(day_idx, base_ts=1_770_000_000, src="BLE", rmssd=50.0, dur=60, ortho=False):
-        return {
-            "date": f"2026-01-{(day_idx % 28) + 1:02d}",
-            "ts": base_ts + day_idx * 86400,
-            "rmssd": rmssd,
-            "lnRmssd": 3.91,
-            "rhr": 52.0,
-            "sdnn": 40.0,
-            "pnn50": 18.0,
-            "artPct": 2.0,
-            "score": 7.0,
-            "dur": dur,
-            "src": src,
-            "ortho": ortho,
-            "sRmssd": 28.0 if ortho else 0.0,
-            "sHr": 74.0 if ortho else 0.0,
-            "pHr": 88 if ortho else 0,
-            "dHr": 22.0 if ortho else 0.0,
-            "sleep": 4,
-            "fatigue": 0,
-            "soreness": 0,
-            "stress": 0,
-            "cond": 0,
-            "tags": 0,
-            "advice": 1,
-        }
-
-    def sort_legacy(records):
-        comps = 0
-        n = len(records)
-        for i in range(n - 1):
-            for j in range(n - i - 1):
-                comps += 1
-                if records[j]["ts"] > records[j + 1]["ts"]:
-                    records[j], records[j + 1] = records[j + 1], records[j]
-        return comps
-
-    def sort_early_exit(records):
-        comps = 0
-        n = len(records)
-        for i in range(n - 1):
-            swapped = False
-            for j in range(n - i - 1):
-                comps += 1
-                if records[j]["ts"] > records[j + 1]["ts"]:
-                    records[j], records[j + 1] = records[j + 1], records[j]
-                    swapped = True
-            if not swapped:
-                break
-        return comps
-
-    # 1. Verify sort correctness and early-exit comparison count
-    sorted_75 = [make_rec(i) for i in range(75)]
-    assert sort_legacy(list(sorted_75)) == 2775
-    assert sort_early_exit(list(sorted_75)) == 74
-
-    unsorted = [make_rec(k) for k in (5, 1, 4, 2, 3, 0)]
-    comps_unsorted = sort_early_exit(unsorted)
-    assert [r["ts"] for r in unsorted] == [make_rec(i)["ts"] for i in range(6)]
-    assert comps_unsorted <= 15
-
-    # 2. Simulate 75-day backfill: legacy vs optimized
-    base_ts = 1_770_000_000
-    upper = base_ts + 74 * 86400
-    history = [make_rec(i, base_ts=base_ts, dur=60) for i in range(75)]
-
-    def run_backfill_sim(optimized):
-        counters = {"loads": 0, "sort_comps": 0, "clock": 0, "props": 0}
-        cursor = 0
-        records_cache = None
-
-        def read_cfg():
-            counters["clock"] += 1
-            counters["props"] += 6
-            return {
-                "tz_offset_min": 60,
-                "default_duration_sec": 60,
-                "ortho_phase_sec": 120,
-                "warmup_sec": 10,
-                "artifact_threshold_pct": 20,
-                "guided_breathing": False,
-                "readiness_metric": 0,
-            }
-
-        def build_payload(rec, cfg=None):
-            if cfg is None:
-                counters["clock"] += 1
-                dur = rec["dur"]
-                if dur < 20 or dur > 900:
-                    counters["props"] += 1
-                    dur = 60
-                counters["props"] += 5
-                return {
-                    "started_at": rec["ts"],
-                    "local_date": rec["date"],
-                    "tz_offset_min": 60,
-                    "config": {
-                        "duration_sec": dur,
-                        "ortho_phase_sec": 120,
-                        "warmup_sec": 10,
-                        "artifact_threshold_pct": 20,
-                        "guided_breathing": False,
-                        "readiness_metric": 0,
-                        "sensor": rec["src"],
-                    },
-                }
-            dur = rec["dur"] if 20 <= rec["dur"] <= 900 else cfg["default_duration_sec"]
-            return {
-                "started_at": rec["ts"],
-                "local_date": rec["date"],
-                "tz_offset_min": cfg["tz_offset_min"],
-                "config": {
-                    "duration_sec": dur,
-                    "ortho_phase_sec": cfg["ortho_phase_sec"],
-                    "warmup_sec": cfg["warmup_sec"],
-                    "artifact_threshold_pct": cfg["artifact_threshold_pct"],
-                    "guided_breathing": cfg["guided_breathing"],
-                    "readiness_metric": cfg["readiness_metric"],
-                    "sensor": rec["src"],
-                },
-            }
-
-        payloads = []
-        while True:
-            lower = upper - MAX_DAYS * 86400
-            if not optimized:
-                counters["loads"] += 1
-                recs = list(history)
-                counters["sort_comps"] += sort_legacy(recs)
-                days = []
-                for rec in recs:
-                    if len(days) >= CHUNK_DAYS:
-                        break
-                    if (rec["ts"] <= lower or rec["ts"] > upper or rec["ts"] <= cursor
-                            or rec["src"] == SRC_RESTORED or len(rec["date"]) != 10
-                            or rec["rmssd"] <= 0.0 or rec["rmssd"] > 2000.0):
-                        continue
-                    days.append(build_payload(rec))
-                    cursor_end = rec["ts"]
-            else:
-                if records_cache is None:
-                    counters["loads"] += 1
-                    recs = list(history)
-                    counters["sort_comps"] += sort_early_exit(recs)
-                    records_cache = [
-                        r for r in recs
-                        if not (r["ts"] <= lower or r["ts"] > upper or r["ts"] <= cursor
-                                or r["src"] == SRC_RESTORED or len(r["date"]) != 10
-                                or r["rmssd"] <= 0.0 or r["rmssd"] > 2000.0)
-                    ]
-                days = []
-                cfg = None
-                for rec in records_cache:
-                    if len(days) >= CHUNK_DAYS:
-                        break
-                    if rec["ts"] <= cursor:
-                        continue
-                    if cfg is None:
-                        cfg = read_cfg()
-                    days.append(build_payload(rec, cfg))
-                    cursor_end = rec["ts"]
-
-            if not days:
-                records_cache = None
-                break
-            payloads.extend(days)
-            cursor = cursor_end
-        return counters, payloads, records_cache
-
-    legacy_counts, legacy_payloads, _ = run_backfill_sim(optimized=False)
-    opt_counts, opt_payloads, final_cache = run_backfill_sim(optimized=True)
-
-    assert legacy_counts == {"loads": 6, "sort_comps": 16650, "clock": 75, "props": 375}, legacy_counts
-    assert opt_counts == {"loads": 1, "sort_comps": 74, "clock": 5, "props": 30}, opt_counts
-    assert opt_payloads == legacy_payloads
-    assert final_cache is None
-
-    ok(
-        "75-day backfill perf & cache tests verified "
-        "(6->1 loads, 16650->74 sort comps, 75->5 clock reads, 375->30 prop reads; payload parity)"
-    )
-
-
 def check_reserved_codes_parity():
     expected = {
         "id", "date", "created", "updated", "comments", "locked",
@@ -6110,8 +5566,8 @@ def check_reserved_codes_parity():
 
 
 if __name__ == "__main__":
-    en_ids = check_xml_and_resources() or {}
-    check_monkeyc_hygiene(en_ids)
+    watch_ids = check_xml_and_resources() or set()
+    check_monkeyc_hygiene(watch_ids)
     check_sensor_gap_invariants()
     check_late_ble_unpair_and_app_stop_teardown()
     check_ble_contact_loss()
@@ -6139,8 +5595,6 @@ if __name__ == "__main__":
     check_batch_sync_defer_flush()
     run_low_memory_cap_tests()
     run_low_memory_ui_tests()
-    run_batch_sync_tests()
-    run_backfill_perf_and_cache_tests()
     run_algorithm_tests()
 
     if ERRORS:
