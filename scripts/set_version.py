@@ -35,7 +35,7 @@ def release_files(v):
     """(path, text that must be in the file) for a given version."""
     return (
         ("store/STORE_LISTING_EN.md", f"Version: {v} ·"),
-        ("store/STORE_LISTING_EN.md", f"## What's New in v{v}"),
+        ("store/STORE_LISTING_EN.md", f"## What's new in v{v}"),
         ("store/STORE_LISTING_ES.md", f"Versión: {v} ·"),
         ("store/STORE_LISTING_ES.md", f"## Novedades de la v{v}"),
         (f"store/{v}/whats_new_en.txt", f"What's new in {v}"),

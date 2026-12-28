@@ -695,7 +695,7 @@ fetches the last 75 days from the portal, imported readings included, and runs
 once right after linking. Not on the Forerunner 245, fēnix 6 / 6S, Enduro or
 Instinct 3 Solar 45 mm.
 
-**History and deleting readings:** On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. Watch Sensor remains available for both protocols.
+**History and deleting readings.** On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. Watch Sensor remains available for both protocols.
 On other models, the History screen (`UP` from Home, or
 `DOWN` from Trends) highlights the selected reading. `START` or a tap on the
 selected row (or on the hint line) deletes that reading (a tap on another row
@@ -734,7 +734,7 @@ pairing is unverified (`setup != 3`, `issues & 16`), or coverage has gaps,
 optical rMSSD and RHR are excluded (`null`). Readiness, baseline, score, and
 watch history use only the primary stream.
 
-**FIT:** up to 19 fields (0 to 18) are saved per test as a generic-sport activity.
+**FIT.** Up to 19 fields (0 to 18) are saved per test as a generic-sport activity.
 Field 17 (`sensor_source`) identifies the capture route (0 unknown, 1 ANT+,
 2 BLE, 3 OPT, 4 WATCH). Field 18 (`sensor_model`) records a model inferred from
 the direct BLE name (1 Polar H10, 2 Polar Verity Sense). Missing or zero means
@@ -759,7 +759,7 @@ Sync to Intervals.icu and check for `Sensor: WATCH` in the note. Repeat
 with a direct strap and confirm separate baselines. A poor-signal run
 should leave no History entry, FIT activity or Intervals.icu reading.
 
-**Troubleshooting:** If Garmin already holds the strap connection, press
+**Troubleshooting.** If Garmin already holds the strap connection, press
 START after 20 seconds of searching in either protocol and confirm Watch Sensor.
 For a direct connection, wet the strap pads; free
 the strap from the phone (a Bluetooth strap connected to an app such as Garmin
