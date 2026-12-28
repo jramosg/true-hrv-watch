@@ -1,6 +1,6 @@
 # TrueHRV Connect IQ Store listing (English)
 
-Version: 1.10.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.11.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -16,19 +16,21 @@ Morning HRV and recovery on Garmin with a chest strap or Watch Sensor.
 
 ## Description
 
-**Check morning HRV (heart rate variability), readiness and recovery on your Garmin.** Use a chest strap or choose Watch Sensor for a lying-down test.
+**Check morning HRV (heart rate variability), readiness and recovery on your Garmin.** Use a chest strap or choose Watch Sensor for Morning HRV or the orthostatic test.
 
 HRV measures the tiny timing changes between heartbeats. Higher readings relative to your normal range usually mean you are rested and ready to train. Lower readings can point to fatigue, poor sleep, or stress.
 
 ### Which sensor should I use?
 
-Auto looks for a chest strap over ANT+ or Bluetooth. We recommend this for consistent timing and require a direct strap connection for the orthostatic test.
+Auto looks for a chest strap over ANT+ or Bluetooth. We recommend this for consistent timing. Watch Sensor can run Morning HRV and the orthostatic test.
 
-For Morning HRV, choose **Settings, Sensor Mode, Watch Sensor**. Garmin may use a strap already connected to the watch or the wrist sensor. Lie still on your back. Wrist readings can be less precise. If Garmin supplies only heart rate without beat intervals, the test cannot run.
+Choose **Settings, Sensor Mode, Watch Sensor**. Garmin may use a strap already connected to the watch or the wrist sensor. Lie still on your back. Wrist readings can be less precise. If Garmin supplies only heart rate without beat intervals, the test cannot run. You can switch to Watch Sensor before the first valid beat.
 
 TrueHRV keeps a separate baseline for Watch Sensor readings. The WATCH label identifies the Garmin connection. It cannot tell you which sensor supplied each beat. With a direct strap, Optical Compare can record a second stream for comparison only. Sometimes Garmin sends the same strap data twice.
 
-On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. Watch Sensor remains available for Morning HRV.
+On a Cloud-linked watch that supports Optical Compare, **Diagnostic recording** captures 60 seconds of strap and wrist intervals and sends them to the Optical Lab. It does not save a morning reading.
+
+On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. Watch Sensor remains available for both protocols.
 
 ### Your daily readiness guide
 
@@ -114,15 +116,15 @@ TrueHRV is an independent app. It is not affiliated with, endorsed by, or sponso
 
 ---
 
-## What's New in v1.10.0
+## What's New in v1.11.0
 
-Morning HRV can use Watch Sensor on compatible watches. Garmin may use a connected strap or your wrist. Readings are labeled and use a separate baseline. The orthostatic test still requires a direct strap connection.
+Watch Sensor can run the orthostatic test as well as Morning HRV. You can switch before the first valid beat. WATCH readings keep their own baseline.
 
-TrueHRV recognizes Polar H10 and Verity Sense by name when connected directly over Bluetooth. The source and recognized model are saved with the reading and included in FIT and sync.
+On a Cloud-linked watch that supports Optical Compare, Diagnostic recording captures 60 seconds and sends the result to the Optical Lab. It does not save a morning reading.
 
-On Forerunner 245, fēnix 6, fēnix 6S and Enduro, history is read-only and Optical Compare is unavailable. These watches can still use Watch Sensor for Morning HRV.
+If a Bluetooth device sends only beats per minute, search continues with other straps. A locked strap stays in use if RR intervals pause.
 
-Custom check-in switches from TrueHRV Cloud appear in Lifestyle Tags. The watch refreshes the check-in configuration on launch.
+A same-day retake keeps its own score if you change the readiness metric while the watch is still rescoring history.
 
 ## Keywords / tags
 

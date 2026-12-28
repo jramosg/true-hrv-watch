@@ -1,4 +1,4 @@
-# TrueHRV v1.10.0 · Guía de usuario
+# TrueHRV v1.11.0 · Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -338,6 +338,7 @@ Express) y algunos desde el menú del reloj.
 | Respiración guiada | Sí / No | No |
 | Guardar actividad FIT | Sí / No | Sí |
 | Comparar óptico | Sí / No | Sí |
+| Grabación de diagnóstico | Menú Cloud, si el reloj está vinculado | No aplica |
 | Check-in en reloj | Sí / No | Sí |
 | Métrica de disposición | ln(rMSSD) / Normalizada ln(rMSSD/RR) | ln(rMSSD) |
 | Sincronizar con Intervals.icu | Sí / No | No |
@@ -361,6 +362,14 @@ readiness) puedes seguir al reloj o elegir otra métrica solo para Lab; el
 reloj mantiene su ajuste, así que ese día los dos pueden dar consejos
 distintos. La alerta de HRV alta con FC baja
 usa siempre ln(rMSSD).
+
+### Grabación de diagnóstico
+
+En un reloj vinculado a Cloud que admite Comparar óptico, el menú Cloud ofrece
+**Grabación de diagnóstico**. Tras RR válidos de la banda, el reloj espera
+10 segundos, captura 60 segundos y envía el resultado al Lab óptico. Esa
+captura no guarda una lectura matutina, ni actividad FIT, ni entrada en
+Intervals.icu.
 
 ### Comparación óptica simultánea
 
@@ -704,6 +713,12 @@ watches keep 75. With 7 days Insights does not have enough data, so it does not
 open on these watches (**SELECT** on the Trend screen does nothing), and the
 normal range is built from those 7 days. If more days
 were already stored, the 7 most recent are kept when the app starts.
+
+**Diagnostic recording.** On a Cloud-linked watch that supports Optical Compare,
+the Cloud menu offers Diagnostic recording. After usable strap RR, the watch
+warms up for 10 seconds, captures for 60 seconds, and sends the result to the
+Optical Lab. The capture does not save a morning reading, FIT activity, or
+Intervals.icu entry.
 
 **Optical Compare.** Enabled by default and toggleable off in Settings, it records
 wrist optical intervals during the exact same supine window as your chest strap
