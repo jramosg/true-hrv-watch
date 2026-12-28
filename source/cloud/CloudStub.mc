@@ -19,6 +19,7 @@ module Cloud {
     const OP_RESTORE = 10;
     const OP_STATUS = 11;
     const OP_MANUAL_SYNC = 12;
+    const OP_DIAGNOSTIC = 13;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
     }

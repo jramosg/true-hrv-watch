@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
@@ -162,7 +163,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else {
                 item.setSubLabel(uiText(Rez.Strings.MenuSyncFail));
             }
-        } else if (id == :cloud) {
+        } else if (id == :cloud || (HAS_OPTICAL_COMPARE && id == :cloud_diagnostic)) {
             Cloud.go(Cloud.OP_MENU_SELECT, item, null);
         } else if (id == :cloud_sync) {
             item.setSubLabel("...");
@@ -208,7 +209,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else {
                 // Intervals restore reads only days with the TrueHRV line;
                 // when it found none, say so: Kubios and others stay out.
-                ri.setSubLabel(WatchUi.loadResource(
+                ri.setSubLabel(Application.loadResource(
                     (_fromIntervals && _sync.restoreSeen == 0)
                     ? Rez.Strings.MenuRestoreNoneIntervals
                     : Rez.Strings.MenuRestoreNone) as String);
