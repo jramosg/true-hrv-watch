@@ -64,9 +64,17 @@ module ParityCheck {
                 var t = ticks[i];
                 if (t < 0) {
                     calc.addGap();
+                    var gn = calc.getEmitCount();
+                    for (var g = 0; g < gn; g++) {
+                        flags += calc.getEmitKept(g) ? "1" : "0";
+                    }
                 } else {
                     // Exactly how both receivers turn sensor ticks into milliseconds.
-                    flags += calc.addBeat((t.toFloat() * 1000.0f) / 1024.0f) ? "1" : "0";
+                    calc.addBeat((t.toFloat() * 1000.0f) / 1024.0f);
+                    var en = calc.getEmitCount();
+                    for (var e = 0; e < en; e++) {
+                        flags += calc.getEmitKept(e) ? "1" : "0";
+                    }
                     fed += 1;
                     beats += 1;
                     if (fed % 7 == 0) {
@@ -74,6 +82,11 @@ module ParityCheck {
                         liveIdx += 1;
                     }
                 }
+            }
+            calc.flush();
+            var fn = calc.getEmitCount();
+            for (var fi = 0; fi < fn; fi++) {
+                flags += calc.getEmitKept(fi) ? "1" : "0";
             }
             var res = calc.computeResult(60, "BLE", "parity");
             var f = floatsAll[c];

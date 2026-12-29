@@ -153,14 +153,14 @@
         <string id="MeasureBeats">lat</string>
 
         <!-- Poor Signal Gate -->
-        <string id="PoorSignalTitle">Señal pobre</string>
+        <string id="PoorSignalTitle">Medición excluida</string>
         <string id="PoorSignalArtifacts">artefactos</string>
         <string id="PoorSignalOnly">Solo</string>
         <string id="PoorSignalValidBeats">latidos válidos</string>
         <string id="PoorSignalWatch">Ajusta el reloj o la banda</string>
-        <string id="PoorSignalHint1">Humedece y ajusta la banda</string>
+        <string id="PoorSignalHint1">No cuenta en base|Intervalos irregulares|Señal interrumpida</string>
         <string id="PoorSignalHint2">Quédate quieto al medir</string>
-        <string id="PoorSignalAction">Repite la medición</string>
+        <string id="PoorSignalAction">Repetir medición</string>
 
         <!-- Questionnaire -->
         <string id="QuestTitle">Chequeo</string>

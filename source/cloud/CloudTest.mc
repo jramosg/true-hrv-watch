@@ -126,9 +126,14 @@ module CloudTestHelpers {
             rec.pHr = 90;
             rec.dHr = 18.0f;
         }
+        var result = goodResult();
+        return Cloud.buildPayload(rec, result, "AAAA");
+    }
+
+    function goodResult() as HrvModels.HrvMeasurementResult {
         var result = new HrvModels.HrvMeasurementResult();
         result.quality = HrvModels.QUALITY_GOOD;
-        return Cloud.buildPayload(rec, result, "AAAA");
+        return result;
     }
 
     function hasExactly(d as Dictionary, keys as Array<String>) as Boolean {
@@ -155,7 +160,7 @@ function cloudMorningPayloadHasExactlyTheKeysTheServerAccepts(logger as Test.Log
     var top = ["started_at", "local_date", "tz_offset_min", "protocol", "app_version",
         "config", "summary", "checkin", "tags", "advice", "rr", "phases"] as Array<String>;
     var config = ["duration_sec", "ortho_phase_sec", "warmup_sec", "artifact_threshold_pct",
-        "guided_breathing", "readiness_metric", "sensor"] as Array<String>;
+        "guided_breathing", "readiness_metric", "filter_version", "sensor"] as Array<String>;
     var summary = ["rmssd", "ln_rmssd", "rhr", "sdnn", "pnn50", "art_pct", "score",
         "quality"] as Array<String>;
     // Only the answers that were given are sent.
@@ -164,6 +169,7 @@ function cloudMorningPayloadHasExactlyTheKeysTheServerAccepts(logger as Test.Log
     var cfg = p["config"] as Dictionary;
     return CloudTestHelpers.hasExactly(p, top)
         && CloudTestHelpers.hasExactly(cfg, config)
+        && cfg["filter_version"] == 2 && p["app_version"].equals("cloud2")
         && CloudTestHelpers.hasExactly(p["summary"] as Dictionary, summary)
         && CloudTestHelpers.hasExactly(p["checkin"] as Dictionary, checkin)
         && p["started_at"] instanceof Number
@@ -209,7 +215,7 @@ function cloudKeepsTheNewestSevenPendingReadingsAndUploadsOldestFirst(logger as 
     Storage.deleteValue(Cloud.OUTBOX_KEY);
     Cloud.setOutboxOverflow(false);
     var rec = new HrvModels.DailyRecord();
-    var result = new HrvModels.HrvMeasurementResult();
+    var result = CloudTestHelpers.goodResult();
     var dates = [
         "2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04",
         "2026-03-05", "2026-03-06", "2026-03-07", "2026-03-08"
@@ -264,7 +270,7 @@ function cloudUnlinkingAlsoForgetsReadingsThatWereNotUploaded(logger as Test.Log
     var rec = new HrvModels.DailyRecord();
     rec.date = "2026-03-04";
     Cloud._rr = null;
-    Cloud.go(Cloud.OP_ENQUEUE, rec, new HrvModels.HrvMeasurementResult());
+    Cloud.go(Cloud.OP_ENQUEUE, rec, CloudTestHelpers.goodResult());
     var queued = Cloud.readOutbox().size() == 1;
 
     Cloud.clearToken();   // unlinking, or the server revoking the device
@@ -355,7 +361,7 @@ function cloudUsesTheCapturedModelForQueuedAndBackfilledReadings(logger as Test.
     Storage.setValue("cloud_token_v1", "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
     AppConfig.setPreferredBleName("Polar H10 A1B2C3D4");
-    var result = new HrvModels.HrvMeasurementResult();
+    var result = CloudTestHelpers.goodResult();
     result.sensorType = HrvModels.SRC_BLE;
     result.sensorName = "Polar H10 A1B2C3D4";
     result.sensorModel = HrvModels.MODEL_POLAR_H10;
@@ -462,7 +468,7 @@ function cloudAWeekOfFullReadingsFitsTheOutbox(logger as Test.Logger) as Boolean
     Storage.deleteValue(Cloud.OUTBOX_KEY);
     Cloud.setOutboxOverflow(false);
     var rec = new HrvModels.DailyRecord();
-    var result = new HrvModels.HrvMeasurementResult();
+    var result = CloudTestHelpers.goodResult();
     for (var d = 0; d < Cloud.MAX_OUTBOX; d++) {
         Cloud.go(Cloud.OP_BEGIN, null, null);
         for (var i = 0; i < Cloud.MAX_EVENTS; i++) {
@@ -503,7 +509,7 @@ function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as
     rec.rmssd = 45.0f;
     rec.lnRmssd = 3.8f;
     rec.rhr = 52.0f;
-    var res = new HrvModels.HrvMeasurementResult();
+    var res = CloudTestHelpers.goodResult();
     Cloud.go(Cloud.OP_ENQUEUE, rec, res);
 
     var sync = new CloudSync();
@@ -613,7 +619,7 @@ function cloudMenuLabelsAndStatusReportPendingAndOverflowCounts(logger as Test.L
     rec.rmssd = 45.0f;
     rec.lnRmssd = 3.8f;
     rec.rhr = 52.0f;
-    var res = new HrvModels.HrvMeasurementResult();
+    var res = CloudTestHelpers.goodResult();
     Cloud.go(Cloud.OP_ENQUEUE, rec, res);
     rec.date = "2026-03-06";
     Cloud.go(Cloud.OP_ENQUEUE, rec, res);
@@ -672,7 +678,7 @@ function cloudManualSyncResetsFailedStateAndUpdatesMenuItem(logger as Test.Logge
     rec.rmssd = 45.0f;
     rec.lnRmssd = 3.8f;
     rec.rhr = 52.0f;
-    var res = new HrvModels.HrvMeasurementResult();
+    var res = CloudTestHelpers.goodResult();
     Cloud.go(Cloud.OP_ENQUEUE, rec, res);
     rec.date = "2026-03-06";
     Cloud.go(Cloud.OP_ENQUEUE, rec, res);
@@ -1052,7 +1058,7 @@ function cloudServerChangeIgnoresOldCallbacksAndQueue(logger as Test.Logger) as 
     Cloud._restore = oldRestore;
     var rec = new HrvModels.DailyRecord();
     rec.date = "2026-03-05";
-    Cloud.go(Cloud.OP_ENQUEUE, rec, new HrvModels.HrvMeasurementResult());
+    Cloud.go(Cloud.OP_ENQUEUE, rec, CloudTestHelpers.goodResult());
     var queued = Cloud.readOutbox().size() == 1;
 
     Properties.setValue("cloudApiBase", next);
@@ -1183,8 +1189,7 @@ function cloudPayloadsIncludeCustomFieldsOnlyWhenNonEmpty(logger as Test.Logger)
     rec.score = 7.0f;
     rec.dur = 60;
     rec.src = "BLE";
-    var res = new HrvModels.HrvMeasurementResult();
-    res.quality = HrvModels.QUALITY_GOOD;
+    var res = CloudTestHelpers.goodResult();
 
     var pNo = Cloud.buildPayload(rec, res, "AAAA");
     var sNo = Cloud.buildSummaryPayloadWithConfig(rec, Cloud.readSummaryConfig());
@@ -1219,7 +1224,7 @@ function cloudSync422StripsCustomFieldsOnceBeforeDropping(logger as Test.Logger)
     rec.rhr = 50.0f;
     rec.customFields = { "Legs" => 3 } as Dictionary<String, Object>;
     Cloud._rr = null;
-    Cloud.go(Cloud.OP_ENQUEUE, rec, new HrvModels.HrvMeasurementResult());
+    Cloud.go(Cloud.OP_ENQUEUE, rec, CloudTestHelpers.goodResult());
 
     var sync = new CloudSyncWithScriptedResponses();
     Cloud._sync = sync;

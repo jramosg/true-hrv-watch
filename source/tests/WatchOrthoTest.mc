@@ -144,3 +144,23 @@ function watchOrthoNeedsConsecutiveIntervals(logger as Test.Logger) as Boolean {
     return steady.quality == HrvModels.QUALITY_GOOD && steady.rmssd == 0
         && combined.quality == HrvModels.QUALITY_POOR;
 }
+
+(:test)
+function pendingBeatPrecedesLapAndCancelDoesNotReplay(logger as Test.Logger) as Boolean {
+    var fit = new OrthoFitSpy();
+    var view = new OrthoViewSpy(HrvModels.SENSOR_WATCH, fit);
+    view.onShow();
+    Test.assertMessage(view.offerWatch(), "confirm Watch Sensor");
+    var w = view.manager().getWatchReceiver() as WatchSensorReceiver;
+    for (var i = 0; i < 89; i++) {
+        w.processCallback([1000] as Array<Number>, i * 1000);
+        view.onTick();
+    }
+    w.processCallback([910] as Array<Number>, 89000);
+    Test.assertMessage(fit.beats == 89, "last short interval pending");
+    view.onTick();
+    Test.assertMessage(fit.lapAt == 90, "pending interval written before lap");
+    view.onAppStop();
+    view.onAppStop();
+    return fit.beats == 90;
+}

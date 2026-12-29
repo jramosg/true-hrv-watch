@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The RR filter now checks short–long pairs and requires consistent intervals before resetting after repeated rejections. Excluded readings prompt a retake. Linked watches can send complete excluded recordings to Lab for inspection without saving them to watch history.
+
 ## [1.11.0] - 2026-12-28
 
 ### Added
