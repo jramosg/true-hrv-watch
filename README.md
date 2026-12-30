@@ -93,7 +93,7 @@ Get TrueHRV from the [Connect IQ Store](https://apps.garmin.com/apps/b790225f-3c
 
 You need the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) (installed through SDK Manager, with device files) and Python 3.
 
-For Store exports and individual builds of Forerunner 245, fēnix 6, fēnix 6S and Enduro, use Node.js 22+ and npm. The build script installs the locked source optimizer on first use and generates source overrides for these four devices under `bin/low-memory`. Garmin's compiler handles signing. Building these models directly from `monkey.jungle` alone can exhaust memory at startup.
+For Store exports and individual builds of Forerunner 245, fēnix 6, fēnix 6S and Enduro, use Node.js 22+ and pnpm 12. The build script installs the locked source optimizer on first use and generates source overrides for these four devices under `bin/low-memory`. Garmin's compiler handles signing. Building these models directly from `monkey.jungle` alone can exhaust memory at startup.
 
 These four devices retain Watch Sensor and direct strap recording. History is read-only and Optical Compare is unavailable.
 
