@@ -18,19 +18,22 @@ module SettingsMenu {
         addItem(menu, Rez.Strings.MenuDuration, AppConfig.getMeasureDurationSec().toString() + " s", :duration);
         addItem(menu, Rez.Strings.MenuOrthoPhase, orthoLabel(AppConfig.getOrthoPhaseSec()), :ortho_phase);
         addItem(menu, Rez.Strings.MeasureWarmup, AppConfig.getWarmupSec().toString() + " s", :warmup);
-        addItem(menu, Rez.Strings.MenuSensorMode, sensorModeLabel(AppConfig.getSensorMode()), :sensor_mode);
-        addItem(menu, Rez.Strings.MenuArtifact, AppConfig.getArtifactThresholdPct().toString() + "%", :artifact);
-        addItem(menu, Rez.Strings.SetReadinessMetric, metricLabel(AppConfig.getReadinessMetric()), :readiness_metric);
         addToggle(menu, Rez.Strings.MenuBreathing, :breathing, AppConfig.isGuidedBreathing());
-        addToggle(menu, Rez.Strings.MenuSaveFit, :save_fit, AppConfig.isSaveFitActivity());
+
+        addItem(menu, Rez.Strings.MenuSensorMode, sensorModeLabel(AppConfig.getSensorMode()), :sensor_mode);
+        addItem(menu, Rez.Strings.MenuForgetSensor, savedSensorLabel(), :forget_sensor);
         if (HAS_OPTICAL_COMPARE) {
             addToggle(menu, Rez.Strings.SetOpticalCompare, :optical_compare, AppConfig.isOpticalCompareEnabled());
         }
+
+        addItem(menu, Rez.Strings.MenuArtifact, AppConfig.getArtifactThresholdPct().toString() + "%", :artifact);
+        addItem(menu, Rez.Strings.SetReadinessMetric, metricLabel(AppConfig.getReadinessMetric()), :readiness_metric);
         addToggle(menu, Rez.Strings.MenuWatchCheckin, :watch_checkin, AppConfig.isWatchCheckinEnabled());
+        addToggle(menu, Rez.Strings.MenuSaveFit, :save_fit, AppConfig.isSaveFitActivity());
+
         addItem(menu, Rez.Strings.MenuSyncNow, null, :sync_now);
         addItem(menu, Rez.Strings.MenuRestoreIntervals, null, :restore_intervals);
         Cloud.go(Cloud.OP_MENU_ADD, menu, null);
-        addItem(menu, Rez.Strings.MenuForgetSensor, savedSensorLabel(), :forget_sensor);
 
         return menu;
     }

@@ -8,7 +8,6 @@
         <string id="CloudAuthExpired">Enlace caducado - elige</string>
         <string id="CloudQueuedRetry">En cola - reintento</string>
         <string id="CloudPending">pendientes</string>
-        <string id="CloudOutboxFull">Cola llena</string>
         <string id="CloudOutboxOverflow">Cola llena - lectura perdida</string>
         <string id="CloudNotLinked">Sin vincular - elige</string>
         <string id="CloudUnlinkConfirm">¿Desvincular TrueHRV Cloud?</string>

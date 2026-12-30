@@ -518,7 +518,7 @@ function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as
     Cloud.go(Cloud.OP_STATUS, st, null);
     var on402 = Cloud.isLinked() && Cloud.hasPlanLimit() && !Cloud.hasOutboxOverflow()
         && st[0] == 4
-        && (Application.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(Cloud.menuLabel());
+        && uiText(Rez.Strings.CloudPlanLimit).equals(Cloud.syncMenuLabel());
 
     // Enqueueing beyond MAX_OUTBOX while plan-limited must not set OUTBOX_OVERFLOW_KEY.
     for (var i = 0; i < Cloud.MAX_OUTBOX + 2; i++) {
@@ -529,7 +529,8 @@ function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as
     sync.onUploadResponse(403, null);
     Cloud.go(Cloud.OP_STATUS, st, null);
     var on403 = Cloud.isLinked() && !Cloud.hasPlanLimit() && st[0] == 6
-        && Cloud.readOutbox().size() > 0;
+        && Cloud.readOutbox().size() > 0
+        && uiText(Rez.Strings.MenuSyncFail).equals(Cloud.syncMenuLabel());
 
     sync.onUploadResponse(402, null);
     Storage.deleteValue(Cloud.OUTBOX_KEY);
@@ -596,7 +597,7 @@ function cloudBackfillKeepsCursorOn429AndRejectsLateReply(logger as Test.Logger)
 }
 
 (:test, :cloudtest)
-function cloudMenuLabelsAndStatusReportPendingAndOverflowCounts(logger as Test.Logger) as Boolean {
+function cloudSettingsKeepLinkStatusAndSyncQueueOnSeparateRows(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
@@ -609,8 +610,9 @@ function cloudMenuLabelsAndStatusReportPendingAndOverflowCounts(logger as Test.L
     var st2 = [0, 99] as Array<Number>;
     Cloud.go(Cloud.OP_STATUS, st1, null);
     Cloud.go(Cloud.OP_STATUS, st2, null);
+    var linked = uiText(Rez.Strings.CloudLinked);
     var emptyOk = st1[0] == 2 && st2[0] == 2 && st2[1] == 0
-        && (Application.loadResource(Rez.Strings.CloudLinked) as String).equals(Cloud.menuLabel())
+        && linked.equals(Cloud.menuLabel())
         && (Application.loadResource(Rez.Strings.MenuSyncNone) as String).equals(Cloud.syncMenuLabel());
 
     var rec = new HrvModels.DailyRecord();
@@ -626,24 +628,43 @@ function cloudMenuLabelsAndStatusReportPendingAndOverflowCounts(logger as Test.L
 
     Cloud.go(Cloud.OP_STATUS, st2, null);
     var wantPending = "2 " + (Application.loadResource(Rez.Strings.CloudPending) as String);
-    var pendingOk = st2[0] == 3 && st2[1] == 2
-        && wantPending.equals(Cloud.menuLabel())
-        && wantPending.equals(Cloud.syncMenuLabel());
+    var menu = SettingsMenu.createMenu();
+    var orderedIds = [:protocol, :duration, :ortho_phase, :warmup, :breathing,
+        :sensor_mode, :forget_sensor] as Array<Symbol>;
+    if (HAS_OPTICAL_COMPARE) {
+        orderedIds.add(:optical_compare);
+    }
+    orderedIds.addAll([:artifact, :readiness_metric, :watch_checkin, :save_fit,
+        :sync_now, :restore_intervals, :cloud, :cloud_sync, :cloud_restore]);
+    if (HAS_OPTICAL_COMPARE) {
+        orderedIds.add(:cloud_diagnostic);
+    }
+    var orderOk = true;
+    for (var i = 0; i < orderedIds.size(); i++) {
+        if (menu.findItemById(orderedIds[i]) != i) {
+            logger.debug("Settings row out of order: " + orderedIds[i]);
+            orderOk = false;
+        }
+    }
+    var account = menu.getItem(menu.findItemById(:cloud));
+    var sync = menu.getItem(menu.findItemById(:cloud_sync));
+    var pendingOk = st2[0] == 3 && st2[1] == 2 && account != null && sync != null
+        && linked.equals(account.getSubLabel())
+        && wantPending.equals(sync.getSubLabel());
 
     for (var i = 0; i < Cloud.MAX_OUTBOX; i++) {
         rec.date = "2026-03-1" + i.toString();
         Cloud.go(Cloud.OP_ENQUEUE, rec, res);
     }
     Cloud.go(Cloud.OP_STATUS, st2, null);
-    var wantMenuOver = (Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String) + " (7/7)";
-    var wantSyncOver = (Application.loadResource(Rez.Strings.CloudOutboxFull) as String) + " (7/7)";
+    var wantSyncOver = uiText(Rez.Strings.CloudOutboxOverflow) + " (7/7)";
     var overflowOk = Cloud.hasOutboxOverflow() && st2[1] == Cloud.MAX_OUTBOX
-        && wantMenuOver.equals(Cloud.menuLabel())
+        && linked.equals(Cloud.menuLabel())
         && wantSyncOver.equals(Cloud.syncMenuLabel());
 
     Cloud.clearToken();
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
-    return emptyOk && pendingOk && overflowOk;
+    return emptyOk && orderOk && pendingOk && overflowOk;
 }
 
 (:test, :cloudtest)
