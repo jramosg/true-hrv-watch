@@ -15,9 +15,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- The RR filter now checks short–long pairs and requires consistent intervals before resetting after repeated rejections. Excluded readings prompt a retake. Linked watches can send complete excluded recordings to Lab for inspection without saving them to watch history.
-- Reorder watch settings by task and show pending Cloud uploads only on
-  **Sync Cloud now**. **TrueHRV Cloud** shows the watch's link status.
+## [1.11.1] - 2026-12-30
+
+### Fixed
+
+- Check short and long beat interval pairs before using them to calculate HRV.
+  Wait for consistent intervals before resetting the filter after repeated
+  rejections (#85).
+- Offer a retake when a reading is excluded. Cloud-linked watches can send a
+  complete excluded recording to Lab without saving it in watch history (#85).
+
+### Changed
+
+- Group watch settings by task. The TrueHRV Cloud row shows link status, and
+  Sync Cloud now shows pending uploads (#86).
 
 ## [1.11.0] - 2026-12-28
 
