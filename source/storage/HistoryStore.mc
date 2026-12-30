@@ -9,6 +9,11 @@ import Toybox.Time.Gregorian;
 module HistoryStore {
     const STORAGE_KEY = "hrv_history_v1";
     const GLANCE_KEY = "hrv_glance_v1";
+    // The four lowmem builds exclude the glance view in monkey.jungle.
+    (:lowmem)
+    const HAS_GLANCE = false;
+    (:regular)
+    const HAS_GLANCE = true;
     // Records kept on devices with enough memory; behaviour unchanged.
     const MAX_RECORDS = 75;
     // The 128 KB-class watches (fr245, fenix6, fenix6s, enduro: totalMemory
@@ -30,7 +35,9 @@ module HistoryStore {
     // runs in the glance process, where HistoryStore does not exist.
     function prepareAtStart() as Void {
         trimStoredToCap();
-        ensureGlanceSeeded();
+        if (HAS_GLANCE) {
+            ensureGlanceSeeded();
+        }
     }
 
     // One-time trim of data stored by older versions: on low-memory devices
@@ -232,7 +239,7 @@ module HistoryStore {
                 raw.add(records[i].toCompact() as Storage.ValueType);
             }
             if (RELEASE_PACKED_ROWS) {
-                // Keep only the newest record alive for the glance summary.
+                // Release packed rows without allocating a placeholder.
                 records[i] = records[records.size() - 1];
             }
         }
@@ -249,7 +256,7 @@ module HistoryStore {
         if (!saveHistoryOnly(records)) {
             return false;
         }
-        if (records.size() > 0) {
+        if (HAS_GLANCE && records.size() > 0) {
             writeGlanceSummary(records[records.size() - 1]);
         }
         return true;
@@ -433,12 +440,15 @@ module HistoryStore {
             }
         }
 
-        // A measurement saved while this ran must not be lost: re-read the
-        // store and copy the new advice onto the days that are still there.
+        // A same-day retake can replace a reading between timer ticks.
         private function finish() as Void {
+            if (_rescorer != self) {
+                return;
+            }
+            _rescorer = null; // Release the snapshot when this callback returns.
             var fresh = loadAll();
             for (var i = 0; i < fresh.size() && i < _all.size(); i++) {
-                if (fresh[i].date.equals(_all[i].date)) {
+                if (fresh[i].ts == _all[i].ts && fresh[i].date.equals(_all[i].date)) {
                     fresh[i].advice = _all[i].advice;
                     fresh[i].score = _all[i].score;
                 }
