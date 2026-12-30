@@ -13,6 +13,13 @@ class HomeView extends WatchUi.View {
     // when the app opens; older ones only from the settings menu.
     private const RETRY_WINDOW_SEC = 2 * 86400;
 
+    private var _latest as HrvModels.DailyRecord? = null;
+    private var _status as HrvModels.BaselineStatus? = null;
+    private var _consistency as InsightsEngine.ConsistencyStats? = null;
+    private var _cacheVersion as Number = -1;
+    private var _cacheMetric as Number = -1;
+    private var _cacheDate as String = "";
+
     public function initialize() {
         View.initialize();
     }
@@ -21,6 +28,7 @@ class HomeView extends WatchUi.View {
     // opening the home screen is the cheap moment to try again. Intervals.icu
     // is tried once per launch, before any new reading can be in flight.
     public function onShow() as Void {
+        refreshMetrics();
         Cloud.go(Cloud.OP_FLUSH, null, null);
         if (!gIntervalsRetried && AppConfig.isIntervalsEnabled()) {
             gIntervalsRetried = true;
@@ -40,10 +48,10 @@ class HomeView extends WatchUi.View {
         dc.setColor(Theme.BG, Theme.BG);
         dc.clear();
 
-        var metrics = loadMetrics();
-        var latest = metrics[0];
-        var status = metrics[1];
-        var consistency = metrics[2];
+        refreshMetrics();
+        var latest = _latest;
+        var status = _status;
+        var consistency = _consistency;
 
         var ringColor = (status != null) ? Theme.adviceColor(status.adviceCode) : Theme.BLUE;
         var ringProgress = (latest != null) ? (latest.score / 10.0f) : 0.25f;
@@ -115,18 +123,26 @@ class HomeView extends WatchUi.View {
     }
 
     // Drop the loaded history before drawing and loading string resources.
-    private function loadMetrics() as [
-        HrvModels.DailyRecord?, HrvModels.BaselineStatus?, InsightsEngine.ConsistencyStats?
-    ] {
-        var history = HistoryStore.loadAll();
-        if (history.size() == 0) {
-            return [null, null, null];
-        }
-        var latest = history[history.size() - 1];
-        var status = BaselineEngine.evaluate(latest, history);
+    private function refreshMetrics() as Void {
+        var ver = HistoryStore.version();
+        var metric = AppConfig.getReadinessMetric();
         var todayKey = HistoryStore.formatDateKey(Time.now());
-        var consistency = InsightsEngine.computeConsistency(history, todayKey);
-        return [latest, status, consistency];
+        if (_cacheVersion == ver && _cacheMetric == metric && _cacheDate.equals(todayKey)) {
+            return;
+        }
+        _latest = null;
+        _status = null;
+        _consistency = null;
+        var history = HistoryStore.loadAll();
+        if (history.size() > 0) {
+            var latest = history[history.size() - 1];
+            _latest = latest;
+            _status = BaselineEngine.evaluate(latest, history);
+            _consistency = InsightsEngine.computeConsistency(history, todayKey);
+        }
+        _cacheVersion = ver;
+        _cacheMetric = metric;
+        _cacheDate = todayKey;
     }
 
     private function drawBaselineBar(

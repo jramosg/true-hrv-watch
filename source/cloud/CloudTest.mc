@@ -22,6 +22,7 @@ import Toybox.WatchUi;
 function cloudEncodesBeatsTheWayTheServerDecodesThem(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
+    Cloud.invalidateCaches();
     Cloud.go(Cloud.OP_BEGIN, null, null);
     Cloud.go(Cloud.OP_BEAT, 1000.0f, true);   // 1024 ticks, kept
     Cloud.go(Cloud.OP_BEAT, 937.5f, true);    // 960 ticks, kept
@@ -42,6 +43,7 @@ function cloudEncodesBeatsTheWayTheServerDecodesThem(logger as Test.Logger) as B
 function cloudMarksTheOrthostaticPhaseBoundaries(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
+    Cloud.invalidateCaches();
     Cloud.go(Cloud.OP_BEGIN, null, null);
     for (var i = 0; i < 3; i++) { Cloud.go(Cloud.OP_BEAT, 1000.0f, true); }
     Cloud.go(Cloud.OP_PHASE, null, null);                       // standing up
@@ -60,6 +62,7 @@ function cloudMarksTheOrthostaticPhaseBoundaries(logger as Test.Logger) as Boole
 function cloudRecordsNothingWhenTheWatchIsNotLinked(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.deleteValue("cloud_token_v1");
+    Cloud.invalidateCaches();
     Cloud.go(Cloud.OP_BEGIN, null, null);
     for (var i = 0; i < 30; i++) { Cloud.go(Cloud.OP_BEAT, 1000.0f, true); }
     Cloud.go(Cloud.OP_FINISH, null, null);
@@ -70,6 +73,7 @@ function cloudRecordsNothingWhenTheWatchIsNotLinked(logger as Test.Logger) as Bo
 function cloudUploadsAFullBufferButDropsOneThatOverflows(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
+    Cloud.invalidateCaches();
 
     Cloud.go(Cloud.OP_BEGIN, null, null);
     for (var i = 0; i < Cloud.MAX_EVENTS; i++) { Cloud.go(Cloud.OP_BEAT, 1000.0f, true); }
@@ -94,6 +98,7 @@ function cloudTrimsTheTrailingSlashOfTheServerUrl(logger as Test.Logger) as Bool
     var plain = Cloud.baseUrl().equals("https://api.example.test");
     Properties.setValue("cloudApiBase", "");
     Storage.setValue("cloud_token_v1", "token");
+    Cloud.invalidateCaches();
     var off = !Cloud.isLinked();   // no server URL means the cloud is off
     return trimmed && plain && off;
 }
@@ -213,6 +218,7 @@ function cloudKeepsTheNewestSevenPendingReadingsAndUploadsOldestFirst(logger as 
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     Cloud.setOutboxOverflow(false);
     var rec = new HrvModels.DailyRecord();
     var result = CloudTestHelpers.goodResult();
@@ -267,6 +273,7 @@ function cloudKeepsTheNewestSevenPendingReadingsAndUploadsOldestFirst(logger as 
 function cloudUnlinkingAlsoForgetsReadingsThatWereNotUploaded(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
+    Cloud.invalidateCaches();
     var rec = new HrvModels.DailyRecord();
     rec.date = "2026-03-04";
     Cloud._rr = null;
@@ -283,6 +290,7 @@ function cloudUnlinkingAlsoForgetsReadingsThatWereNotUploaded(logger as Test.Log
 function cloudUnlinksOnlyAfterTheConfirmation(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
+    Cloud.invalidateCaches();
     var item = new WatchUi.MenuItem("TrueHRV Cloud", Cloud.menuLabel(), :cloud, null);
     var unlink = new Lang.Method(Cloud, :unlinkConfirmed);
     Cloud._unlinkItem = item;
@@ -360,6 +368,7 @@ function cloudUsesTheCapturedModelForQueuedAndBackfilledReadings(logger as Test.
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     AppConfig.setPreferredBleName("Polar H10 A1B2C3D4");
     var result = CloudTestHelpers.goodResult();
     result.sensorType = HrvModels.SRC_BLE;
@@ -382,6 +391,7 @@ function cloudUsesTheCapturedModelForQueuedAndBackfilledReadings(logger as Test.
         "legacy free text is not uploaded");
     var outbox = Cloud.readOutbox();
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     AppConfig.clearPreferredBleName();
 
     var days = new CloudRestore(null, false).parseDays([
@@ -418,6 +428,7 @@ function cloudUnlinkForgetsTheFieldsToSkip(logger as Test.Logger) as Boolean {
     if (outbox != null) {
         Storage.setValue(Cloud.OUTBOX_KEY, outbox as Application.PropertyValueType);
     }
+    Cloud.invalidateCaches();
     return gone;
 }
 
@@ -466,6 +477,7 @@ function cloudAWeekOfFullReadingsFitsTheOutbox(logger as Test.Logger) as Boolean
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     Cloud.setOutboxOverflow(false);
     var rec = new HrvModels.DailyRecord();
     var result = CloudTestHelpers.goodResult();
@@ -488,6 +500,7 @@ function cloudAWeekOfFullReadingsFitsTheOutbox(logger as Test.Logger) as Boolean
     box = null;
     var ok = full && loaded < 24576 && !Cloud.hasOutboxOverflow();
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     return ok;
 }
 
@@ -496,6 +509,7 @@ function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue("cloud_token_v1", "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     Cloud.setOutboxOverflow(false);
     Cloud.setPlanLimit(false);
 
@@ -534,19 +548,23 @@ function cloudStatusAndPlanLimitHandle402And403Cleanly(logger as Test.Logger) as
 
     sync.onUploadResponse(402, null);
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     sync.onUploadResponse(200, {});
     var clearedOn200 = !Cloud.hasPlanLimit() && !Cloud._forbidden;
 
     Cloud.clearToken();
     // A stale callback cannot invalidate a new link.
     Storage.setValue(Cloud.TOKEN_KEY, "new-token");
+    Cloud.invalidateCaches();
     sync.onUploadResponse(401, null);
     var keptNewLink = Cloud.getToken().equals("new-token");
     Storage.deleteValue(Cloud.TOKEN_KEY);
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Cloud.invalidateCaches();
     var clearedOnUnlink = !Cloud.isLinked() && !Cloud.hasPlanLimit();
 
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     return idleOk && on402 && noOverflow && clearedOn200 && on403 && clearedOnUnlink && keptNewLink;
 }
 
@@ -576,6 +594,7 @@ function cloudSummaryBackfillPayloadHasNoRrAndValidFields(logger as Test.Logger)
 function cloudBackfillKeepsCursorOn429AndRejectsLateReply(logger as Test.Logger) as Boolean {
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "old-token");
+    Cloud.invalidateCaches();
     var pending = ["old-token", Cloud.baseUrl(), 1772688000, 1772601600];
     Storage.setValue(Cloud.BACKFILL_KEY, pending);
     var worker = new CloudBackfill(pending);
@@ -587,12 +606,14 @@ function cloudBackfillKeepsCursorOn429AndRejectsLateReply(logger as Test.Logger)
     Cloud.clearToken();
 
     Storage.setValue(Cloud.TOKEN_KEY, "new-token");
+    Cloud.invalidateCaches();
     worker.onResponse(401, null);
     var isolated = Cloud.getToken().equals("new-token")
         && Storage.getValue(Cloud.BACKFILL_KEY) == null
         && Cloud._backfill == null;
     Storage.deleteValue(Cloud.TOKEN_KEY);
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Cloud.invalidateCaches();
     return keptCursor && isolated;
 }
 
@@ -601,6 +622,7 @@ function cloudSettingsKeepLinkStatusAndSyncQueueOnSeparateRows(logger as Test.Lo
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     Cloud.setOutboxOverflow(false);
     Cloud.setPlanLimit(false);
     Cloud._forbidden = false;
@@ -683,6 +705,7 @@ function cloudManualSyncResetsFailedStateAndUpdatesMenuItem(logger as Test.Logge
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     Cloud.setOutboxOverflow(false);
     Cloud.setPlanLimit(false);
     Cloud._forbidden = false;
@@ -875,6 +898,7 @@ function cloudBackfillCachesEligibleRecordsAcrossBatchesAndSingleDayRetry(logger
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "cache-token");
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Cloud.invalidateCaches();
 
     var baseTs = 1770000000;
     var all = [] as Array<HrvModels.DailyRecord>;
@@ -950,6 +974,7 @@ function cloudBackfillCachesEligibleRecordsAcrossBatchesAndSingleDayRetry(logger
     Storage.deleteValue(Cloud.TOKEN_KEY);
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
     Storage.deleteValue(HistoryStore.STORAGE_KEY);
+    Cloud.invalidateCaches();
     return batch1Ok && retryOk && batch2Ok && batch3Ok;
 }
 
@@ -958,6 +983,7 @@ function cloudBackfillClearsCacheOnErrorsAndCancel(logger as Test.Logger) as Boo
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "err-token");
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Cloud.invalidateCaches();
 
     var rec = new HrvModels.DailyRecord();
     rec.date = "2026-03-05";
@@ -1017,6 +1043,7 @@ function cloudBackfillClearsCacheOnErrorsAndCancel(logger as Test.Logger) as Boo
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
     Storage.deleteValue(Cloud.PLAN_LIMIT_KEY);
     Storage.deleteValue(HistoryStore.STORAGE_KEY);
+    Cloud.invalidateCaches();
     return loaded1 && clearedOnCancel && clearedOn429 && clearedOn402
         && clearedOn403 && clearedOn422 && clearedOn401;
 }
@@ -1073,6 +1100,7 @@ function cloudServerChangeIgnoresOldCallbacksAndQueue(logger as Test.Logger) as 
     Cloud.clearToken();
     Storage.setValue(Cloud.TOKEN_KEY, "previous-token");
     Storage.setValue(Cloud.TOKEN_BASE_KEY, previous);
+    Cloud.invalidateCaches();
     var oldSync = new CloudSync();
     Cloud._sync = oldSync;
     var oldRestore = new CloudRestore(null, false);
@@ -1233,6 +1261,7 @@ function cloudSync422StripsCustomFieldsOnceBeforeDropping(logger as Test.Logger)
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     Cloud.setOutboxOverflow(false);
     Cloud.setPlanLimit(false);
     Cloud._forbidden = false;
@@ -1284,6 +1313,7 @@ function cloudBackfill422StripsCustomFieldsOnceBeforeAdvancing(logger as Test.Lo
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "bf-custom-token");
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Cloud.invalidateCaches();
 
     var rec = new HrvModels.DailyRecord();
     rec.date = "2026-04-04";
@@ -1316,6 +1346,7 @@ function cloudBackfill422StripsCustomFieldsOnceBeforeAdvancing(logger as Test.Lo
     Storage.deleteValue(Cloud.TOKEN_KEY);
     Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
     Storage.deleteValue(HistoryStore.STORAGE_KEY);
+    Cloud.invalidateCaches();
     logger.debug("sentWithCustom=" + sentWithCustom + " strippedOnce=" + strippedOnce
         + " advancedSecond=" + advancedSecond);
     return sentWithCustom && strippedOnce && advancedSecond;
@@ -1361,6 +1392,7 @@ function cloudSkipCustomBlocksLocalSlotsAndRestoresCustomFields(logger as Test.L
     Storage.setValue(Cloud.TOKEN_BASE_KEY, "https://api.example.test");
     Storage.setValue(AppConfig.INTERVALS_SKIP_STORE, 0);
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     Cloud._probed = false;
     Cloud._restore = null;
     Cloud.flush();
@@ -1372,6 +1404,7 @@ function cloudSkipCustomBlocksLocalSlotsAndRestoresCustomFields(logger as Test.L
     var skippedWhenAlreadyProbed = Cloud._probed && Cloud._restore == null;
 
     Storage.setValue(Cloud.OUTBOX_KEY, [{ "dummy" => 1 }]);
+    Cloud.invalidateCaches();
     Cloud._probed = false;
     Cloud._restore = null;
     Cloud.flush();
@@ -1383,6 +1416,7 @@ function cloudSkipCustomBlocksLocalSlotsAndRestoresCustomFields(logger as Test.L
     Cloud.flush();
     var probedOnMissing = (Cloud._restore != null) || !Cloud._probed;
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     Cloud._restore = null;
     Cloud._probed = false;
     firstRestore = null;
@@ -1430,4 +1464,135 @@ function cloudSkipCustomBlocksLocalSlotsAndRestoresCustomFields(logger as Test.L
         + " clearedUnlink=" + clearedUnlink + " restoredOk=" + restoredOk);
     return skipped && clearedEmpty && skippedProbeOnSentinel && probedOnMissing
         && clearedUnlink && restoredOk;
+}
+
+(:test, :cloudtest)
+function historyStoreVersionIncrementsOnMutations(logger as Test.Logger) as Boolean {
+    var v0 = HistoryStore.version();
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-04-10";
+    rec.ts = 1775779200;
+    rec.rmssd = 52.0f;
+    rec.lnRmssd = 3.95f;
+    rec.rhr = 52.0f;
+    rec.src = "BLE";
+
+    var saved1 = HistoryStore.saveHistoryOnly([rec] as Array<HrvModels.DailyRecord>);
+    var v1 = HistoryStore.version();
+    HistoryStore.loadAll();
+    var v1AfterLoad = HistoryStore.version();
+
+    var imported = new HrvModels.DailyRecord();
+    imported.date = "2026-04-11";
+    imported.ts = 1775865600;
+    imported.rmssd = 56.0f;
+    imported.lnRmssd = 4.02f;
+    imported.rhr = 50.0f;
+    imported.src = HrvModels.SRC_RESTORED;
+    imported.restored = true;
+    var added = HistoryStore.mergeImportedRecords([imported] as Array<HrvModels.DailyRecord>);
+    var v2 = HistoryStore.version();
+
+    var saved2 = HistoryStore.saveAll([rec] as Array<HrvModels.DailyRecord>);
+    var v3 = HistoryStore.version();
+
+    Storage.deleteValue(HistoryStore.STORAGE_KEY);
+    Storage.deleteValue(HistoryStore.GLANCE_KEY);
+
+    logger.debug("versions=" + v0 + "," + v1 + "," + v1AfterLoad + "," + v2 + "," + v3);
+    return saved1 && saved2 && added == 1
+        && v1 == v0 + 1
+        && v1AfterLoad == v1
+        && v2 == v1 + 1
+        && v3 == v2 + 1;
+}
+
+(:test, :cloudtest)
+function cloudStatusUsesCachedOutboxCountAndReportsAllCodes(logger as Test.Logger) as Boolean {
+    var st = [0, 0] as Array<Number>;
+
+    // 0 = unavailable (no server URL)
+    Properties.setValue("cloudApiBase", "");
+    Cloud.invalidateCaches();
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var code0 = st[0] == 0 && st[1] == 0;
+
+    // 1 = unlinked
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Cloud.clearToken();
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var code1 = st[0] == 1 && st[1] == 0;
+
+    // 2 = linked / ok (empty outbox)
+    Storage.setValue(Cloud.TOKEN_KEY, "status-token");
+    Storage.setValue(Cloud.TOKEN_BASE_KEY, "https://api.example.test");
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
+    Cloud.setPlanLimit(false);
+    Cloud._forbidden = false;
+    Cloud._sync = null;
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var code2 = st[0] == 2 && st[1] == 0;
+
+    // 3 = linked / pending (enqueue updates _outboxCount without reading flash on redraw)
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-04-12";
+    rec.ts = 1775952000;
+    rec.rmssd = 50.0f;
+    rec.lnRmssd = 3.91f;
+    rec.rhr = 52.0f;
+    var res = CloudTestHelpers.goodResult();
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+    rec.date = "2026-04-13";
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+
+    // Delete underlying flash key without invalidating to prove writeStatus uses cached _outboxCount.
+    var rawBox = Storage.getValue(Cloud.OUTBOX_KEY);
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var cachedPendingOk = st[0] == 3 && st[1] == 2;
+    if (rawBox != null) {
+        Storage.setValue(Cloud.OUTBOX_KEY, rawBox as Application.PropertyValueType);
+    }
+
+    // 4 = plan limit
+    var sync = new CloudSyncWithScriptedResponses();
+    Cloud._sync = sync;
+    sync.onUploadResponse(402, null);
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var code4 = st[0] == 4 && st[1] == 2;
+
+    // 6 = forbidden
+    sync.onUploadResponse(403, null);
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var code6 = st[0] == 6 && st[1] == 2;
+
+    // 5 = failed after retries
+    Cloud._forbidden = false;
+    for (var i = 0; i < 4; i++) {
+        sync.onUploadResponse(500, null);
+        sync.cancelRetry();
+    }
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var code5 = st[0] == 5 && st[1] == 2;
+
+    // 200 drains one -> pending drops to 1; second 200 -> back to 2 (ok, 0 pending)
+    sync.onUploadResponse(200, {});
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var afterOne = st[0] == 3 && st[1] == 1;
+    sync.onUploadResponse(200, {});
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var afterTwo = st[0] == 2 && st[1] == 0;
+
+    // clearToken resets count and returns status 1
+    Cloud.go(Cloud.OP_ENQUEUE, rec, res);
+    Cloud.clearToken();
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var afterClear = st[0] == 1 && st[1] == 0;
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+
+    logger.debug("codes=" + code0 + "," + code1 + "," + code2 + "," + cachedPendingOk
+        + "," + code4 + "," + code5 + "," + code6 + "," + afterOne + "," + afterTwo + "," + afterClear);
+    return code0 && code1 && code2 && cachedPendingOk
+        && code4 && code5 && code6 && afterOne && afterTwo && afterClear;
 }
