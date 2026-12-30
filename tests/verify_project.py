@@ -540,14 +540,19 @@ def check_poor_signal_gate():
         if not es_map.get(sid):
             fail(f"Missing or empty ES string id: {sid}")
 
-    if en_map.get("PoorSignalTitle") != "Poor signal":
+    if en_map.get("PoorSignalTitle") != "Reading excluded":
         fail(f"Unexpected EN PoorSignalTitle: {en_map.get('PoorSignalTitle')}")
-    if es_map.get("PoorSignalTitle") != "Señal pobre":
+    if es_map.get("PoorSignalTitle") != "Medición excluida":
         fail(f"Unexpected ES PoorSignalTitle: {es_map.get('PoorSignalTitle')}")
     if en_map.get("PoorSignalAction") != "Repeat measurement":
         fail(f"Unexpected EN PoorSignalAction: {en_map.get('PoorSignalAction')}")
-    if es_map.get("PoorSignalAction") != "Repite la medición":
+    if es_map.get("PoorSignalAction") != "Repetir medición":
         fail(f"Unexpected ES PoorSignalAction: {es_map.get('PoorSignalAction')}")
+    for folder in ("resources", "resources-spa", "resources-solar", "resources-solar-spa"):
+        strings = ET.parse(os.path.join(ROOT, folder, "strings/strings.xml"))
+        labels = strings.findtext(".//string[@id='PoorSignalHint1']", "").split("|")
+        if len(labels) != 3 or not all(label.strip() for label in labels):
+            fail(f"{folder} PoorSignalHint1 needs exclusion, timing and gap labels")
     ok(f"Poor-signal string IDs verified in both EN and ES ({len(poor_str_ids)} keys)")
 
     measure_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
