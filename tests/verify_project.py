@@ -5419,7 +5419,7 @@ def check_cloud_manual_sync_and_queue_count():
     for sym in (
         "Rez.Strings.MenuSyncCloud",
         "Rez.Strings.CloudPending",
-        "Rez.Strings.CloudOutboxFull",
+        "Rez.Strings.CloudOutboxOverflow",
         ":cloud_sync",
         "function manualSync(",
         "function syncMenuLabel()",

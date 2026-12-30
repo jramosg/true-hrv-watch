@@ -147,10 +147,6 @@ module Cloud {
             null
         ));
         if (isLinked()) {
-            if (HAS_OPTICAL_COMPARE) {
-                menu.addItem(new WatchUi.MenuItem(uiText(Rez.Strings.DiagnosticRecording),
-                    uiText(Rez.Strings.DiagnosticLabOnly), :cloud_diagnostic, null));
-            }
             menu.addItem(new WatchUi.MenuItem(
                 Application.loadResource(Rez.Strings.MenuSyncCloud) as String,
                 syncMenuLabel(),
@@ -163,6 +159,10 @@ module Cloud {
                 :cloud_restore,
                 null
             ));
+            if (HAS_OPTICAL_COMPARE) {
+                menu.addItem(new WatchUi.MenuItem(uiText(Rez.Strings.DiagnosticRecording),
+                    uiText(Rez.Strings.DiagnosticLabOnly), :cloud_diagnostic, null));
+            }
         }
     }
 
@@ -1073,37 +1073,29 @@ module Cloud {
     function syncMenuLabel() as String {
         var pending = readOutbox().size();
         if (hasOutboxOverflow()) {
-            return (Application.loadResource(Rez.Strings.CloudOutboxFull) as String)
+            return uiText(Rez.Strings.CloudOutboxOverflow)
                 + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
         }
-        if (pending > 0) {
-            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
+        if (hasPlanLimit()) {
+            return uiText(Rez.Strings.CloudPlanLimit);
         }
-        return Application.loadResource(Rez.Strings.MenuSyncNone) as String;
+        if (_forbidden) {
+            return uiText(Rez.Strings.MenuSyncFail);
+        }
+        if (pending > 0) {
+            return pending.toString() + " " + uiText(Rez.Strings.CloudPending);
+        }
+        return uiText(Rez.Strings.MenuSyncNone);
     }
 
     function menuLabel() as String {
         if (baseUrl().length() == 0) {
-            return Application.loadResource(Rez.Strings.CloudNoServer) as String;
+            return uiText(Rez.Strings.CloudNoServer);
         }
         if (!isLinked()) {
-            return Application.loadResource(Rez.Strings.CloudNotLinked) as String;
+            return uiText(Rez.Strings.CloudNotLinked);
         }
-        if (hasPlanLimit()) {
-            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
-        }
-        if (_forbidden) {
-            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
-        }
-        var pending = readOutbox().size();
-        if (hasOutboxOverflow()) {
-            return (Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String)
-                + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
-        }
-        if (pending > 0) {
-            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
-        }
-        return Application.loadResource(Rez.Strings.CloudLinked) as String;
+        return uiText(Rez.Strings.CloudLinked);
     }
 
     // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"
