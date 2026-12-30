@@ -6,6 +6,38 @@
 
 Este documento describe de forma reproducible la totalidad de los algoritmos implementados en **TrueHRV**, una aplicación de reloj (*watch-app*) escrita en Monkey C para la plataforma Garmin Connect IQ (`minApiLevel="3.2.0"`, 94 modelos de reloj declarados en el manifiesto) `[manifest.xml:3-116]`. Su finalidad es servir como especificación técnica y base de un capítulo de metodología en ingeniería biomédica: cada constante, umbral, fórmula y orden de evaluación procede directamente del código fuente.
 
+### Revisión del filtro `cloud2`
+
+Las reglas siguientes sustituyen el re-sembrado y la aceptación inmediata
+del pseudocódigo de la versión anterior. Cloud conserva el filtro anterior
+para reproducir las mediciones `cloud1`.
+
+- Para reiniciar la ventana hacen falta cuatro rechazos consecutivos dentro
+  de los límites fisiológicos, al mismo lado de la mediana y con una razón
+  máximo/mínimo de hasta 1,25. Un hueco interrumpe la serie.
+- Con ocho intervalos en la ventana y un predecesor limpio, un intervalo
+  corto aún admisible queda pendiente si cae al menos un 6 % de la mediana
+  respecto al anterior y se aleja de la mediana al menos
+  `max(40 ms, 0,08 × mediana, 2,5 × MAD)`. Si el siguiente intervalo válido
+  por rango supera la mediana al menos en esa cantidad, sus desviaciones
+  guardan una razón entre 0,5 y 2 y la suma se aparta de dos medianas como
+  máximo en un 10 % de **una** mediana, se rechazan ambos. En otro caso
+  se acepta el pendiente. Un hueco, cambio de fase o fin de registro
+  resuelve el pendiente sin inventar un intervalo. No se interpola.
+- Los patrones de tiempo describen intervalos. No identifican la causa ni
+  permiten descartar problemas de contacto. Una lectura POOR no genera
+  consejo ni entra en el historial del reloj o la referencia. Se descarta
+  el FIT y se ofrece repetir. Un reloj vinculado puede enviar el registro
+  RR completo con al menos 20 intervalos a Cloud para inspección.
+- En la prueba sintética `rsa_br09_a30[extreme]:5` (180 s, umbral del 20 %),
+  los rechazos pasan de 21 a 30 sobre 254 intervalos. La calidad pasa de
+  FAIR a POOR. El filtro puede excluir lecturas de variabilidad extrema y
+  aún puede aceptar pares suaves, en particular después de un rechazo.
+  Por ejemplo, tras 12 intervalos de 1000 ms, tres pares de 900 y 1100 ms
+  producen la máscara `001100` al 20 % (1 indica aceptación). El par central
+  aporta una diferencia de 200 ms al rMSSD. El contador descriptivo observa
+  tres pares, aunque solo uno aporta una diferencia al cálculo.
+
 ### Separación epistemológica
 
 A lo largo del documento se distinguen explícitamente tres categorías:

@@ -15,6 +15,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-30
+
+### Fixed
+
+- Check short and long beat interval pairs before using them to calculate HRV.
+  Wait for consistent intervals before resetting the filter after repeated
+  rejections (#85).
+- Offer a retake when a reading is excluded. Cloud-linked watches can send a
+  complete excluded recording to Lab without saving it in watch history (#85).
+
+### Changed
+
+- Group watch settings by task. The TrueHRV Cloud row shows link status, and
+  Sync Cloud now shows pending uploads (#86).
+
 ## [1.11.0] - 2026-12-28
 
 ### Added

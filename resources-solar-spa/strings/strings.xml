@@ -20,14 +20,14 @@
         <string id="MeasureCheckContact">Revisa banda</string>
         <string id="MeasureCheckContactShort">Revisa banda</string>
         <string id="PoorSignalWatch">Revisa ajuste</string>
-        <string id="PoorSignalHint1">Ajusta la banda</string>
+        <string id="PoorSignalHint1">No suma a base|Ritmo desigual|Corte de señal</string>
         <string id="PoorSignalHint2">Quédate quieto</string>
         <string id="PoorSignalAction">Repite</string>
         <string id="QuestHint">UP/DN • SELECT</string>
         <string id="QuestSkip">BACK: saltar</string>
         <string id="QuestBack">BACK: atrás</string>
         <string id="SummaryTitle">Resumen</string>
-        <string id="PoorSignalTitle">Señal</string>
+        <string id="PoorSignalTitle">Excluida</string>
         <string id="SummaryDetailsTitle">Datos</string>
         <string id="HistoryTitle">Historial</string>
         <string id="MeasureWarmup">Ajustando</string>

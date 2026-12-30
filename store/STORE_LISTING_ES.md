@@ -1,6 +1,6 @@
 # TrueHRV. Ficha de Connect IQ Store (Español)
 
-Versión: 1.11.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.11.1 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -68,7 +68,7 @@ Elige Auto (ANT+ y BLE), solo ANT+ o solo BLE. TrueHRV recuerda tu banda y puede
 - Conserva las oscilaciones naturales al respirar despacio, incluida la guía de 6 respiraciones por minuto, en vez de marcarlas como error.
 - Nunca puentea latidos rechazados ni huecos de radio, así que no entran diferencias falsas en el rMSSD.
 - Muestra rMSSD, ln(rMSSD), SDNN, pNN50, FC en reposo, porcentaje de artefactos y calidad de señal (Buena, Aceptable o Pobre).
-- Descarta lecturas con señal pobre (más del 10% de artefactos o menos de 20 latidos válidos) sin guardar ni sincronizar, y te pide revisar la banda y repetir.
+- Excluye del historial y de la disposición las lecturas con señal pobre. Un reloj vinculado puede enviar el registro descartado completo al Laboratorio para revisarlo.
 
 ### Tu propia línea base, no promedios generales
 
@@ -116,15 +116,11 @@ TrueHRV es una app independiente. No está afiliada, respaldada ni patrocinada p
 
 ---
 
-## Novedades de la v1.11.0
+## Novedades de la v1.11.1
 
-Sensor del reloj puede hacer el test ortostático y la HRV matutina. Puedes cambiar antes del primer latido válido. Las lecturas WATCH mantienen su propia línea base.
+El filtro RR comprueba los pares de intervalos cortos y largos. Si la calidad de la señal impide guardar una lectura, el reloj ofrece repetirla. Un reloj vinculado puede enviar el registro completo al Laboratorio para revisarlo.
 
-En un reloj vinculado a Cloud que admite Comparar óptico, Grabación de diagnóstico captura 60 segundos y envía el resultado al Lab óptico. No guarda una lectura matutina.
-
-Si un dispositivo Bluetooth solo envía pulsaciones por minuto, la búsqueda sigue con otras bandas. Una banda ya fijada se mantiene si pausan los intervalos RR.
-
-Una repetición del mismo día conserva su propia puntuación si cambias la métrica de disposición mientras el reloj aún recalcula el historial.
+El menú Ajustes agrupa las opciones relacionadas. TrueHRV Cloud muestra si el reloj está vinculado. La opción Sincronizar Cloud muestra los envíos pendientes.
 
 ## Palabras clave
 

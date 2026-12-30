@@ -34,12 +34,38 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
-      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - name: Check for watch-only changes
+        if: github.event_name == 'pull_request'
+        id: scope
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          # Compare the entire merge diff, even on PRs with over 300 files.
+          # An unexpected checkout or diff error leaves both scans enabled.
+          [[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]] || exit 0
+          [[ $(git rev-parse HEAD^2) == "$PR_HEAD" ]] || exit 0
+          git diff --raw -z --no-renames --ignore-submodules=none HEAD^1 HEAD \
+            > "$RUNNER_TEMP/changes" || exit 0
+          while IFS= read -r -d '' modes && IFS= read -r -d '' path; do
+            [[ $modes =~ ^:(100644|000000)[[:space:]](100644|000000)[[:space:]] ]] || exit 0
+            case "$path" in
+              .github/*) exit 0 ;;
+              source/*.mc|tests-mc/*.mc|*.jungle|manifest*.xml|resources*/*.xml|*.md|store/*.txt) ;;
+              *) exit 0 ;;
+            esac
+          done < "$RUNNER_TEMP/changes"
+          echo "watch_only=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.scope.outputs.watch_only != 'true'
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: none
 
-      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - if: steps.scope.outputs.watch_only != 'true'
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
