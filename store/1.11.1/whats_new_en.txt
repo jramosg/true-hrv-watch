@@ -1,0 +1,5 @@
+What's new in 1.11.1
+
+The RR filter checks short and long beat interval pairs. If signal quality is too poor to save a reading, the watch offers a retake. A linked watch can send the complete recording to Lab for review.
+
+Settings now groups related options. TrueHRV Cloud shows whether the watch is linked. Sync Cloud now shows pending uploads.

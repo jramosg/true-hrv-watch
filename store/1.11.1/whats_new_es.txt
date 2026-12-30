@@ -1,0 +1,5 @@
+Novedades de la 1.11.1
+
+El filtro RR comprueba los pares de intervalos cortos y largos. Si la calidad de la señal impide guardar una lectura, el reloj ofrece repetirla. Un reloj vinculado puede enviar el registro completo al Laboratorio para revisarlo.
+
+El menú Ajustes agrupa las opciones relacionadas. TrueHRV Cloud muestra si el reloj está vinculado. La opción Sincronizar Cloud muestra los envíos pendientes.

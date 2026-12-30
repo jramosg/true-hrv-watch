@@ -25,7 +25,8 @@ module Cloud {
     const HISTORY_CUTOFF_KEY = "cloud_history_cutoff_v1";
     const MAX_EVENTS = 640;
     const MAX_OUTBOX = 7;
-    const CLIENT_REV = "cloud1";
+    const CLIENT_REV = "cloud2";
+    const FILTER_VERSION = 2;
     const TICKS_MASK = 0x7FFF;
     const REJECTED_BIT = 0x8000;
 
@@ -146,10 +147,6 @@ module Cloud {
             null
         ));
         if (isLinked()) {
-            if (HAS_OPTICAL_COMPARE) {
-                menu.addItem(new WatchUi.MenuItem(uiText(Rez.Strings.DiagnosticRecording),
-                    uiText(Rez.Strings.DiagnosticLabOnly), :cloud_diagnostic, null));
-            }
             menu.addItem(new WatchUi.MenuItem(
                 Application.loadResource(Rez.Strings.MenuSyncCloud) as String,
                 syncMenuLabel(),
@@ -162,6 +159,10 @@ module Cloud {
                 :cloud_restore,
                 null
             ));
+            if (HAS_OPTICAL_COMPARE) {
+                menu.addItem(new WatchUi.MenuItem(uiText(Rez.Strings.DiagnosticRecording),
+                    uiText(Rez.Strings.DiagnosticLabOnly), :cloud_diagnostic, null));
+            }
         }
     }
 
@@ -593,11 +594,40 @@ module Cloud {
         }
     }
 
+    function isPoorPayload(item as Object?) as Boolean {
+        if (!(item instanceof Dictionary)) {
+            return false;
+        }
+        var sum = (item as Dictionary).get("summary");
+        if (!(sum instanceof Dictionary)) {
+            return false;
+        }
+        return (sum as Dictionary).get("quality") == HrvModels.QUALITY_POOR;
+    }
+
     // Keep an in-flight head in place so its response cannot drop the next reading.
+    // Always evict the oldest POOR capture before evicting any valid reading.
     function trimOutbox(box as Array) as Array {
-        var trimmed = box.slice(1, null);
         var sync = _sync;
-        if (sync != null && sync.isInFlight()) {
+        var start = (sync != null && sync.isInFlight()) ? 1 : 0;
+        var dropIdx = -1;
+        for (var i = start; i < box.size(); i++) {
+            if (isPoorPayload(box[i])) {
+                dropIdx = i;
+                break;
+            }
+        }
+        if (dropIdx >= 0) {
+            var out = [] as Array;
+            for (var j = 0; j < box.size(); j++) {
+                if (j != dropIdx) {
+                    out.add(box[j]);
+                }
+            }
+            return out;
+        }
+        var trimmed = box.slice(1, null);
+        if (start == 1) {
             trimmed[0] = box[0];
         }
         return trimmed;
@@ -626,7 +656,28 @@ module Cloud {
         if (!isLinked()) {
             return;
         }
+        var isPoor = (result.quality == HrvModels.QUALITY_POOR);
+        var wantPhases = rec.ortho ? 3 : 1;
+        if (isPoor && (rr == null || _phasesOut.size() != wantPhases)) {
+            // Never fall back to a summary-only POOR diagnostic capture.
+            return;
+        }
         var box = readOutbox();
+        if (isPoor && box.size() >= MAX_OUTBOX) {
+            // Never evict a valid reading to make room for a POOR diagnostic capture.
+            var sync = _sync;
+            var start = (sync != null && sync.isInFlight()) ? 1 : 0;
+            var hasPoorSlot = false;
+            for (var i = start; i < box.size(); i++) {
+                if (isPoorPayload(box[i])) {
+                    hasPoorSlot = true;
+                    break;
+                }
+            }
+            if (!hasPoorSlot) {
+                return;
+            }
+        }
         box.add(buildPayload(rec, result, rr));
         var trimmed = false;
         while (box.size() > MAX_OUTBOX) {
@@ -634,10 +685,10 @@ module Cloud {
             trimmed = true;
         }
         if (writeOutbox(box)) {
-            if (trimmed && !hasPlanLimit()) {
+            if (trimmed && !isPoor && !hasPlanLimit()) {
                 setOutboxOverflow(true);
             }
-        } else if (!hasPlanLimit()) {
+        } else if (!isPoor && !hasPlanLimit()) {
             setOutboxOverflow(true);
         }
     }
@@ -716,6 +767,7 @@ module Cloud {
                 "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
                 "guided_breathing" => AppConfig.isGuidedBreathing(),
                 "readiness_metric" => AppConfig.getReadinessMetric(),
+                "filter_version" => FILTER_VERSION,
                 "sensor" => uploadSensor(rec.src)
             },
             "summary" => summary,
@@ -776,6 +828,7 @@ module Cloud {
             "artifact_threshold_pct" => capture[3] as Number,
             "duration_sec" => result.durationSec,
             "strap_transport" => result.sensorType,
+            "filter_version" => FILTER_VERSION,
             "optical" => opticalPayload(result)
         } as Dictionary<String, Object>;
         if (_rr != null) {
@@ -1020,37 +1073,29 @@ module Cloud {
     function syncMenuLabel() as String {
         var pending = readOutbox().size();
         if (hasOutboxOverflow()) {
-            return (Application.loadResource(Rez.Strings.CloudOutboxFull) as String)
+            return uiText(Rez.Strings.CloudOutboxOverflow)
                 + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
         }
-        if (pending > 0) {
-            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
+        if (hasPlanLimit()) {
+            return uiText(Rez.Strings.CloudPlanLimit);
         }
-        return Application.loadResource(Rez.Strings.MenuSyncNone) as String;
+        if (_forbidden) {
+            return uiText(Rez.Strings.MenuSyncFail);
+        }
+        if (pending > 0) {
+            return pending.toString() + " " + uiText(Rez.Strings.CloudPending);
+        }
+        return uiText(Rez.Strings.MenuSyncNone);
     }
 
     function menuLabel() as String {
         if (baseUrl().length() == 0) {
-            return Application.loadResource(Rez.Strings.CloudNoServer) as String;
+            return uiText(Rez.Strings.CloudNoServer);
         }
         if (!isLinked()) {
-            return Application.loadResource(Rez.Strings.CloudNotLinked) as String;
+            return uiText(Rez.Strings.CloudNotLinked);
         }
-        if (hasPlanLimit()) {
-            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
-        }
-        if (_forbidden) {
-            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
-        }
-        var pending = readOutbox().size();
-        if (hasOutboxOverflow()) {
-            return (Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String)
-                + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
-        }
-        if (pending > 0) {
-            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
-        }
-        return Application.loadResource(Rez.Strings.CloudLinked) as String;
+        return uiText(Rez.Strings.CloudLinked);
     }
 
     // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"

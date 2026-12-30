@@ -1,6 +1,6 @@
 # TrueHRV Connect IQ Store listing (English)
 
-Version: 1.11.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.11.1 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -68,7 +68,7 @@ Choose Auto (ANT+ and BLE), ANT+ only, or BLE only. TrueHRV remembers your strap
 - Keeps the natural beat-to-beat swings of slow breathing, including the 6 breaths-per-minute guide, instead of flagging them as errors.
 - Never bridges rejected beats or radio gaps, so fake beat-to-beat differences do not enter rMSSD.
 - Reports rMSSD, ln(rMSSD), SDNN, pNN50, resting heart rate, artifact percentage, and a Good, Fair, or Poor signal rating.
-- Discards poor-signal readings (over 10% bad beats or fewer than 20 valid beats) without saving or syncing, and asks you to check strap fit and repeat the test.
+- Excludes poor-quality readings from watch history and readiness. A linked watch can send a complete excluded recording to Lab for review.
 
 ### Personal baseline, not population averages
 
@@ -116,15 +116,11 @@ TrueHRV is an independent app. It is not affiliated with, endorsed by, or sponso
 
 ---
 
-## What's new in v1.11.0
+## What's new in v1.11.1
 
-Watch Sensor can run the orthostatic test as well as Morning HRV. You can switch before the first valid beat. WATCH readings keep their own baseline.
+The RR filter checks short and long beat interval pairs. If signal quality is too poor to save a reading, the watch offers a retake. A linked watch can send the complete recording to Lab for review.
 
-On a Cloud-linked watch that supports Optical Compare, Diagnostic recording captures 60 seconds and sends the result to the Optical Lab. It does not save a morning reading.
-
-If a Bluetooth device sends only beats per minute, search continues with other straps. A locked strap stays in use if RR intervals pause.
-
-A same-day retake keeps its own score if you change the readiness metric while the watch is still rescoring history.
+Settings now groups related options. TrueHRV Cloud shows whether the watch is linked. Sync Cloud now shows pending uploads.
 
 ## Keywords / tags
 
