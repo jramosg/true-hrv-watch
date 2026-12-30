@@ -1,6 +1,6 @@
 # TrueHRV privacy policy / Política de privacidad
 
-Effective / Vigente desde: 2026-11-27 · **App version / Versión:** 1.10.0
+Effective / Vigente desde: 2026-11-27 · **App version / Versión:** 1.11.0
 Publisher / Editor: Jon ("TrueHRV") · Contact / Contacto: jonurnieta@gmail.com
 
 English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))
@@ -30,7 +30,10 @@ English first · Español más abajo ([ir a la versión en español](#política-
   Garmin may use a connected strap or your wrist.
   The WATCH label records the capture mode. With a direct strap, Optical
   Compare can save a second stream in FIT and linked Cloud for comparison
-  only. This second stream does not affect readiness.
+  only. This second stream does not affect readiness. On a Cloud-linked
+  watch that supports Optical Compare, Diagnostic recording can upload a
+  60-second strap and wrist capture to the Optical Lab. That capture does
+  not save a morning reading.
 
 ## 2. Who is responsible
 
@@ -232,7 +235,9 @@ app's Store "What's New". Questions: **jonurnieta@gmail.com**.
   Garmin puede usar una banda conectada o la muñeca. La etiqueta WATCH identifica el modo usado.
   Con banda directa, Comparar óptico puede guardar una segunda señal en el
   FIT y en Cloud si lo vinculas. Solo sirve para comparar y no influye en
-  la disposición.
+  la disposición. En un reloj vinculado a Cloud que admite Comparar óptico,
+  Grabación de diagnóstico puede subir una captura de 60 segundos de banda
+  y muñeca al Lab óptico. Esa captura no guarda una lectura matutina.
 
 ## 2. Responsable
 

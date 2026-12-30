@@ -176,6 +176,9 @@ module HrvModels {
         public var validBeats as Number = 0;
         public var artifactCount as Number = 0;
         public var artifactPct as Float = 0.0f;
+        public var gapCount as Number = 0;
+        public var shortLongCount as Number = 0;
+        public var doubleCount as Number = 0;
         public var quality as Number = QUALITY_POOR;
         public var durationSec as Number = 60;
         public var sensorType as String = SRC_ANT;

@@ -22,6 +22,20 @@ class HrvCalculator {
     private var _prev2WasClean as Boolean = false;
     private var _lastRejectedShort as Boolean = false;
     private var _consecutiveRejects as Number = 0;
+    private var _rejSide as Number = 0;
+    private var _rejMin as Float = 0.0f;
+    private var _rejMax as Float = 0.0f;
+    private var _hasPending as Boolean = false;
+    private var _pendRr as Float = 0.0f;
+    private var _pendMed as Float = 0.0f;
+    private var _pendMad as Float = 0.0f;
+    private var _pendPrev as Float = 0.0f;
+    private var _pendWinSize as Number = 0;
+    private var _emitCount as Number = 0;
+    private var _emitRr0 as Float = 0.0f;
+    private var _emitKept0 as Boolean = false;
+    private var _emitRr1 as Float = 0.0f;
+    private var _emitKept1 as Boolean = false;
     private var _sumSqDiff as Float = 0.0f;
     private var _pairCount as Number = 0;
     private var _nn50Count as Number = 0;
@@ -30,6 +44,14 @@ class HrvCalculator {
     private var _minHr as Number = 0;
     private var _maxHr as Number = 0;
     private var _lastRr as Float = 0.0f;
+    private var _gapCount as Number = 0;
+    private var _inGap as Boolean = false;
+    private var _shortLongCount as Number = 0;
+    private var _doubleCount as Number = 0;
+    private var _prevRawPrev as Float = 0.0f;
+    private var _prevRawRr as Float = 0.0f;
+    private var _prevRawMed as Float = 0.0f;
+    private var _prevRawMad as Float = 0.0f;
 
     public function initialize(artifactThresholdPct as Number) {
         _thresholdFrac = artifactThresholdPct.toFloat() / 100.0f;
@@ -45,6 +67,20 @@ class HrvCalculator {
         _prev2WasClean = false;
         _lastRejectedShort = false;
         _consecutiveRejects = 0;
+        _rejSide = 0;
+        _rejMin = 0.0f;
+        _rejMax = 0.0f;
+        _hasPending = false;
+        _pendRr = 0.0f;
+        _pendMed = 0.0f;
+        _pendMad = 0.0f;
+        _pendPrev = 0.0f;
+        _pendWinSize = 0;
+        _emitCount = 0;
+        _emitRr0 = 0.0f;
+        _emitKept0 = false;
+        _emitRr1 = 0.0f;
+        _emitKept1 = false;
         _sumSqDiff = 0.0f;
         _pairCount = 0;
         _nn50Count = 0;
@@ -53,60 +89,71 @@ class HrvCalculator {
         _minHr = 0;
         _maxHr = 0;
         _lastRr = 0.0f;
+        _gapCount = 0;
+        _inGap = false;
+        _shortLongCount = 0;
+        _doubleCount = 0;
+        _prevRawPrev = 0.0f;
+        _prevRawRr = 0.0f;
+        _prevRawMed = 0.0f;
+        _prevRawMad = 0.0f;
     }
 
     public static function isValidRr(rrMs as Float) as Boolean {
         return rrMs >= MIN_RR_MS && rrMs <= MAX_RR_MS;
     }
 
-    public function addBeat(rrMs as Float) as Boolean {
-        _totalBeats += 1;
+    public function getEmitCount() as Number {
+        return _emitCount;
+    }
 
-        // Physiological bounds check (30 - 200 bpm)
-        if (rrMs < MIN_RR_MS || rrMs > MAX_RR_MS) {
-            _artifactCount += 1;
-            _prevWasClean = false;
-            _prev2WasClean = false;
-            _lastRejectedShort = (rrMs < MIN_RR_MS);
-            return false;
+    public function getEmitRr(index as Number) as Float {
+        return (index == 0) ? _emitRr0 : _emitRr1;
+    }
+
+    public function getEmitKept(index as Number) as Boolean {
+        return (index == 0) ? _emitKept0 : _emitKept1;
+    }
+
+    public function hasPending() as Boolean {
+        return _hasPending;
+    }
+
+    public function clearEmitted() as Void {
+        _emitCount = 0;
+    }
+
+    private function pushEmit(rrMs as Float, kept as Boolean) as Void {
+        if (_emitCount == 0) {
+            _emitRr0 = rrMs;
+            _emitKept0 = kept;
+            _emitCount = 1;
+        } else {
+            _emitRr1 = rrMs;
+            _emitKept1 = kept;
+            _emitCount = 2;
         }
+    }
 
-        var winSize = _recentWindow.size();
+    private function clearReseedRun() as Void {
+        _consecutiveRejects = 0;
+        _rejSide = 0;
+        _rejMin = 0.0f;
+        _rejMax = 0.0f;
+    }
+
+    private function commitAcceptedBeat(rrMs as Float, allowPair as Boolean) as Void {
         var cleanCount = _cleanRrs.size();
-        var med = (winSize >= 3) ? _winMed : 0.0f;
         var prev = (cleanCount > 0) ? _cleanRrs[cleanCount - 1] : 0.0f;
-
-        var rejected = isBeatArtifact(rrMs, med, prev, winSize, cleanCount);
-
         var addPair = false;
         var diff = 0.0f;
-        if (!rejected && _prevWasClean && prev > 0.0f) {
+        if (allowPair && _prevWasClean && prev > 0.0f) {
             diff = rrMs - prev;
             addPair = true;
         }
 
-        if (rejected) {
-            _lastRejectedShort = (med > 0.0f && rrMs < med * (1.0f - 0.5f * _thresholdFrac));
-            _consecutiveRejects += 1;
-            if (_consecutiveRejects >= 4) {
-                // Re-seed window on sustained physiological HR shift without bridging across stale beats
-                _recentWindow = [] as Array<Float>;
-                _winMed = 0.0f;
-                _winMad = 0.0f;
-                _consecutiveRejects = 0;
-                _lastRejectedShort = false;
-                _prev2WasClean = false;
-                addPair = false;
-            } else {
-                _artifactCount += 1;
-                _prevWasClean = false;
-                _prev2WasClean = false;
-                return false;
-            }
-        } else {
-            _consecutiveRejects = 0;
-            _lastRejectedShort = false;
-        }
+        clearReseedRun();
+        _lastRejectedShort = false;
 
         if (addPair) {
             _sumSqDiff += diff * diff;
@@ -133,14 +180,229 @@ class HrvCalculator {
         if (instHr > _maxHr) {
             _maxHr = instHr;
         }
+        pushEmit(rrMs, true);
+    }
 
+    private function commitPending(rejectOverride as Boolean) as Void {
+        if (!_hasPending) {
+            return;
+        }
+        var rr = _pendRr;
+        _hasPending = false;
+        _totalBeats += 1;
+        if (rejectOverride) {
+            _artifactCount += 1;
+            _prevWasClean = false;
+            _prev2WasClean = false;
+            _lastRejectedShort = true;
+            clearReseedRun();
+            pushEmit(rr, false);
+            return;
+        }
+        commitAcceptedBeat(rr, true);
+    }
+
+    public function flush() as Void {
+        _emitCount = 0;
+        commitPending(false);
+    }
+
+    private function mildDevFloor(med as Float, mad as Float) as Float {
+        var d = 0.08f * med;
+        var dMad = 2.5f * mad;
+        if (dMad > d) { d = dMad; }
+        if (40.0f > d) { d = 40.0f; }
+        return d;
+    }
+
+    private function isMildShortLongPair(
+        s as Float,
+        longRr as Float,
+        m as Float,
+        mad as Float,
+        prev as Float,
+        winSize as Number
+    ) as Boolean {
+        if (winSize < 8 || m <= 0.0f || prev <= 0.0f) {
+            return false;
+        }
+        var d = mildDevFloor(m, mad);
+        var shortDev = m - s;
+        var longDev = longRr - m;
+        if (shortDev < d || longDev < d) {
+            return false;
+        }
+        if ((prev - s) < (0.06f * m)) {
+            return false;
+        }
+        if (absFloat((s + longRr) - (2.0f * m)) > (0.10f * m)) {
+            return false;
+        }
+        var ratio = longDev / shortDev;
+        return ratio >= 0.5f && ratio <= 2.0f;
+    }
+
+    private function observeRawPatterns(rrMs as Float, med as Float, mad as Float) as Void {
+        if (med > 0.0f && rrMs >= (1.65f * med) && rrMs <= (2.35f * med)) {
+            _doubleCount += 1;
+            _prevRawPrev = 0.0f;
+            _prevRawRr = 0.0f;
+            _prevRawMed = 0.0f;
+            _prevRawMad = 0.0f;
+            return;
+        }
+        if (_prevRawRr > 0.0f && _prevRawMed > 0.0f) {
+            var m = _prevRawMed;
+            var s = _prevRawRr;
+            var d = mildDevFloor(m, _prevRawMad);
+            var shortDev = m - s;
+            var longDev = rrMs - m;
+            var prevOk = (_prevRawPrev <= 0.0f) || ((_prevRawPrev - s) >= (0.06f * m));
+            if (shortDev >= d
+                    && longDev >= d
+                    && prevOk
+                    && absFloat((s + rrMs) - (2.0f * m)) <= (0.12f * m)) {
+                var ratio = longDev / shortDev;
+                if (ratio >= 0.5f && ratio <= 2.0f) {
+                    _shortLongCount += 1;
+                    _prevRawPrev = 0.0f;
+                    _prevRawRr = 0.0f;
+                    _prevRawMed = 0.0f;
+                    _prevRawMad = 0.0f;
+                    return;
+                }
+            }
+        }
+        if (med > 0.0f) {
+            _prevRawPrev = _prevRawRr;
+            _prevRawRr = rrMs;
+            _prevRawMed = med;
+            _prevRawMad = mad;
+        } else {
+            _prevRawPrev = 0.0f;
+            _prevRawRr = 0.0f;
+            _prevRawMed = 0.0f;
+            _prevRawMad = 0.0f;
+        }
+    }
+
+    public function addBeat(rrMs as Float) as Boolean {
+        _emitCount = 0;
+        _inGap = false;
+
+        var obsMed = _hasPending ? _pendMed : ((_recentWindow.size() >= 3) ? _winMed : 0.0f);
+        var obsMad = _hasPending ? _pendMad : ((_recentWindow.size() >= 5) ? _winMad : 0.0f);
+        observeRawPatterns(rrMs, obsMed, obsMad);
+
+        if (_hasPending) {
+            if (rrMs >= MIN_RR_MS && rrMs <= MAX_RR_MS && isMildShortLongPair(
+                _pendRr, rrMs, _pendMed, _pendMad, _pendPrev, _pendWinSize
+            )) {
+                commitPending(true);
+                _totalBeats += 1;
+                _artifactCount += 1;
+                _prevWasClean = false;
+                _prev2WasClean = false;
+                _lastRejectedShort = false;
+                clearReseedRun();
+                pushEmit(rrMs, false);
+                return false;
+            }
+            commitPending(false);
+        }
+
+        // Physiological bounds check (30 - 200 bpm)
+        if (rrMs < MIN_RR_MS || rrMs > MAX_RR_MS) {
+            _totalBeats += 1;
+            _artifactCount += 1;
+            _prevWasClean = false;
+            _prev2WasClean = false;
+            _lastRejectedShort = (rrMs < MIN_RR_MS);
+            clearReseedRun();
+            pushEmit(rrMs, false);
+            return false;
+        }
+
+        var winSize = _recentWindow.size();
+        var cleanCount = _cleanRrs.size();
+        var med = (winSize >= 3) ? _winMed : 0.0f;
+        var prev = (cleanCount > 0) ? _cleanRrs[cleanCount - 1] : 0.0f;
+
+        var rejected = isBeatArtifact(rrMs, med, prev, winSize, cleanCount);
+
+        if (rejected) {
+            _totalBeats += 1;
+            _lastRejectedShort = (med > 0.0f && rrMs < med * (1.0f - 0.5f * _thresholdFrac));
+            var side = (med > 0.0f) ? ((rrMs < med) ? -1 : ((rrMs > med) ? 1 : 0)) : 0;
+            if (_consecutiveRejects == 0 || side == 0 || side != _rejSide) {
+                _consecutiveRejects = 1;
+                _rejSide = side;
+                _rejMin = rrMs;
+                _rejMax = rrMs;
+            } else {
+                var nMin = (rrMs < _rejMin) ? rrMs : _rejMin;
+                var nMax = (rrMs > _rejMax) ? rrMs : _rejMax;
+                if ((nMax / nMin) <= 1.25f) {
+                    _consecutiveRejects += 1;
+                    _rejMin = nMin;
+                    _rejMax = nMax;
+                } else {
+                    _consecutiveRejects = 1;
+                    _rejSide = side;
+                    _rejMin = rrMs;
+                    _rejMax = rrMs;
+                }
+            }
+            if (_consecutiveRejects >= 4) {
+                // Re-seed window on sustained physiological HR shift without bridging across stale beats
+                _recentWindow = [] as Array<Float>;
+                _winMed = 0.0f;
+                _winMad = 0.0f;
+                _prevWasClean = false;
+                commitAcceptedBeat(rrMs, false);
+                return true;
+            }
+            _artifactCount += 1;
+            _prevWasClean = false;
+            _prev2WasClean = false;
+            pushEmit(rrMs, false);
+            return false;
+        }
+
+        // Hold 1 beat pending only if it could be the short member of a mild pair
+        if (winSize >= 8 && _prevWasClean && prev > 0.0f && med > 0.0f) {
+            var d = mildDevFloor(med, _winMad);
+            if ((med - rrMs) >= d && (prev - rrMs) >= (0.06f * med)) {
+                _hasPending = true;
+                _pendRr = rrMs;
+                _pendMed = med;
+                _pendMad = _winMad;
+                _pendPrev = prev;
+                _pendWinSize = winSize;
+                return true;
+            }
+        }
+
+        _totalBeats += 1;
+        commitAcceptedBeat(rrMs, true);
         return true;
     }
 
     public function addGap() as Void {
+        _emitCount = 0;
+        commitPending(false);
+        clearReseedRun();
         _prevWasClean = false;
         _prev2WasClean = false;
         _lastRejectedShort = false;
+        if (!_inGap) {
+            _gapCount += 1;
+            _inGap = true;
+        }
+        _prevRawPrev = 0.0f;
+        _prevRawRr = 0.0f;
+        _prevRawMed = 0.0f;
+        _prevRawMad = 0.0f;
     }
 
     public function getTotalBeats() as Number {
@@ -174,6 +436,9 @@ class HrvCalculator {
     }
 
     public function computeResult(durationSec as Number, sensorType as String, sensorName as String) as HrvModels.HrvMeasurementResult {
+        if (_hasPending) {
+            flush();
+        }
         var res = new HrvModels.HrvMeasurementResult();
         res.durationSec = durationSec;
         res.sensorType = sensorType;
@@ -182,6 +447,9 @@ class HrvCalculator {
         res.validBeats = _cleanRrs.size();
         res.artifactCount = _artifactCount;
         res.artifactPct = getArtifactPct();
+        res.gapCount = _gapCount;
+        res.shortLongCount = _shortLongCount;
+        res.doubleCount = _doubleCount;
         res.minHr = _minHr;
         res.maxHr = _maxHr;
 
@@ -248,6 +516,9 @@ class HrvCalculator {
         supineRes.totalBeats += standRes.totalBeats;
         supineRes.validBeats += standRes.validBeats;
         supineRes.artifactCount += standRes.artifactCount;
+        supineRes.gapCount += standRes.gapCount;
+        supineRes.shortLongCount += standRes.shortLongCount;
+        supineRes.doubleCount += standRes.doubleCount;
         if (supineRes.totalBeats > 0) {
             supineRes.artifactPct = (supineRes.artifactCount.toFloat() * 100.0f) / supineRes.totalBeats.toFloat();
         }

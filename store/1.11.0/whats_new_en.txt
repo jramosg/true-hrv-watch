@@ -1,0 +1,9 @@
+What's new in 1.11.0
+
+Watch Sensor can run the orthostatic test as well as Morning HRV. You can switch before the first valid beat. WATCH readings keep their own baseline.
+
+On a Cloud-linked watch that supports Optical Compare, Diagnostic recording captures 60 seconds and sends the result to the Optical Lab. It does not save a morning reading.
+
+If a Bluetooth device sends only beats per minute, search continues with other straps. A locked strap stays in use if RR intervals pause.
+
+A same-day retake keeps its own score if you change the readiness metric while the watch is still rescoring history.
