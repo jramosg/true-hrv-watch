@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
     S["External Strap\n(ANT+ 120 / BLE 0x180D)"] --> SM["SensorManager\n(Direct or Garmin)"]
-    G["Garmin intervals (strap or wrist)"] -->|"WATCH, morning only"| SM
+    G["Garmin intervals (strap or wrist)"] -->|"WATCH, both protocols"| SM
     SM -->|"RR (ms) + Gaps"| MV["MeasureView\n(Morning or Orthostatic)"]
     MV -->|"Live RR + Save on End"| FIT["FitRecorder\n(Fields 0..18)"]
     MV -->|"Provisional Eval"| BE["BaselineEngine\n(7d vs 60d SWC)"]
@@ -21,8 +21,10 @@ flowchart LR
 
 ```mermaid
 stateDiagram-v2
-    [*] --> SEARCHING: Start ANT+ / BLE
-    SEARCHING --> ERROR_NO_RR: BLE 5 packets without RR
+    [*] --> SEARCHING: Start direct sensor or Watch Sensor
+    SEARCHING --> ERROR_NO_RR: Watch Sensor unavailable or no valid interval within 20 seconds
+    SEARCHING --> ERROR_NO_RR: Unproven BLE device sends 15 packets without RR and ANT+ is unavailable
+    ERROR_NO_RR --> SEARCHING: BLE cooldown expires
     SEARCHING --> WARMUP: First RR received (warmup > 0)
     SEARCHING --> RECORDING: First RR received (warmup = 0)
     WARMUP --> RECORDING: Warmup timer elapsed
@@ -35,10 +37,10 @@ stateDiagram-v2
 
 ## 3. Sensor protocol details
 
-- **Watch Sensor (explicit, Morning HRV only):** `WatchSensorReceiver.mc` subscribes to Garmin beat intervals without forcing the onboard sensor. Garmin can route a connected strap or wrist data. [HeartRateData](https://developer.garmin.com/connect-iq/api-docs/Toybox/Sensor/HeartRateData.html) does not identify the source per beat. Record the acquisition route as `WATCH` and keep its baseline separate from direct ANT+/BLE. A registered sensor alone cannot establish provenance. Never infer intervals from BPM.
+- **Watch Sensor (both protocols):** `WatchSensorReceiver.mc` subscribes to Garmin beat intervals without forcing the onboard sensor. Garmin can route a connected strap or wrist data. [HeartRateData](https://developer.garmin.com/connect-iq/api-docs/Toybox/Sensor/HeartRateData.html) does not identify the source per beat. `WATCH` can supply supine and standing phase measurements as well as a morning reading; the 15-second orthostatic transition is timed but excluded from HRV calculations. Keep its baseline separate from direct ANT+/BLE. A registered sensor alone cannot establish provenance. Never infer intervals from BPM.
 - **Optical Compare:** secondary stream for direct measurements only. Matching streams can reflect the same strap. A comparison record alone does not establish independent wrist data.
 - **ANT+ (`AntHrmReceiver.mc`):** Opens a passive receive-only `Ant.GenericChannel` on ANT+ network (`deviceType = 120`, `radioFrequency = 57`, `messagePeriod = 8070`). Beat interval ticks (`1/1024 s`) wrap at `65536`; Page `4` is used to recover single missed beats (`beatDelta == 2`), while larger drops emit `onAntBeatGap()` so successive-difference pairs are never fabricated. The channel searches for the saved strap's device number; if it has not answered after 30 s (`SensorManager.ANT_PIN_S`), `SensorManager` opens a new receiver with the wildcard device number `0`, so a new or replaced strap is found without "Forget Paired Sensor".
-- **BLE (`BleHrmReceiver.mc`):** Registers GATT Heart Rate Service `0x180D` with `0x2A37` + CCCD `0x2902`, uses a single-flight GATT write guard (`_gattBusy`), decodes 8/16-bit HR and `1/1024 s` RR arrays, and aborts with `STATUS_ERROR_NO_RR` after 5 consecutive packets lacking the bit-4 RR flag.
+- **BLE (`BleHrmReceiver.mc`):** Registers GATT Heart Rate Service `0x180D` with `0x2A37` + CCCD `0x2902`, uses a single-flight GATT write guard (`_gattBusy`), and decodes 8/16-bit HR and `1/1024 s` RR arrays. After 15 packets without RR from an unproven device, the receiver skips it for the current search and pauses Bluetooth scanning for 15, 30, or 60 seconds. ANT+ can still acquire a strap in Auto mode. A locked Bluetooth strap stays connected through missing RR packets.
 - **No strap found (`MeasureView.mc`):** after 20 s of searching the title reads "No strap yet" and the hint line cycles every 3 s through the usual hint and fixes: turn off the phone's Bluetooth (a strap held by a phone stops advertising), try ANT+ Only, wet the strap pads. ANT+ Only mode suggests Auto instead of the phone. A BLE device that is connecting keeps the line.
 
 ## 4. HRV4Training signal and baseline engine
@@ -49,6 +51,9 @@ stateDiagram-v2
    - Guards continuous beat pairs with an adjacent jump cap (`min(threshold + 5%, 25%)`) relaxed up to `32%` only along a smooth damped linear trend (`pred = prev + 0.65 * (prev - prev2)`), rejects compensatory-pause rebounds immediately following a rejected premature beat, and re-seeds the window after 4 consecutive physiological rejections; any rejected beat or radio gap breaks the adjacent pair chain for `rMSSD` and `pNN50`.
    - The tolerance is widened only if window MAD/median >= 5% (`MAD_WIDEN_MIN_FRAC`). Known trade-off (synthetic data and simulator, no recorded RR yet): with normal or high RSA the effective rejection boundary can lie a few percentage points above the configured threshold, and sustained level shifts can briefly alternate accept/reject (a few beats).
 2. **Baseline classification (`BaselineEngine.mc`).**
+   - Partitions history by sensor family before evaluation: `WATCH` records
+     inform only the Garmin-source baseline, while direct ANT+/BLE records
+     inform the direct-sensor baseline.
    - Filters baseline-eligible records via `isBaselineEligible(r, metric)`: excludes readings with `rmssd <= 0`, `artPct > 10%`, `TAG_SICK`, or `TAG_INJURY` (and, on the normalised metric, `rhr <= 0`; `TAG_LOW_INTAKE` never excludes a day) from the 7-day rolling mean, 60-day HRV/RHR mean/SD/SWC, and `daysCollected` (including today's record when ineligible).
    - Picks the decision series from the `readinessMetric` setting (`evaluate` delegates to `evaluateWith(today, history, metric)`): `ln(rMSSD)` (default) or `ln(rMSSD / mean RR)` = `lnRmssd + ln(rhr / 60000)`. Score, `rangePos` and the drop and trend rules use it; the stored `BaselineStatus` fields (`baseline7d`, `mean60d`, `swc*`, `todayLn`) stay `ln(rMSSD)`. Switching the setting re-scores the stored history (`HistoryStore.refreshForMetric`, from the menu, `onSettingsChanged` and app start), and the setting goes to TrueHRV Cloud as `config.readiness_metric`.
    - Computes 7-day rolling mean of `ln(rMSSD)` (`baseline7d`, tracking sample count in `BaselineStatus.count7`) and 60-day normal range (`mean60d +/- 0.5 * max(sd60d, 0.08)`).
@@ -89,7 +94,7 @@ A saved pairing is not evidence that the strap supplied the measured beats.
 | Strap already occupying its only Bluetooth connection to Garmin | Choose Watch Sensor before starting, or accept the shortcut after direct search. If Garmin supplies intervals, expect WATCH and FIT code 4. |
 | No strap, wrist HR enabled | Confirm Watch Sensor and lie still. Expect WATCH if sufficient intervals arrive. A BPM reading alone must never start recording. |
 | Decline the shortcut | Direct search resumes. No WATCH reading is created. |
-| Watch Sensor selected for orthostatic testing | A direct strap is required before recording. |
+| Watch Sensor selected or offered during either protocol | Confirm before the first recorded beat. Garmin may provide wrist or connected-strap intervals; the source remains `WATCH`. |
 | Repeat a direct reading and a WATCH reading on the same day | Sync both to Cloud. Filter each route independently before selecting the latest reading of the day. The watch history itself retains one reading per date. |
 
 For a study, check the exported sensor code and comparison quality flags before

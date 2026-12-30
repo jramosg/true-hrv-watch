@@ -1,0 +1,9 @@
+Novedades de la 1.11.0
+
+Sensor del reloj puede hacer el test ortostático y la HRV matutina. Puedes cambiar antes del primer latido válido. Las lecturas WATCH mantienen su propia línea base.
+
+En un reloj vinculado a Cloud que admite Comparar óptico, Grabación de diagnóstico captura 60 segundos y envía el resultado al Lab óptico. No guarda una lectura matutina.
+
+Si un dispositivo Bluetooth solo envía pulsaciones por minuto, la búsqueda sigue con otras bandas. Una banda ya fijada se mantiene si pausan los intervalos RR.
+
+Una repetición del mismo día conserva su propia puntuación si cambias la métrica de disposición mientras el reloj aún recalcula el historial.

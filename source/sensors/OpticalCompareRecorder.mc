@@ -82,6 +82,7 @@ class OpticalCompareRecorder {
     private var _rrBuf as ByteArray? = null;
     private var _rrCount as Number = 0;
     private var _rrOverflow as Boolean = false;
+    private var _pendWord as Number = -1;
 
     private var _durationMs as Number = 60000;
     private var _windowStartMs as Number = 0;
@@ -281,6 +282,7 @@ class OpticalCompareRecorder {
         _rrBuf = null;
         _rrCount = 0;
         _rrOverflow = false;
+        _pendWord = -1;
         if (_captureRr) {
             try {
                 _rrBuf = new [MAX_RR_EVENTS * 2]b;
@@ -322,6 +324,7 @@ class OpticalCompareRecorder {
         _rrBuf = null;
         _rrCount = 0;
         _rrOverflow = false;
+        _pendWord = -1;
         opticalRr = null;
         _callbacks = 0;
         _strapCount = 0;
@@ -396,31 +399,70 @@ class OpticalCompareRecorder {
         _rrCount += 1;
     }
 
+    private function emitOpticalWord(word as Number, kept as Boolean) as Void {
+        if (word == 0) {
+            putRrWord(RR_REJECTED_BIT);
+        } else {
+            putRrWord(kept ? word : (word | RR_REJECTED_BIT));
+        }
+    }
+
+    private function drainOpticalPending() as Void {
+        var n = _calc.getEmitCount();
+        if (n > 0 && _pendWord >= 0) {
+            emitOpticalWord(_pendWord, _calc.getEmitKept(0));
+            _pendWord = -1;
+        }
+        _calc.clearEmitted();
+    }
+
     private function addOpticalBeat(rawMs as Number, atMs as Number) as Void {
         if (_firstBeatAt < 0) {
             _firstBeatAt = atMs;
         }
         if (_break) {
             _calc.addGap();
+            drainOpticalPending();
             putRrWord(0);
             _problems |= GAP;
         }
         _break = false;
         _lastBeatAt = atMs;
         var ms = rawMs.toFloat();
-        var kept = _calc.addBeat(ms);
         var raw = rawMs;
+        var curWord = 0;
         if (raw <= 0 || raw >= 65535) {
             raw = 0;
             _problems |= BAD_VALUE;
-            putRrWord(RR_REJECTED_BIT);
         } else {
             _coveredMs += ms;
-            var word = (raw > RR_MS_MASK) ? RR_MS_MASK : raw;
-            putRrWord(kept ? word : (word | RR_REJECTED_BIT));
+            curWord = (raw > RR_MS_MASK) ? RR_MS_MASK : raw;
         }
         _match.observe(_opticalCount, raw);
         _opticalCount += 1;
+
+        _calc.addBeat(ms);
+        var n = _calc.getEmitCount();
+        if (n == 0) {
+            _pendWord = curWord;
+        } else if (n == 1) {
+            if (_calc.hasPending()) {
+                if (_pendWord >= 0) {
+                    emitOpticalWord(_pendWord, _calc.getEmitKept(0));
+                }
+                _pendWord = curWord;
+            } else {
+                emitOpticalWord(curWord, _calc.getEmitKept(0));
+                _pendWord = -1;
+            }
+        } else {
+            if (_pendWord >= 0) {
+                emitOpticalWord(_pendWord, _calc.getEmitKept(0));
+            }
+            emitOpticalWord(curWord, _calc.getEmitKept(1));
+            _pendWord = -1;
+        }
+        _calc.clearEmitted();
     }
 
     public function observeStrapBeat(rrMs as Float) as Void {
@@ -453,6 +495,8 @@ class OpticalCompareRecorder {
             _break = true;
             _problems |= GAP;
         }
+        _calc.flush();
+        drainOpticalPending();
         var res = _calc.computeResult(_durationMs / 1000, "", "");
         var iss = _problems;
         var durTol = durationTolMs();

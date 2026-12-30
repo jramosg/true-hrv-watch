@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
@@ -22,10 +23,10 @@ class MeasureView extends WatchUi.View {
     private const HELP_AFTER_S = 20;
     private const HELP_STEP_S = 3;
 
-    private var _sensorMgr as SensorManager;
+    protected var _sensorMgr as SensorManager;
     private var _supineCalc as HrvCalculator?;
     private var _standCalc as HrvCalculator? = null;
-    private var _fitRecorder as FitRecorder?;
+    protected var _fitRecorder as FitRecorder?;
     private var _optical as OpticalCompareRecorder? = null;
     private var _timer as Timer.Timer? = null;
 
@@ -58,6 +59,11 @@ class MeasureView extends WatchUi.View {
     private var _cancelTicks as Number = 0;
     private var _completed as Boolean = false;
     private var _started as Boolean = false;
+    private var _diagnostic as Boolean = false;
+    private var _diagnosticStart as Number = 0;
+    private var _diagnosticOffset as Number = 0;
+    private var _diagnosticResult as HrvModels.HrvMeasurementResult? = null;
+    private var _diagnosticStatus as ResourceId = Rez.Strings.DiagnosticSending;
     private var _stopCb as Method? = null;
 
     public function initialize() {
@@ -76,8 +82,21 @@ class MeasureView extends WatchUi.View {
         _sensorMgr = new SensorManager(self);
     }
 
+    public function enableDiagnostic() as Void {
+        _diagnostic = true;
+        _isOrtho = false;
+        _guidedBreathing = false;
+        _warmupSec = 10;
+        _recordSec = 60;
+        _fitRecorder = null;
+        _sensorMgr.disableRememberingSensor();
+        if (_sensorMode == HrvModels.SENSOR_WATCH) {
+            _sensorMode = HrvModels.SENSOR_AUTO;
+        }
+    }
+
     private function canOfferWatch() as Boolean {
-        if (_isOrtho || _hadBeat || _completed || _askingWatch
+        if ((HAS_OPTICAL_COMPARE && _diagnostic) || _hadBeat || _completed || _askingWatch
                 || _sensorMode == HrvModels.SENSOR_WATCH) {
             return false;
         }
@@ -86,6 +105,12 @@ class MeasureView extends WatchUi.View {
     }
 
     public function offerWatch() as Boolean {
+        if (HAS_OPTICAL_COMPARE && _diagnostic && _completed) {
+            if (_diagnosticStatus == Rez.Strings.MenuSyncFail) {
+                uploadDiagnostic();
+            }
+            return true;
+        }
         if (_askingWatch) {
             _askingWatch = false;
             _watchConfirmed = true;
@@ -130,11 +155,7 @@ class MeasureView extends WatchUi.View {
     public function onShow() as Void {
         if (_askingWatch || _completed) { return; }
         if (_sensorMode == HrvModels.SENSOR_WATCH && !_watchConfirmed) {
-            if (_isOrtho) {
-                _state = STATE_ERROR_NO_RR;
-            } else {
-                confirmWatch();
-            }
+            confirmWatch();
             return;
         }
         if (!_started && !_completed) {
@@ -144,7 +165,7 @@ class MeasureView extends WatchUi.View {
             _noBeatSec = 0;
             _dropAlerted = false;
             _hadBeat = false;
-            if (HAS_OPTICAL_COMPARE && _sensorMode != HrvModels.SENSOR_WATCH && AppConfig.isOpticalCompareEnabled()) {
+            if (HAS_OPTICAL_COMPARE && _sensorMode != HrvModels.SENSOR_WATCH && (_diagnostic || AppConfig.isOpticalCompareEnabled())) {
                 try {
                     var opt = new OpticalCompareRecorder(_artPct);
                     _optical = opt;
@@ -178,6 +199,11 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onBackPressed() as Boolean {
+        if (HAS_OPTICAL_COMPARE && _diagnostic && _completed) {
+            _diagnosticResult = null;
+            cancelAndExit();
+            return true;
+        }
         if (_askingWatch && _sensorMode != HrvModels.SENSOR_WATCH) {
             _askingWatch = false;
             onShow();
@@ -249,7 +275,10 @@ class MeasureView extends WatchUi.View {
             }
         }
         if (discardFit) {
-            (_fitRecorder as FitRecorder).discard();
+            var fit = _fitRecorder;
+            if (fit != null) {
+                fit.discard();
+            }
             Cloud.go(Cloud.OP_DISCARD, null, null);
         }
     }
@@ -261,23 +290,29 @@ class MeasureView extends WatchUi.View {
         _sensorLabel = label;
 
         if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
-            if (_state != STATE_SEARCHING) {
-                (_fitRecorder as FitRecorder).discard();
-                Cloud.go(Cloud.OP_DISCARD, null, null);
+            if (!isActivePhase()) {
+                var wasErr = (_state == STATE_ERROR_NO_RR);
+                _state = STATE_ERROR_NO_RR;
+                _signalLost = false;
+                _contactLost = false;
+                _noBeatSec = 0;
+                _dropAlerted = false;
+                if (!wasErr) {
+                    vibratePulse(80, 250);
+                }
             }
-            var optErr = _optical;
-            if (HAS_OPTICAL_COMPARE && optErr != null) {
-                optErr.stop();
-                _optical = null;
-            }
-            _state = STATE_ERROR_NO_RR;
+        } else if (_state == STATE_ERROR_NO_RR && (status == _sensorMgr.STATUS_SEARCHING || status == _sensorMgr.STATUS_CONNECTED)) {
+            _state = STATE_SEARCHING;
+            _searchTicks = 0;
             _signalLost = false;
             _contactLost = false;
             _noBeatSec = 0;
             _dropAlerted = false;
-            vibratePulse(80, 250);
         } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && !_hadBeat) {
-            (_fitRecorder as FitRecorder).discard();
+            var fit = _fitRecorder;
+            if (fit != null) {
+                fit.discard();
+            }
             Cloud.go(Cloud.OP_DISCARD, null, null);
             (_supineCalc as HrvCalculator).reset();
             var optReset = _optical;
@@ -312,44 +347,58 @@ class MeasureView extends WatchUi.View {
             // With zero warmup this beat enters the normal recording path.
         }
 
-        _liveHr = hrBpm;
-        _liveRr = rrMs;
-        _sensorSource = source;
-        _sensorLabel = label;
-        _beatFlash = !_beatFlash;
-        _hadBeat = true;
-        _noBeatSec = 0;
-        _signalLost = false;
-        _contactLost = false;
-        _dropAlerted = false;
+        // Rejected watch intervals count as artifacts, not signal recovery.
+        var liveBeat = _sensorMode != HrvModels.SENSOR_WATCH
+            || HrvCalculator.isValidRr(rrMs);
+        if (liveBeat) {
+            _liveHr = hrBpm;
+            _liveRr = rrMs;
+            _sensorSource = source;
+            _sensorLabel = label;
+            _beatFlash = !_beatFlash;
+            _hadBeat = true;
+            _noBeatSec = 0;
+            _signalLost = false;
+            _contactLost = false;
+            _dropAlerted = false;
+        }
 
         if (_state == STATE_RECORDING) {
-            var kept = (_supineCalc as HrvCalculator).addBeat(rrMs);
+            (_supineCalc as HrvCalculator).addBeat(rrMs);
             var optBeat = _optical;
             if (HAS_OPTICAL_COMPARE && optBeat != null) {
                 optBeat.observeStrapBeat(rrMs);
             }
-            Cloud.go(Cloud.OP_BEAT, rrMs, kept);
-            if (kept) {
-                recordAcceptedBeat(rrMs, source);
-            }
+            drainCalc(_supineCalc as HrvCalculator, source, !(HAS_OPTICAL_COMPARE && _diagnostic));
         } else if (_state == STATE_STAND_UP) {
-            if (hrBpm > _peakStandHr) {
+            if (liveBeat && hrBpm > _peakStandHr) {
                 _peakStandHr = hrBpm;
             }
-            // Beats while standing up are not judged by the filter.
-            Cloud.go(Cloud.OP_BEAT, rrMs, true);
+            Cloud.go(Cloud.OP_BEAT, rrMs, liveBeat);
         } else if (_state == STATE_STANDING) {
-            if (_phaseElapsed <= 30 && hrBpm > _peakStandHr) {
+            // WATCH derives BPM from the interval itself. Only accepted
+            // standing intervals may contribute to its peak (standRes.maxHr).
+            if (_sensorMode != HrvModels.SENSOR_WATCH &&
+                    _phaseElapsed <= 30 && hrBpm > _peakStandHr) {
                 _peakStandHr = hrBpm;
             }
-            var standKept = (_standCalc as HrvCalculator).addBeat(rrMs);
-            Cloud.go(Cloud.OP_BEAT, rrMs, standKept);
-            if (standKept) {
-                recordAcceptedBeat(rrMs, source);
-            }
+            (_standCalc as HrvCalculator).addBeat(rrMs);
+            drainCalc(_standCalc as HrvCalculator, source, true);
         }
         WatchUi.requestUpdate();
+    }
+
+    private function drainCalc(calc as HrvCalculator, source as String, writeFit as Boolean) as Void {
+        var n = calc.getEmitCount();
+        for (var i = 0; i < n; i++) {
+            var rr = calc.getEmitRr(i);
+            var kept = calc.getEmitKept(i);
+            Cloud.go(Cloud.OP_BEAT, rr, kept);
+            if (kept && writeFit) {
+                recordAcceptedBeat(rr, source);
+            }
+        }
+        calc.clearEmitted();
     }
 
     private function recordAcceptedBeat(rrMs as Float, source as String) as Void {
@@ -361,10 +410,14 @@ class MeasureView extends WatchUi.View {
 
     public function onSensorBeatGap() as Void {
         if (_state == STATE_RECORDING) {
-            (_supineCalc as HrvCalculator).addGap();
+            var sc = _supineCalc as HrvCalculator;
+            sc.addGap();
+            drainCalc(sc, _sensorSource, !(HAS_OPTICAL_COMPARE && _diagnostic));
             Cloud.go(Cloud.OP_GAP, null, null);
         } else if (_state == STATE_STANDING) {
-            (_standCalc as HrvCalculator).addGap();
+            var stc = _standCalc as HrvCalculator;
+            stc.addGap();
+            drainCalc(stc, _sensorSource, true);
             Cloud.go(Cloud.OP_GAP, null, null);
         }
     }
@@ -400,7 +453,13 @@ class MeasureView extends WatchUi.View {
         _phaseElapsed = 0;
         (_supineCalc as HrvCalculator).reset();
         Cloud.go(Cloud.OP_BEGIN, null, null);
-        (_fitRecorder as FitRecorder).start(_isOrtho, _optical != null);
+        if (HAS_OPTICAL_COMPARE && _diagnostic) {
+            _diagnosticStart = Time.now().value();
+            var clock = System.getClockTime();
+            _diagnosticOffset = (clock.timeZoneOffset + clock.dst) / 60;
+        } else {
+            (_fitRecorder as FitRecorder).start(_isOrtho, _optical != null);
+        }
         var opt = _optical;
         if (HAS_OPTICAL_COMPARE && opt != null) {
             if (!opt.hasPreRecordCallbacks()) {
@@ -408,7 +467,7 @@ class MeasureView extends WatchUi.View {
             }
             var cloudState = [0] as Array<Number>;
             Cloud.go(Cloud.OP_STATUS, cloudState, null);
-            opt.setCaptureRr(cloudState[0] >= 2);
+            opt.setCaptureRr(_diagnostic || cloudState[0] >= 2);
             opt.beginRecording(_isOrtho ? _orthoPhaseSec : _recordSec);
         }
         vibratePulse(70, 150);
@@ -417,6 +476,10 @@ class MeasureView extends WatchUi.View {
     private function isActivePhase() as Boolean {
         return (_state == STATE_WARMUP || _state == STATE_RECORDING
             || _state == STATE_STAND_UP || _state == STATE_STANDING);
+    }
+
+    public function signalLost() as Boolean {
+        return _signalLost;
     }
 
     private function markSignalLost() as Void {
@@ -473,7 +536,13 @@ class MeasureView extends WatchUi.View {
                     }
                     _state = STATE_STAND_UP;
                     _phaseElapsed = 0;
-                    _peakStandHr = _liveHr;
+                    // The last supine HR is not a standing peak. In Watch
+                    // mode, wait for a beat after the stand-up cue.
+                    _peakStandHr = (_sensorMode == HrvModels.SENSOR_WATCH)
+                        ? 0 : _liveHr;
+                    var scPhase = _supineCalc as HrvCalculator;
+                    scPhase.flush();
+                    drainCalc(scPhase, _sensorSource, true);
                     (_fitRecorder as FitRecorder).markLap();
                     Cloud.go(Cloud.OP_PHASE, null, null);
                     vibrateDouble();
@@ -502,7 +571,77 @@ class MeasureView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    private function finishMeasurement() as Void {
+    protected function measurementResult() as HrvModels.HrvMeasurementResult {
+        var dur = _isOrtho ? _orthoPhaseSec : _recordSec;
+        var result = (_supineCalc as HrvCalculator).computeResult(dur, _sensorSource, _sensorLabel);
+        if (_isOrtho) {
+            var standRes = (_standCalc as HrvCalculator).computeResult(
+                _orthoPhaseSec, _sensorSource, _sensorLabel);
+            result = HrvCalculator.attachOrthostatic(result, standRes, _peakStandHr);
+        }
+        return result;
+    }
+
+    private function finishDiagnostic() as Void {
+        _completed = true;
+        var opt = _optical;
+        if (opt != null) {
+            opt.endRecording();
+        }
+        stopHardware(false);
+        _sensorMgr.dispose();
+        vibrateDouble();
+        var scDiag = _supineCalc;
+        if (scDiag != null) {
+            scDiag.flush();
+            drainCalc(scDiag, _sensorSource, false);
+        }
+        _supineCalc = null;
+
+        var result = new HrvModels.HrvMeasurementResult();
+        result.durationSec = _recordSec;
+        result.sensorType = _sensorSource;
+        if (opt != null) {
+            opt.populateResult(result);
+        }
+        _optical = null;
+        if (!result.hasOptical) {
+            Cloud.go(Cloud.OP_DISCARD, null, null);
+            _diagnosticStatus = Rez.Strings.DiagnosticUnavailable;
+            WatchUi.requestUpdate();
+            return;
+        }
+        Cloud.go(Cloud.OP_FINISH, null, null);
+        _diagnosticResult = result;
+        uploadDiagnostic();
+    }
+
+    private function uploadDiagnostic() as Void {
+        _diagnosticStatus = Rez.Strings.DiagnosticSending;
+        Cloud.go(Cloud.OP_DIAGNOSTIC,
+            [_diagnosticResult, _diagnosticStart, _diagnosticOffset, _artPct],
+            method(:onDiagnosticUpload));
+        WatchUi.requestUpdate();
+    }
+
+    public function onDiagnosticUpload(
+        code as Number, data as Dictionary or String or Null
+    ) as Void {
+        if (_diagnosticResult == null) { return; }
+        var sent = code == 200;
+        _diagnosticStatus = sent ? Rez.Strings.DiagnosticSent : Rez.Strings.MenuSyncFail;
+        if (sent) {
+            _diagnosticResult = null;
+            Cloud.go(Cloud.OP_DISCARD, null, null);
+        }
+        WatchUi.requestUpdate();
+    }
+
+    protected function finishMeasurement() as Void {
+        if (HAS_OPTICAL_COMPARE && _diagnostic) {
+            finishDiagnostic();
+            return;
+        }
         _completed = true;
         var sensorModel = _sensorMgr.getReadingModel();
         var opt = _optical;
@@ -511,17 +650,20 @@ class MeasureView extends WatchUi.View {
         }
         stopHardware(false);
         _sensorMgr.dispose();
+        if (_isOrtho && _standCalc != null) {
+            var stcEnd = _standCalc as HrvCalculator;
+            stcEnd.flush();
+            drainCalc(stcEnd, _sensorSource, true);
+        } else if (_supineCalc != null) {
+            var scEnd = _supineCalc as HrvCalculator;
+            scEnd.flush();
+            drainCalc(scEnd, _sensorSource, true);
+        }
         (_fitRecorder as FitRecorder).stopRecording();
         vibrateDouble();
 
-        var dur = _isOrtho ? _orthoPhaseSec : _recordSec;
-        var result = (_supineCalc as HrvCalculator).computeResult(dur, _sensorSource, _sensorLabel);
+        var result = measurementResult();
         result.sensorModel = sensorModel;
-        if (_isOrtho) {
-            var standRes = (_standCalc as HrvCalculator).computeResult(
-                _orthoPhaseSec, _sensorSource, _sensorLabel);
-            result = HrvCalculator.attachOrthostatic(result, standRes, _peakStandHr);
-        }
         // The beat buffers are no longer needed while loading the baseline.
         _supineCalc = null;
         _standCalc = null;
@@ -532,7 +674,21 @@ class MeasureView extends WatchUi.View {
 
         if (result.quality == HrvModels.QUALITY_POOR) {
             (_fitRecorder as FitRecorder).discard();
-            Cloud.go(Cloud.OP_DISCARD, null, null);
+            _fitRecorder = null;
+            // Linked watches upload complete POOR captures (>=20 beats) for Lab
+            // beat-timing inspection only; the server never includes them in baselines.
+            var cloudState = [0] as Array<Number>;
+            Cloud.go(Cloud.OP_STATUS, cloudState, null);
+            if (cloudState[0] >= 2 && result.totalBeats >= 20) {
+                Cloud.go(Cloud.OP_FINISH, null, null);
+                var poorRec = HrvModels.DailyRecord.fromResult(result, Time.now());
+                poorRec.advice = HrvModels.ADVICE_BUILDING;
+                poorRec.score = 1.0f;
+                Cloud.go(Cloud.OP_ENQUEUE, poorRec, result);
+                Cloud.go(Cloud.OP_FLUSH, null, null);
+            } else {
+                Cloud.go(Cloud.OP_DISCARD, null, null);
+            }
             WatchUi.switchToView(new PoorSignalView(result), new PoorSignalDelegate(), WatchUi.SLIDE_LEFT);
             return;
         }
@@ -560,8 +716,27 @@ class MeasureView extends WatchUi.View {
         }
     }
 
+    private function drawDiagnosticStatus(dc as Graphics.Dc) as Void {
+        var h = dc.getHeight();
+        dc.setColor(Theme.BG, Theme.BG);
+        dc.clear();
+        Theme.drawLabel(dc, (h * 0.30f).toNumber(), Theme.CYAN,
+            uiText(Rez.Strings.DiagnosticRecording), null);
+        Theme.drawLabel(dc, (h * 0.45f).toNumber(), Theme.TEXT,
+            uiText(_diagnosticStatus), null);
+        if (_diagnosticStatus == Rez.Strings.MenuSyncFail) {
+            Theme.drawLabel(dc, (h * 0.62f).toNumber(), Theme.MUTED,
+                uiText(Rez.Strings.DiagnosticRetry), null);
+        }
+    }
+
     public function onUpdate(dc as Graphics.Dc) as Void {
-        if (_completed) { return; }
+        if (_completed) {
+            if (HAS_OPTICAL_COMPARE && _diagnostic) {
+                drawDiagnosticStatus(dc);
+            }
+            return;
+        }
         Theme.enableAA(dc);
 
         var w = dc.getWidth();
@@ -582,8 +757,7 @@ class MeasureView extends WatchUi.View {
         if (_sensorMode == HrvModels.SENSOR_WATCH &&
                 (_state == STATE_SEARCHING || _state == STATE_ERROR_NO_RR)) {
             var err = _state == STATE_ERROR_NO_RR;
-            var hint = _isOrtho ? Rez.Strings.MeasureWatchOrtho :
-                (err ? Rez.Strings.MeasureWatchNoIbi : Rez.Strings.MeasureWaitingBeat);
+            var hint = err ? Rez.Strings.MeasureWatchNoIbi : Rez.Strings.MeasureWaitingBeat;
             dc.setColor(err ? Theme.RED : Theme.CYAN, Graphics.COLOR_TRANSPARENT);
             Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 3) : (h * 0.39f).toNumber(),
                 Graphics.FONT_SMALL, uiText(Rez.Strings.SetModeWatch), HrvModels.SRC_WATCH);
@@ -673,7 +847,8 @@ class MeasureView extends WatchUi.View {
             drawSensorBadge(dc, cx, h);
         }
 
-        var phaseTitle = uiText(Rez.Strings.MeasureRecording);
+        var phaseTitle = uiText((HAS_OPTICAL_COMPARE && _diagnostic)
+            ? Rez.Strings.DiagnosticRecording : Rez.Strings.MeasureRecording);
         if (_isOrtho) {
             phaseTitle = (_state == STATE_STANDING)
                 ? (uiText(Rez.Strings.MeasureStanding))

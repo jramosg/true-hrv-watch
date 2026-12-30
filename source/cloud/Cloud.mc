@@ -25,7 +25,8 @@ module Cloud {
     const HISTORY_CUTOFF_KEY = "cloud_history_cutoff_v1";
     const MAX_EVENTS = 640;
     const MAX_OUTBOX = 7;
-    const CLIENT_REV = "cloud1";
+    const CLIENT_REV = "cloud2";
+    const FILTER_VERSION = 2;
     const TICKS_MASK = 0x7FFF;
     const REJECTED_BIT = 0x8000;
 
@@ -43,6 +44,7 @@ module Cloud {
     const OP_RESTORE = 10;
     const OP_STATUS = 11;
     const OP_MANUAL_SYNC = 12;
+    const OP_DIAGNOSTIC = 13;
 
     var _buf as ByteArray? = null;
     var _n as Number = 0;
@@ -93,6 +95,8 @@ module Cloud {
             restore(a as Method?, false);
         } else if (op == OP_STATUS) {
             writeStatus(a);
+        } else if (op == OP_DIAGNOSTIC) {
+            uploadDiagnostic(a as Array, b as Method);
         } else if (op == OP_MANUAL_SYNC) {
             manualSync((a instanceof WatchUi.MenuItem) ? (a as WatchUi.MenuItem) : null);
         }
@@ -171,6 +175,10 @@ module Cloud {
                 :cloud_restore,
                 null
             ));
+            if (HAS_OPTICAL_COMPARE) {
+                menu.addItem(new WatchUi.MenuItem(uiText(Rez.Strings.DiagnosticRecording),
+                    uiText(Rez.Strings.DiagnosticLabOnly), :cloud_diagnostic, null));
+            }
         }
     }
 
@@ -202,38 +210,32 @@ module Cloud {
         refreshCloudItem();
         var syncIdx = menu.findItemById(:cloud_sync);
         var restoreIdx = menu.findItemById(:cloud_restore);
+        var diagIdx = menu.findItemById(:cloud_diagnostic);
         if (isLinked()) {
             if (syncIdx >= 0) {
                 var si = menu.getItem(syncIdx);
                 if (si != null && _syncItem == null) {
                     si.setSubLabel(syncMenuLabel());
                 }
+            } else {
+                menu.addItem(new WatchUi.MenuItem(
+                    Application.loadResource(Rez.Strings.MenuSyncCloud) as String,
+                    syncMenuLabel(),
+                    :cloud_sync,
+                    null
+                ));
             }
-            if (syncIdx < 0 || restoreIdx < 0) {
-                var forgetIdx = menu.findItemById(:forget_sensor);
-                var forgetItem = (forgetIdx >= 0) ? menu.getItem(forgetIdx) : null;
-                if (forgetIdx >= 0) {
-                    menu.deleteItem(forgetIdx);
-                }
-                if (syncIdx < 0) {
-                    menu.addItem(new WatchUi.MenuItem(
-                        Application.loadResource(Rez.Strings.MenuSyncCloud) as String,
-                        syncMenuLabel(),
-                        :cloud_sync,
-                        null
-                    ));
-                }
-                if (restoreIdx < 0) {
-                    menu.addItem(new WatchUi.MenuItem(
-                        Application.loadResource(Rez.Strings.MenuRestoreCloud) as String,
-                        null,
-                        :cloud_restore,
-                        null
-                    ));
-                }
-                if (forgetItem != null) {
-                    menu.addItem(forgetItem);
-                }
+            if (restoreIdx < 0) {
+                menu.addItem(new WatchUi.MenuItem(
+                    Application.loadResource(Rez.Strings.MenuRestoreCloud) as String,
+                    null,
+                    :cloud_restore,
+                    null
+                ));
+            }
+            if (HAS_OPTICAL_COMPARE && diagIdx < 0) {
+                menu.addItem(new WatchUi.MenuItem(uiText(Rez.Strings.DiagnosticRecording),
+                    uiText(Rez.Strings.DiagnosticLabOnly), :cloud_diagnostic, null));
             }
         } else {
             if (syncIdx >= 0) {
@@ -242,6 +244,10 @@ module Cloud {
             }
             if (restoreIdx >= 0) {
                 menu.deleteItem(restoreIdx);
+            }
+            diagIdx = menu.findItemById(:cloud_diagnostic);
+            if (diagIdx >= 0) {
+                menu.deleteItem(diagIdx);
             }
         }
     }
@@ -675,11 +681,40 @@ module Cloud {
         }
     }
 
+    function isPoorPayload(item as Object?) as Boolean {
+        if (!(item instanceof Dictionary)) {
+            return false;
+        }
+        var sum = (item as Dictionary).get("summary");
+        if (!(sum instanceof Dictionary)) {
+            return false;
+        }
+        return (sum as Dictionary).get("quality") == HrvModels.QUALITY_POOR;
+    }
+
     // Keep an in-flight head in place so its response cannot drop the next reading.
+    // Always evict the oldest POOR capture before evicting any valid reading.
     function trimOutbox(box as Array) as Array {
-        var trimmed = box.slice(1, null);
         var sync = _sync;
-        if (sync != null && sync.isInFlight()) {
+        var start = (sync != null && sync.isInFlight()) ? 1 : 0;
+        var dropIdx = -1;
+        for (var i = start; i < box.size(); i++) {
+            if (isPoorPayload(box[i])) {
+                dropIdx = i;
+                break;
+            }
+        }
+        if (dropIdx >= 0) {
+            var out = [] as Array;
+            for (var j = 0; j < box.size(); j++) {
+                if (j != dropIdx) {
+                    out.add(box[j]);
+                }
+            }
+            return out;
+        }
+        var trimmed = box.slice(1, null);
+        if (start == 1) {
             trimmed[0] = box[0];
         }
         return trimmed;
@@ -708,7 +743,28 @@ module Cloud {
         if (!isLinked()) {
             return;
         }
+        var isPoor = (result.quality == HrvModels.QUALITY_POOR);
+        var wantPhases = rec.ortho ? 3 : 1;
+        if (isPoor && (rr == null || _phasesOut.size() != wantPhases)) {
+            // Never fall back to a summary-only POOR diagnostic capture.
+            return;
+        }
         var box = readOutbox();
+        if (isPoor && box.size() >= MAX_OUTBOX) {
+            // Never evict a valid reading to make room for a POOR diagnostic capture.
+            var sync = _sync;
+            var start = (sync != null && sync.isInFlight()) ? 1 : 0;
+            var hasPoorSlot = false;
+            for (var i = start; i < box.size(); i++) {
+                if (isPoorPayload(box[i])) {
+                    hasPoorSlot = true;
+                    break;
+                }
+            }
+            if (!hasPoorSlot) {
+                return;
+            }
+        }
         box.add(buildPayload(rec, result, rr));
         var trimmed = false;
         while (box.size() > MAX_OUTBOX) {
@@ -716,10 +772,10 @@ module Cloud {
             trimmed = true;
         }
         if (writeOutbox(box)) {
-            if (trimmed && !hasPlanLimit()) {
+            if (trimmed && !isPoor && !hasPlanLimit()) {
                 setOutboxOverflow(true);
             }
-        } else if (!hasPlanLimit()) {
+        } else if (!isPoor && !hasPlanLimit()) {
             setOutboxOverflow(true);
         }
     }
@@ -798,6 +854,7 @@ module Cloud {
                 "artifact_threshold_pct" => AppConfig.getArtifactThresholdPct(),
                 "guided_breathing" => AppConfig.isGuidedBreathing(),
                 "readiness_metric" => AppConfig.getReadinessMetric(),
+                "filter_version" => FILTER_VERSION,
                 "sensor" => uploadSensor(rec.src)
             },
             "summary" => summary,
@@ -820,26 +877,63 @@ module Cloud {
             }
         }
         if (result.hasOptical) {
-            var opt = {
-                "art_pct" => result.opticalArtPct,
-                "valid_beats" => result.opticalValidBeats,
-                "total_beats" => result.opticalTotalBeats,
-                "setup" => result.opticalSetup,
-                "issues" => result.opticalIssues,
-                "callbacks" => result.opticalCallbacks
-            } as Dictionary<String, Object>;
-            if (result.opticalRmssd != null) {
-                opt.put("rmssd", result.opticalRmssd as Float);
-            }
-            if (result.opticalRhr != null) {
-                opt.put("rhr", result.opticalRhr as Float);
-            }
-            if (result.opticalRr != null) {
-                opt.put("rr", result.opticalRr as String);
-            }
-            payload.put("optical", opt);
+            payload.put("optical", opticalPayload(result));
         }
-        return payload as Dictionary;
+        return payload;
+    }
+
+    function opticalPayload(result as HrvModels.HrvMeasurementResult) as Dictionary {
+        var opt = {
+            "art_pct" => result.opticalArtPct,
+            "valid_beats" => result.opticalValidBeats,
+            "total_beats" => result.opticalTotalBeats,
+            "setup" => result.opticalSetup,
+            "issues" => result.opticalIssues,
+            "callbacks" => result.opticalCallbacks
+        } as Dictionary<String, Object>;
+        if (result.opticalRmssd != null) {
+            opt.put("rmssd", result.opticalRmssd as Float);
+        }
+        if (result.opticalRhr != null) {
+            opt.put("rhr", result.opticalRhr as Float);
+        }
+        if (result.opticalRr != null) {
+            opt.put("rr", result.opticalRr as String);
+        }
+        return opt;
+    }
+
+    function uploadDiagnostic(capture as Array, callback as Method) as Void {
+        if (!isLinked() || !System.getDeviceSettings().phoneConnected) {
+            callback.invoke(-1, null);
+            return;
+        }
+        var result = capture[0] as HrvModels.HrvMeasurementResult;
+        var payload = {
+            "started_at" => capture[1] as Number,
+            "tz_offset_min" => capture[2] as Number,
+            "artifact_threshold_pct" => capture[3] as Number,
+            "duration_sec" => result.durationSec,
+            "strap_transport" => result.sensorType,
+            "filter_version" => FILTER_VERSION,
+            "optical" => opticalPayload(result)
+        } as Dictionary<String, Object>;
+        if (_rr != null) {
+            payload.put("rr", _rr as String);
+        }
+        try {
+            Communications.makeWebRequest(baseUrl() + "/v1/device/optical/diagnostics",
+                payload as Dictionary, {
+                    :method => Communications.HTTP_REQUEST_METHOD_POST,
+                    :headers => {
+                        "Authorization" => "Bearer " + getToken(),
+                        "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
+                    },
+                    :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+                }, callback);
+        } catch (ex) {
+            callback.invoke(-1, null);
+        }
     }
 
     // Snapshots clock timezone offset and batch-invariant AppConfig settings
@@ -1077,51 +1171,34 @@ module Cloud {
     // --- Settings menu ---
 
     function syncMenuLabel() as String {
-        if (hasPlanLimit()) {
-            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
-        }
-        if (_forbidden) {
-            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
-        }
         var pending = readOutbox().size();
         if (hasOutboxOverflow()) {
-            return (Application.loadResource(Rez.Strings.CloudOutboxFull) as String)
+            return uiText(Rez.Strings.CloudOutboxOverflow)
                 + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
         }
+        if (hasPlanLimit()) {
+            return uiText(Rez.Strings.CloudPlanLimit);
+        }
+        if (_forbidden) {
+            return uiText(Rez.Strings.MenuSyncFail);
+        }
         if (pending > 0) {
-            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
+            return pending.toString() + " " + uiText(Rez.Strings.CloudPending);
         }
         if (isBackfillActive()) {
-            return Application.loadResource(Rez.Strings.CloudBackfill) as String;
+            return uiText(Rez.Strings.CloudBackfill);
         }
-        return Application.loadResource(Rez.Strings.MenuSyncNone) as String;
+        return uiText(Rez.Strings.MenuSyncNone);
     }
 
     function menuLabel() as String {
         if (baseUrl().length() == 0) {
-            return Application.loadResource(Rez.Strings.CloudNoServer) as String;
+            return uiText(Rez.Strings.CloudNoServer);
         }
         if (!isLinked()) {
-            return Application.loadResource(Rez.Strings.CloudNotLinked) as String;
+            return uiText(Rez.Strings.CloudNotLinked);
         }
-        if (hasPlanLimit()) {
-            return Application.loadResource(Rez.Strings.CloudPlanLimit) as String;
-        }
-        if (_forbidden) {
-            return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
-        }
-        var pending = readOutbox().size();
-        if (hasOutboxOverflow()) {
-            return (Application.loadResource(Rez.Strings.CloudOutboxOverflow) as String)
-                + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
-        }
-        if (pending > 0) {
-            return pending.toString() + " " + (Application.loadResource(Rez.Strings.CloudPending) as String);
-        }
-        if (isBackfillActive()) {
-            return Application.loadResource(Rez.Strings.CloudBackfill) as String;
-        }
-        return Application.loadResource(Rez.Strings.CloudLinked) as String;
+        return uiText(Rez.Strings.CloudLinked);
     }
 
     // "Yes" in the unlink confirmation (ConfirmActionDelegate ignores a "Yes"
@@ -1138,6 +1215,14 @@ module Cloud {
     }
 
     function onMenuSelect(item as WatchUi.MenuItem) as Void {
+        if (item.getId() == :cloud_diagnostic) {
+            if (isLinked()) {
+                var view = new MeasureView();
+                view.enableDiagnostic();
+                WatchUi.pushView(view, new MeasureDelegate(view), WatchUi.SLIDE_LEFT);
+            }
+            return;
+        }
         if (baseUrl().length() == 0) {
             return;
         }

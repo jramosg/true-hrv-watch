@@ -15,6 +15,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The RR filter now checks short–long pairs and requires consistent intervals before resetting after repeated rejections. Excluded readings prompt a retake. Linked watches can send complete excluded recordings to Lab for inspection without saving them to watch history.
+- Reorder watch settings by task and show pending Cloud uploads only on
+  **Sync Cloud now**. **TrueHRV Cloud** shows the watch's link status.
+
+## [1.11.0] - 2026-12-28
+
+### Added
+
+- Use Watch Sensor for the orthostatic test, including the option to switch
+  before the first valid beat. Readings retain the separate `WATCH` baseline
+  and source label in history, FIT and sync (#71, #78).
+- Add Diagnostic recording on Cloud-linked watches that support Optical
+  Compare. After usable strap RR, the watch warms up for 10 seconds, captures
+  for 60 seconds, and sends the result to the Optical Lab. The capture does
+  not save a morning reading, FIT activity, or Intervals.icu entry (#79).
+
+### Fixed
+
+- Resume Bluetooth strap search after skipping a device that sends only BPM.
+  Keep an active reading when a connected strap temporarily stops sending RR
+  intervals (#76).
+- Keep a same-day retake when a readiness-metric rescoring pass is still
+  running (#81).
+
+### Changed
+
+- Omit unused Glance code on Forerunner 245, fēnix 6, fēnix 6S and Enduro
+  (#80).
+
 ## [1.10.0] - 2026-12-26
 
 ### Added
