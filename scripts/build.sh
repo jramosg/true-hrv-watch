@@ -62,7 +62,7 @@ case "$MODE:$DEVICE" in
         # optimization. The SDK still compiles and signs the final program.
         OPT_DIR="$ROOT_DIR/scripts/low-memory"
         if [[ ! -d "$OPT_DIR/node_modules/@markw65/monkeyc-optimizer" ]]; then
-            npm ci --prefix "$OPT_DIR" --ignore-scripts --no-audit --no-fund
+            pnpm --dir "$OPT_DIR" install --frozen-lockfile
         fi
         node "$OPT_DIR/generate.mjs" "$SDK_DIR" "$MODE" "$DEVICE"
         JUNGLE="$JUNGLE;$OUT_DIR/low-memory/sources.jungle"
