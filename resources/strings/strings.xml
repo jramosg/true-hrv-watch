@@ -267,14 +267,14 @@
         <string id="CloudNoServer">Set URL in app settings</string>
         <string id="CloudLinked">Linked - select to unlink</string>
         <string id="CloudPending">pending</string>
+        <string id="CloudBackfill">Backfilling...</string>
+        <string id="CloudPhoneOffline">Phone offline</string>
         <string id="CloudOutboxOverflow">Queue full - reading lost</string>
         <string id="CloudNotLinked">Not linked - select</string>
         <string id="CloudUnlinkConfirm">Unlink TrueHRV Cloud?</string>
         <string id="CloudLinkTitle">Link TrueHRV Cloud</string>
         <string id="CloudPlanLimit">Cloud: Plan limit</string>
-        <string id="CloudLinkWaiting">Uploads up to 75 days without RR</string>
-        <string id="CloudLinkDone">Linked!</string>
-        <string id="CloudLinkError">Could not link. Try again.</string>
+        <string id="CloudLinkStatus">Uploads up to 75 days without RR|Linked!|Could not link. Try again.</string>
         <string id="MenuSyncOk">Synced!</string>
         <string id="MenuSyncFail">Sync error</string>
         <string id="MenuSyncNone">All synced</string>

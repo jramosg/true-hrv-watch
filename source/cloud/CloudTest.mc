@@ -1098,6 +1098,161 @@ function cloudServerChangeIgnoresOldCallbacksAndQueue(logger as Test.Logger) as 
 }
 
 (:test, :cloudtest)
+function cloudBackfillStatusAndLabelsStayUnifiedWithSettingsAndSummary(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Cloud.clearToken();
+    Storage.setValue(Cloud.TOKEN_KEY, "bf-token");
+    Storage.setValue(Cloud.TOKEN_BASE_KEY, Cloud.baseUrl());
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+
+    var pending = ["bf-token", Cloud.baseUrl(), 1772774400, 0];
+    Storage.setValue(Cloud.BACKFILL_KEY, pending);
+    var worker = new CloudBackfill(pending);
+    Cloud._backfill = worker;
+
+    var st = [0, 99] as Array<Number>;
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var linked = uiText(Rez.Strings.CloudLinked);
+    var bfStr = uiText(Rez.Strings.CloudBackfill);
+    var backfillOk = st[0] == 7 && st[1] == 0
+        && linked.equals(Cloud.menuLabel())
+        && bfStr.equals(Cloud.syncMenuLabel());
+
+    // Plan limit and access errors override backfill in syncMenuLabel while menuLabel keeps link status.
+    Cloud.setPlanLimit(true);
+    var planStr = uiText(Rez.Strings.CloudPlanLimit);
+    var planOk = linked.equals(Cloud.menuLabel()) && planStr.equals(Cloud.syncMenuLabel());
+    Cloud.setPlanLimit(false);
+
+    Cloud._forbidden = true;
+    var failStr = uiText(Rez.Strings.MenuSyncFail);
+    var forbOk = linked.equals(Cloud.menuLabel()) && failStr.equals(Cloud.syncMenuLabel());
+    Cloud._forbidden = false;
+
+    // Non-empty outbox takes precedence over backfill.
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 50.0f;
+    Cloud.go(Cloud.OP_ENQUEUE, rec, new HrvModels.HrvMeasurementResult());
+    Cloud.go(Cloud.OP_STATUS, st, null);
+    var wantPend = "1 " + uiText(Rez.Strings.CloudPending);
+    var outboxOk = st[0] == 3 && st[1] == 1
+        && linked.equals(Cloud.menuLabel())
+        && wantPend.equals(Cloud.syncMenuLabel());
+
+    Cloud.clearToken();
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    return backfillOk && planOk && forbOk && outboxOk;
+}
+
+(:test, :cloudtest)
+function cloudManualSyncForceResumesBackfillAndTracksProgress(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Cloud.clearToken();
+    Storage.setValue(Cloud.TOKEN_KEY, "resume-token");
+    Storage.setValue(Cloud.TOKEN_BASE_KEY, Cloud.baseUrl());
+    Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+
+    var rec = new HrvModels.DailyRecord();
+    rec.date = "2026-03-05";
+    rec.ts = 1772688000;
+    rec.rmssd = 52.0f;
+    rec.lnRmssd = 3.95f;
+    rec.dur = 60;
+    rec.src = "BLE";
+    HistoryStore.saveHistoryOnly([rec] as Array<HrvModels.DailyRecord>);
+
+    var pending = ["resume-token", Cloud.baseUrl(), 1772774400, 0];
+    Storage.setValue(Cloud.BACKFILL_KEY, pending);
+    var worker = new CloudBackfill(pending);
+    Cloud._backfill = worker;
+
+    // Enter paused retry timer via 429.
+    worker.onResponse(429, null);
+    var hadTimer = worker.hasPendingRetry();
+
+    var item = new WatchUi.MenuItem("Sync Cloud", "...", :cloud_sync, null);
+    if (System.getDeviceSettings().phoneConnected) {
+        Cloud.go(Cloud.OP_MANUAL_SYNC, item, null);
+    } else {
+        Cloud._syncItem = item;
+        worker.forceResume();
+    }
+    var timerCleared = !worker.hasPendingRetry();
+
+    // Error callbacks update _syncItem and clear it.
+    Cloud._syncItem = item;
+    worker.onResponse(402, null);
+    var on402 = Cloud._syncItem == null
+        && (Application.loadResource(Rez.Strings.CloudPlanLimit) as String).equals(item.getSubLabel());
+    Cloud.setPlanLimit(false);
+
+    Cloud._syncItem = item;
+    worker.onResponse(403, null);
+    var on403 = Cloud._syncItem == null
+        && (Application.loadResource(Rez.Strings.MenuSyncFail) as String).equals(item.getSubLabel());
+    Cloud._forbidden = false;
+
+    // Final batch 200 completes backfill and updates _syncItem to MenuSyncOk.
+    worker.nextDays();
+    Cloud._syncItem = item;
+    worker.onResponse(200, {});
+    var doneOk = Cloud._backfill == null && Cloud._syncItem == null
+        && (Application.loadResource(Rez.Strings.MenuSyncOk) as String).equals(item.getSubLabel());
+
+    Cloud.clearToken();
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    Storage.deleteValue(HistoryStore.STORAGE_KEY);
+    return hadTimer && timerCleared && on402 && on403 && doneOk;
+}
+
+(:test, :cloudtest)
+function cloudSettingsMenuRowsSyncOnLinkAndUnlink(logger as Test.Logger) as Boolean {
+    Properties.setValue("cloudApiBase", "https://api.example.test");
+    Cloud.clearToken();
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+
+    var menu = SettingsMenu.createMenu();
+    var forgetBefore = menu.findItemById(:forget_sensor);
+    var cloudIdx = menu.findItemById(:cloud);
+    var unlinkedOk = cloudIdx >= 0
+        && menu.findItemById(:cloud_sync) < 0
+        && menu.findItemById(:cloud_restore) < 0
+        && menu.findItemById(:cloud_diagnostic) < 0
+        && forgetBefore >= 0;
+
+    // Simulate completing link and returning from CloudLinkView.
+    Storage.setValue(Cloud.TOKEN_BASE_KEY, Cloud.baseUrl());
+    Storage.setValue(Cloud.TOKEN_KEY, "menu-token");
+    Cloud.syncMenuRows();
+    var syncIdx = menu.findItemById(:cloud_sync);
+    var restoreIdx = menu.findItemById(:cloud_restore);
+    var diagIdx = menu.findItemById(:cloud_diagnostic);
+    var diagOk = HAS_OPTICAL_COMPARE ? (diagIdx == restoreIdx + 1) : (diagIdx < 0);
+    var linkedOk = syncIdx == cloudIdx + 1 && restoreIdx == syncIdx + 1
+        && diagOk && menu.findItemById(:forget_sensor) == forgetBefore;
+
+    // Confirming unlink removes linked Cloud rows and updates :cloud.
+    Cloud._unlinkItem = (cloudIdx >= 0) ? menu.getItem(cloudIdx) : null;
+    Cloud.unlinkConfirmed();
+    var cloudItem = (cloudIdx >= 0) ? menu.getItem(cloudIdx) : null;
+    var notLinked = uiText(Rez.Strings.CloudNotLinked);
+    var unlinkedAfterOk = menu.findItemById(:cloud_sync) < 0
+        && menu.findItemById(:cloud_restore) < 0
+        && menu.findItemById(:cloud_diagnostic) < 0
+        && menu.findItemById(:forget_sensor) == forgetBefore
+        && cloudItem != null && notLinked.equals(cloudItem.getSubLabel());
+
+    Cloud.go(Cloud.OP_MENU_ADD, null, null);
+    var detachedOk = Cloud._settingsMenu == null;
+
+    Storage.deleteValue(Cloud.HISTORY_CUTOFF_KEY);
+    return unlinkedOk && linkedOk && unlinkedAfterOk && detachedOk;
+}
+
+(:test, :cloudtest)
 function cloudSavesClearsAndUnlinksCheckinConfig(logger as Test.Logger) as Boolean {
     Storage.deleteValue(AppConfig.CHECKIN_CONFIG_STORE);
 
