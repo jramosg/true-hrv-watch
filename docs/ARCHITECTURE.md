@@ -25,8 +25,10 @@ stateDiagram-v2
     SEARCHING --> ERROR_NO_RR: Watch Sensor unavailable or no valid interval within 20 seconds
     SEARCHING --> ERROR_NO_RR: Unproven BLE device sends 15 packets without RR and ANT+ is unavailable
     ERROR_NO_RR --> SEARCHING: BLE cooldown expires
-    SEARCHING --> WARMUP: First RR received (warmup > 0)
-    SEARCHING --> RECORDING: First RR received (warmup = 0)
+    SEARCHING --> WARMUP: First valid RR beat (warmup > 0)
+    SEARCHING --> RECORDING: First valid RR beat (warmup = 0)
+    WARMUP --> SEARCHING: Link drops before first RR
+    RECORDING --> SEARCHING: Link drops before first RR
     WARMUP --> RECORDING: Warmup timer elapsed
     RECORDING --> STAND_UP: Ortho mode & supine complete (add FIT lap)
     RECORDING --> QUESTIONNAIRE: Morning complete (provisional eval & save FIT)

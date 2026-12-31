@@ -15,6 +15,31 @@ class MeasureView extends WatchUi.View {
     const STATE_STANDING = 4;
     const STATE_ERROR_NO_RR = 5;
 
+    const STATUS_ACT_NONE = 0;
+    const STATUS_ACT_ERROR_NO_RR = 1;
+    const STATUS_ACT_REVERT_SEARCH = 2;
+    const STATUS_ACT_SIGNAL_LOST = 3;
+
+    public static function nextStatusAction(
+        status as Number,
+        currentState as Number,
+        hadBeat as Boolean
+    ) as Number {
+        if (status == SensorManager.STATUS_ERROR_NO_RR) {
+            return STATUS_ACT_ERROR_NO_RR;
+        }
+        if (status == SensorManager.STATUS_SEARCHING) {
+            if ((currentState == STATE_WARMUP || currentState == STATE_RECORDING) && !hadBeat) {
+                return STATUS_ACT_REVERT_SEARCH;
+            }
+            if (currentState == STATE_WARMUP || currentState == STATE_RECORDING
+                    || currentState == STATE_STAND_UP || currentState == STATE_STANDING) {
+                return STATUS_ACT_SIGNAL_LOST;
+            }
+        }
+        return STATUS_ACT_NONE;
+    }
+
     private const STAND_TRANSITION_SEC = 15;
     private const SIGNAL_STALE_S = 5;
     // With no strap after HELP_AFTER_S seconds of searching, the search screen
@@ -289,7 +314,8 @@ class MeasureView extends WatchUi.View {
         _sensorSource = source;
         _sensorLabel = label;
 
-        if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
+        var act = nextStatusAction(status, _state, _hadBeat);
+        if (act == STATUS_ACT_ERROR_NO_RR) {
             if (!isActivePhase()) {
                 var wasErr = (_state == STATE_ERROR_NO_RR);
                 _state = STATE_ERROR_NO_RR;
@@ -308,7 +334,7 @@ class MeasureView extends WatchUi.View {
             _contactLost = false;
             _noBeatSec = 0;
             _dropAlerted = false;
-        } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && !_hadBeat) {
+        } else if (act == STATUS_ACT_REVERT_SEARCH) {
             var fit = _fitRecorder;
             if (fit != null) {
                 fit.discard();
@@ -329,7 +355,7 @@ class MeasureView extends WatchUi.View {
             _contactLost = false;
             _noBeatSec = 0;
             _dropAlerted = false;
-        } else if (status == _sensorMgr.STATUS_SEARCHING && isActivePhase()) {
+        } else if (act == STATUS_ACT_SIGNAL_LOST) {
             markSignalLost();
         }
         WatchUi.requestUpdate();
