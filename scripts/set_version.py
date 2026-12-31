@@ -28,6 +28,12 @@ UNICODE_ARROW_RE = re.compile(r"[\u2190-\u21ff\u27f0-\u27ff\u2900-\u297f]")
 FORBIDDEN_PROSE_CHARS = (
     ("\u2014", "em dash"),
     ("\u2013", "en dash"),
+    ("\u00ab", "left guillemet"),
+    ("\u00bb", "right guillemet"),
+    ("\u201c", "left double curly quote"),
+    ("\u201d", "right double curly quote"),
+    ("\u2018", "left single curly quote"),
+    ("\u2019", "right single curly quote"),
 )
 
 
@@ -63,7 +69,7 @@ def portal_text_files(v):
 
 
 def active_doc_files(v):
-    """Active documentation, store listing, and landing page files checked for dashes and Unicode arrows."""
+    """Active documentation, store listing, and landing page files checked for dashes, Unicode arrows, guillemets, and curly quotes."""
     return (
         "README.md",
         "PRIVACY.md",
@@ -80,7 +86,7 @@ def active_doc_files(v):
 
 
 def find_forbidden_prose_chars(text):
-    """Return a list of (line_no, char, label) for em dashes, en dashes, or Unicode arrows."""
+    """Return a list of (line_no, char, label) for em dashes, en dashes, Unicode arrows, guillemets, or curly quotes."""
     hits = []
     for line_no, line in enumerate(text.splitlines(), 1):
         for ch, desc in FORBIDDEN_PROSE_CHARS:

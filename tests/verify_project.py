@@ -301,12 +301,18 @@ def check_release_metadata(manifest_root):
                  "in PASTE_IN_PORTAL.txt")
             bad += 1
 
-    # Verify validate_portal_field rejects em dashes, en dashes, and Unicode arrows.
+    # Verify validate_portal_field rejects dashes, Unicode arrows, guillemets, and curly quotes.
     for sample, desc in (
         ("range 30\u2013200 bpm", "en dash"),
         ("clean\u2014signal", "em dash"),
         ("A \u2194 B", "Unicode bidirectional arrow"),
         ("A \u2192 B", "Unicode right arrow"),
+        ("quoted \u00abtext", "left guillemet"),
+        ("quoted text\u00bb", "right guillemet"),
+        ("\u201cquoted", "left double curly quote"),
+        ("quoted\u201d", "right double curly quote"),
+        ("\u2018quoted", "left single curly quote"),
+        ("quoted\u2019", "right single curly quote"),
     ):
         try:
             sv.validate_portal_field("test-sample", sample)
@@ -316,7 +322,7 @@ def check_release_metadata(manifest_root):
             fail(f"validate_portal_field failed to reject {desc} ({sample!r})")
             bad += 1
 
-    # Reject em dashes, en dashes, and Unicode arrows in all active documentation and store files.
+    # Reject dashes, Unicode arrows, guillemets, and curly quotes in all active documentation and store files.
     prose_bad = 0
     for rel in sv.active_doc_files(version):
         path = os.path.join(ROOT, rel)
@@ -332,7 +338,7 @@ def check_release_metadata(manifest_root):
     if not bad:
         ok(f"App version {version} consistent across manifest, store/<version> portal bundles, privacy, docs, and CHANGELOG")
     if not prose_bad:
-        ok(f"Prose punctuation check passed (0 em dashes, en dashes, or Unicode arrows across {len(sv.active_doc_files(version))} active docs and store portal fields)")
+        ok(f"Prose punctuation check passed (0 dashes, Unicode arrows, guillemets, or curly quotes across {len(sv.active_doc_files(version))} active docs and store portal fields)")
 
 
 def check_monkeyc_hygiene(watch_ids):

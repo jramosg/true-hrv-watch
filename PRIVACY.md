@@ -380,7 +380,7 @@ datos directamente:
   de la app; y elimina sesiones concretas o tu cuenta completa de TrueHRV Cloud
   desde la web. Eliminar en el reloj solo borra la lectura del reloj: las copias
   en Garmin Connect, Intervals.icu y TrueHRV Cloud permanecen hasta borrarlas
-  allí, y «Restaurar desde Intervals» puede recuperar un día ya subido.
+  allí, y "Restaurar desde Intervals" puede recuperar un día ya subido.
 - **Retirar el consentimiento.** Todas las funciones opcionales (guardado FIT,
   sincronización con Intervals.icu, vinculación con TrueHRV Cloud, cuestionario
   y etiquetas) son voluntarias o se pueden omitir y desactivar en cualquier
