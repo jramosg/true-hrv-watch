@@ -286,6 +286,46 @@ function bleLockSavesImmediateAndLateNamesOncePerRun(logger as Test.Logger) as B
 }
 
 (:test)
+function bleLockUpgradesShortenedSavedNameToGapName(logger as Test.Logger) as Boolean {
+    AppConfig.clearPreferredSensors();
+
+    var spy = new SensorGapSpyDelegate();
+    var mgr = new SensorManager(spy);
+
+    mgr.start(-1);
+    mgr.onBleConnected("Polar H10");
+    mgr.onBleBeat(60, 980.0f);
+    Test.assertMessage(
+        AppConfig.getPreferredBleName().equals("Polar H10"),
+        "shortened scan name saved on first valid RR"
+    );
+
+    // Longer GAP name starting with the saved shortened name upgrades AppConfig.
+    mgr.onBleConnected("Polar H10 8C1E2F");
+    mgr.onBleBeat(61, 970.0f);
+    Test.assertMessage(
+        AppConfig.getPreferredBleName().equals("Polar H10 8C1E2F"),
+        "expanded GAP name upgrades saved BLE name"
+    );
+    Test.assertMessage(
+        mgr.getSensorLabel().equals("Polar H10 8C1E2F"),
+        "sensor label reflects upgraded GAP name"
+    );
+
+    // Unrelated rename after upgrade is still ignored.
+    mgr.onBleConnected("Wahoo TICKR 9999");
+    mgr.onBleBeat(62, 960.0f);
+    Test.assertMessage(
+        AppConfig.getPreferredBleName().equals("Polar H10 8C1E2F"),
+        "unrelated BLE rename ignored after GAP upgrade"
+    );
+
+    mgr.dispose();
+    AppConfig.clearPreferredSensors();
+    return true;
+}
+
+(:test)
 function antIdPersistsOnlyAfterAntRrLock(logger as Test.Logger) as Boolean {
     AppConfig.clearPreferredSensors();
 

@@ -127,8 +127,14 @@ function bleNameMatchesExactAndPrefix(logger as Test.Logger) as Boolean {
         bleNameMatches("Po", "Polar H10 8C1E2F") == BLE_MATCH_NONE,
         "too-short prefix");
     Test.assertMessage(
-        bleNameMatches("Polar H10 8C1E2F", "Polar H10") == BLE_MATCH_NONE,
-        "saved model alone cannot identify a serial");
+        bleNameMatches("Polar H10 8C1E2F", "Polar H10") == BLE_MATCH_EXACT,
+        "expanded GAP name matches saved prefix (>= 5 chars)");
+    Test.assertMessage(
+        bleNameMatches("Polar H10 8C1E2F", "Polar") == BLE_MATCH_EXACT,
+        "expanded GAP name matches 5-char saved prefix");
+    Test.assertMessage(
+        bleNameMatches("Polar H10 8C1E2F", "Pola") == BLE_MATCH_NONE,
+        "saved prefix shorter than 5 chars rejected");
     Test.assertMessage(
         bleNameMatches("Polar H10 111111", "Polar H10 8C1E2F") == BLE_MATCH_NONE,
         "different serial");
@@ -165,20 +171,18 @@ function bleSharedPrefixRetry(logger as Test.Logger) as Boolean {
 
 (:test)
 function blePrefixVerificationBounded(logger as Test.Logger) as Boolean {
-    Test.assertMessage(bleShouldVerifyName(BLE_MATCH_PREFIX, 0), "prefix verified at 0s");
-    Test.assertMessage(
-        bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S - 1),
-        "prefix verified just before window end");
-    Test.assertMessage(
-        !bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S),
-        "prefix verification window closed at BLE_VERIFY_S");
-    Test.assertMessage(
-        !bleShouldVerifyName(BLE_MATCH_PREFIX, BLE_VERIFY_S + 10),
-        "prefix verification window closed after BLE_VERIFY_S");
-    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_EXACT, 0), "exact never verifies");
-    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_EXACT, BLE_VERIFY_S), "exact after window");
-    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_NONE, 0), "none never verifies");
-    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_NONE, BLE_VERIFY_S), "none after window");
+    // During the BLE pin window (hasPreferred == true), shortened-prefix
+    // advertisements stay eligible for GAP verification without a 20 s lockout.
+    Test.assertMessage(bleShouldVerifyName(BLE_MATCH_PREFIX, true), "prefix verified while pinned");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_EXACT, true), "exact never verifies while pinned");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_NONE, true), "none never verifies while pinned");
+
+    // After BLE widening (hasPreferred == false), no prefix verification is needed
+    // and any HR-advertising strap connects directly.
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_PREFIX, false), "prefix does not verify when widened");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_EXACT, false), "exact does not verify when widened");
+    Test.assertMessage(!bleShouldVerifyName(BLE_MATCH_NONE, false), "none does not verify when widened");
+    Test.assertMessage(bleNameMatches("Polar H10 999999", "") == BLE_MATCH_NONE, "widened preferred matches none");
     return true;
 }
 

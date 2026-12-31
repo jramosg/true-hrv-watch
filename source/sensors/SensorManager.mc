@@ -10,6 +10,7 @@ class SensorManager {
     // Seconds an ANT+ search for the saved strap runs before it is widened to
     // any ANT+ heart rate strap: a little over one low-priority search (25 s).
     private const ANT_PIN_S = 30;
+    private const BLE_PIN_S = 30;
     private const MAINTAIN_EVERY_S = 10;
     private const BLE_NO_RR_COOLDOWN_S = 15;
     private const BLE_NO_RR_MAX_COOLDOWN_S = 60;
@@ -28,12 +29,16 @@ class SensorManager {
     private var _bleNoRrCooldownS as Number = 0;
     private var _bleNoRrCount as Number = 0;
     private var _bleGapOpen as Boolean = false;
-    private var _savedBleThisRun as Boolean = false;
+    private var _savedBleName as String = "";
     private var _rememberSensor as Boolean = true;
     // ANT+ device number searched for: the saved strap, or 0 for any strap.
     private var _antId as Number = 0;
     private var _antPinT as Number = 0;
     private var _antPinReady as Boolean = false;
+    // BLE strap name searched for: the saved strap, or "" for any strap.
+    private var _bleName as String = "";
+    private var _blePinT as Number = 0;
+    private var _blePinReady as Boolean = false;
     private var _lastAntErr as Number = ANT_E_NONE;
     private var _lastBleErr as Number = BLE_E_NONE;
 
@@ -56,13 +61,18 @@ class SensorManager {
         _bleNoRrCooldownS = 0;
         _bleNoRrCount = 0;
         _bleGapOpen = false;
-        _savedBleThisRun = false;
+        _savedBleName = "";
         _lastAntErr = ANT_E_NONE;
         _lastBleErr = BLE_E_NONE;
         if (mode != HrvModels.SENSOR_WATCH && !_antPinReady) {
             _antId = AppConfig.getPreferredAntId();
             _antPinT = 0;
             _antPinReady = true;
+        }
+        if (mode != HrvModels.SENSOR_WATCH && !_blePinReady) {
+            _bleName = AppConfig.getPreferredBleName();
+            _blePinT = 0;
+            _blePinReady = true;
         }
 
         if (mode == HrvModels.SENSOR_WATCH) {
@@ -220,9 +230,20 @@ class SensorManager {
         return ANT_PIN_S - _antPinT;
     }
 
+    public function getPinnedBleName() as String {
+        return _bleName;
+    }
+
+    public function getBlePinRemainingSec() as Number {
+        if (_bleName.length() == 0 || !isBleActive() || _blePinT >= BLE_PIN_S) {
+            return 0;
+        }
+        return BLE_PIN_S - _blePinT;
+    }
+
     // Once a second while measuring: the BLE receiver's watchdog, periodic
-    // revival of dead receivers (including after lock), and the time limit
-    // of an ANT+ search pinned to the saved strap.
+    // revival of dead receivers (including after lock), and the time limits
+    // of ANT+ and BLE searches pinned to saved straps.
     public function tick() as Void {
         if (!_running) {
             return;
@@ -249,6 +270,7 @@ class SensorManager {
             openReceivers();
         }
         widenAntSearch();
+        widenBleSearch();
     }
 
     // A saved ANT+ device number pins the search to that one strap, so a new
@@ -273,6 +295,25 @@ class SensorManager {
         startAnt();
     }
 
+    // A saved BLE strap name pins scanning to that strap, so a replaced strap
+    // would stall on Searching Strap until the user chose "Forget Paired
+    // Sensor". When the saved strap has not streamed for BLE_PIN_S seconds,
+    // widen BLE scanning to any HR-advertising strap without clearing AppConfig
+    // until a new strap delivers valid RR intervals.
+    private function widenBleSearch() as Void {
+        var b = _ble;
+        if (!_running || _bleName.length() == 0 || b == null || !b.isRunning()
+                || b.getPhase() == BLE_STREAM || _lockedSource.length() > 0) {
+            return;
+        }
+        _blePinT += 1;
+        if (_blePinT < BLE_PIN_S) {
+            return;
+        }
+        _bleName = "";
+        b.widenSearch();
+    }
+
     private function startAnt() as Void {
         var ant = new AntHrmReceiver(self);
         if (ant.start(_antId)) {
@@ -284,7 +325,7 @@ class SensorManager {
 
     private function startBle() as Void {
         var ble = new BleHrmReceiver(self);
-        if (ble.start(AppConfig.getPreferredBleName())) {
+        if (ble.start(_bleName)) {
             _ble = ble;
         } else {
             var err = ble.getLastError();
@@ -413,9 +454,17 @@ class SensorManager {
                 var b = _ble;
                 var label = (b != null) ? b.getDeviceLabel() : _sensorLabel;
                 _sensorLabel = label;
-                if (_rememberSensor && !_savedBleThisRun && label.length() > 0 && !label.equals("BLE HRM")) {
-                    AppConfig.setPreferredBleName(label);
-                    _savedBleThisRun = true;
+                if (label.length() > 0 && !label.equals("BLE HRM")) {
+                    var canSave = (_savedBleName.length() == 0)
+                        || (label.length() > _savedBleName.length()
+                            && label.find(_savedBleName) == 0);
+                    if (canSave) {
+                        _bleName = label;
+                        if (_rememberSensor) {
+                            AppConfig.setPreferredBleName(label);
+                        }
+                        _savedBleName = label;
+                    }
                 }
             }
             var d = _delegate;
@@ -467,6 +516,7 @@ class SensorManager {
                 : bleNameMatches(label, AppConfig.getPreferredBleName()) == BLE_MATCH_EXACT;
             if (wasPreferred) {
                 AppConfig.clearPreferredBleName();
+                _bleName = "";
             }
             // In AUTO mode, revert to searching if ANT+ is still active
             if (_ant != null) {
