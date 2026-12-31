@@ -1090,7 +1090,7 @@ module Cloud {
 
     function menuLabel() as String {
         if (baseUrl().length() == 0) {
-            return uiText(Rez.Strings.CloudNoServer);
+            return uiText(Rez.Strings.MenuSyncFail);
         }
         if (!isLinked()) {
             return uiText(Rez.Strings.CloudNotLinked);

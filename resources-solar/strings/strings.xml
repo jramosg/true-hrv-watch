@@ -30,6 +30,7 @@
         <string id="PoorSignalTitle">Excluded</string>
         <string id="SummaryDetailsTitle">Data</string>
         <string id="HistoryTitle">Log</string>
+        <string id="HistoryLegend">O:Ort #:Tag *S</string>
         <string id="MeasureWarmup">Settling</string>
         <string id="InsightsTitle">Tags</string>
         <string id="TrendsTitle">$1$d trend</string>

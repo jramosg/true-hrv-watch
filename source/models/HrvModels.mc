@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Lang;
 import Toybox.Time;
 
@@ -111,11 +112,26 @@ module HrvModels {
     }
 
     function formatTagsShort(tags as Number) as String {
-        if (tags == 0) { return ""; }
-        return joinTags(tags, ["Alc", "Sick", "Trv", "Hard", "Meal",
-            "Caff", "Inj", "Cyc", "Fuel"], ",");
+        if (tags == 0) {
+            return "";
+        }
+        var masks = tagBits();
+        var rest = Application.loadResource(Rez.Strings.TagShortList) as String;
+        var out = "";
+        for (var i = 0; i < masks.size(); i++) {
+            var sep = rest.find("|");
+            var tok = (sep != null) ? (rest.substring(0, sep) as String) : rest;
+            rest = (sep != null) ? (rest.substring(sep + 1, rest.length()) as String) : "";
+            if ((tags & masks[i]) != 0 && tok.length() > 0) {
+                if (out.length() > 0) { out += ","; }
+                out += tok;
+            }
+        }
+        return out;
     }
 
+    // Canonical English wire format written to Intervals.icu wellness comments
+    // and parsed back by IntervalsSync.mc and true-hrv-cloud.
     function formatTagsFull(tags as Number) as String {
         if (tags == 0) { return ""; }
         return joinTags(tags, tagNames(), ", ");

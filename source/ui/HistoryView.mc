@@ -19,6 +19,7 @@ class HistoryView extends WatchUi.View {
 
     private var _headerStr as String;
     private var _emptyStr as String;
+    private var _legendStr as String;
     (:regular)
     private var _hintStr as String = "";
 
@@ -28,6 +29,7 @@ class HistoryView extends WatchUi.View {
         View.initialize();
         _headerStr = uiText(Rez.Strings.HistoryTitle);
         _emptyStr = uiText(Rez.Strings.HistoryEmpty);
+        _legendStr = uiText(Rez.Strings.HistoryLegend);
         loadDeleteHint();
     }
 
@@ -245,14 +247,15 @@ class HistoryView extends WatchUi.View {
             if (rec.ortho) { leftTxt += " O"; }
             if (rec.tags != 0) { leftTxt += rec.ortho ? "#" : " #"; }
 
+            var syncMark = rec.synced ? "*" : "";
             var rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + "bpm";
             if (rec.synced) { rightTxt += " *"; }
 
             var leftW = dc.getTextWidthInPixels(leftTxt, Graphics.FONT_XTINY);
             if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW) {
-                rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + (rec.synced ? "*" : "");
+                rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + syncMark;
                 if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW) {
-                    rightTxt = rec.rmssd.format("%.0f") + "ms";
+                    rightTxt = rec.rmssd.format("%.0f") + "ms" + syncMark;
                 }
             }
 
@@ -275,6 +278,10 @@ class HistoryView extends WatchUi.View {
             }
             y += _rowStep;
         }
+
+        var legendY = Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.775f).toNumber();
+        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+        Theme.drawFitted(dc, legendY, Graphics.FONT_XTINY, _legendStr, null);
 
         drawDeleteHint(dc, h, fontH);
     }

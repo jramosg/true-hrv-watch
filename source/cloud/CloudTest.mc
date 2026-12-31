@@ -629,13 +629,20 @@ function cloudSettingsKeepLinkStatusAndSyncQueueOnSeparateRows(logger as Test.Lo
     Cloud.go(Cloud.OP_STATUS, st2, null);
     var wantPending = "2 " + (Application.loadResource(Rez.Strings.CloudPending) as String);
     var menu = SettingsMenu.createMenu();
-    var orderedIds = [:protocol, :duration, :ortho_phase, :warmup, :breathing,
-        :sensor_mode, :forget_sensor] as Array<Symbol>;
+    var timerId = (AppConfig.getProtocolType() == HrvModels.PROTOCOL_ORTHO)
+        ? :ortho_phase : :duration;
+    var orderedIds = [:protocol, timerId, :warmup, :breathing, :sensor_mode] as Array<Symbol>;
+    if (SettingsMenu.hasSavedSensor()) {
+        orderedIds.add(:forget_sensor);
+    }
     if (HAS_OPTICAL_COMPARE) {
         orderedIds.add(:optical_compare);
     }
-    orderedIds.addAll([:artifact, :readiness_metric, :watch_checkin, :save_fit,
-        :sync_now, :restore_intervals, :cloud, :cloud_sync, :cloud_restore]);
+    orderedIds.addAll([:artifact, :readiness_metric, :watch_checkin, :save_fit]);
+    if (AppConfig.isIntervalsEnabled()) {
+        orderedIds.addAll([:sync_now, :restore_intervals]);
+    }
+    orderedIds.addAll([:cloud, :cloud_sync, :cloud_restore]);
     if (HAS_OPTICAL_COMPARE) {
         orderedIds.add(:cloud_diagnostic);
     }

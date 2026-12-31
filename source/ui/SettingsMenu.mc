@@ -14,14 +14,16 @@ module SettingsMenu {
     function createMenu() as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => uiText(Rez.Strings.MenuTitle) });
 
-        addItem(menu, Rez.Strings.MenuProtocol, protocolLabel(AppConfig.getProtocolType()), :protocol);
-        addItem(menu, Rez.Strings.MenuDuration, AppConfig.getMeasureDurationSec().toString() + " s", :duration);
-        addItem(menu, Rez.Strings.MenuOrthoPhase, orthoLabel(AppConfig.getOrthoPhaseSec()), :ortho_phase);
+        var proto = AppConfig.getProtocolType();
+        addItem(menu, Rez.Strings.MenuProtocol, protocolLabel(proto), :protocol);
+        menu.addItem(protocolTimerItem(proto));
         addItem(menu, Rez.Strings.MeasureWarmup, AppConfig.getWarmupSec().toString() + " s", :warmup);
         addToggle(menu, Rez.Strings.MenuBreathing, :breathing, AppConfig.isGuidedBreathing());
 
         addItem(menu, Rez.Strings.MenuSensorMode, sensorModeLabel(AppConfig.getSensorMode()), :sensor_mode);
-        addItem(menu, Rez.Strings.MenuForgetSensor, savedSensorLabel(), :forget_sensor);
+        if (hasSavedSensor()) {
+            addItem(menu, Rez.Strings.MenuForgetSensor, savedSensorLabel(), :forget_sensor);
+        }
         if (HAS_OPTICAL_COMPARE) {
             addToggle(menu, Rez.Strings.SetOpticalCompare, :optical_compare, AppConfig.isOpticalCompareEnabled());
         }
@@ -31,11 +33,34 @@ module SettingsMenu {
         addToggle(menu, Rez.Strings.MenuWatchCheckin, :watch_checkin, AppConfig.isWatchCheckinEnabled());
         addToggle(menu, Rez.Strings.MenuSaveFit, :save_fit, AppConfig.isSaveFitActivity());
 
-        addItem(menu, Rez.Strings.MenuSyncNow, null, :sync_now);
-        addItem(menu, Rez.Strings.MenuRestoreIntervals, null, :restore_intervals);
+        if (AppConfig.isIntervalsEnabled()) {
+            addItem(menu, Rez.Strings.MenuSyncNow, null, :sync_now);
+            addItem(menu, Rez.Strings.MenuRestoreIntervals, null, :restore_intervals);
+        }
         Cloud.go(Cloud.OP_MENU_ADD, menu, null);
 
         return menu;
+    }
+
+    function protocolTimerItem(proto as Number) as WatchUi.MenuItem {
+        if (proto == HrvModels.PROTOCOL_ORTHO) {
+            return new WatchUi.MenuItem(
+                uiText(Rez.Strings.MenuOrthoPhase),
+                orthoLabel(AppConfig.getOrthoPhaseSec()),
+                :ortho_phase,
+                null
+            );
+        }
+        return new WatchUi.MenuItem(
+            uiText(Rez.Strings.MenuDuration),
+            AppConfig.getMeasureDurationSec().toString() + " s",
+            :duration,
+            null
+        );
+    }
+
+    function hasSavedSensor() as Boolean {
+        return AppConfig.getPreferredAntId() != 0 || AppConfig.getPreferredBleName().length() > 0;
     }
 
     function protocolLabel(proto as Number) as String {
@@ -84,6 +109,7 @@ module SettingsMenu {
 }
 
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
+    private var _menu as WatchUi.Menu2;
     private var _sync as IntervalsSync;
     private var _syncItem as WatchUi.MenuItem? = null;
     private var _restoreItem as WatchUi.MenuItem? = null;
@@ -92,8 +118,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     // The running restore reads Intervals.icu, not TrueHRV Cloud.
     private var _fromIntervals as Boolean = false;
 
-    public function initialize() {
+    public function initialize(menu as WatchUi.Menu2) {
         Menu2InputDelegate.initialize();
+        _menu = menu;
         _sync = new IntervalsSync();
     }
 
@@ -105,6 +132,14 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 ? HrvModels.PROTOCOL_ORTHO : HrvModels.PROTOCOL_MORNING;
             AppConfig.setProp("protocolType", nextP);
             item.setSubLabel(SettingsMenu.protocolLabel(nextP));
+            var timerIdx = _menu.findItemById(:duration);
+            if (timerIdx < 0) {
+                timerIdx = _menu.findItemById(:ortho_phase);
+            }
+            if (timerIdx >= 0) {
+                _menu.updateItem(SettingsMenu.protocolTimerItem(nextP), timerIdx);
+            }
+            WatchUi.requestUpdate();
         } else if (id == :duration) {
             var d = AppConfig.getMeasureDurationSec();
             var nextD = (d == 60) ? 90 : ((d == 90) ? 120 : ((d == 120) ? 180 : 60));
