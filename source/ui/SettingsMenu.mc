@@ -150,7 +150,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             if (res == 0) {
                 item.setSubLabel(uiText(Rez.Strings.MenuSyncNone));
             } else if (res < 0) {
-                item.setSubLabel(uiText(Rez.Strings.MenuSyncFail));
+                item.setSubLabel(IntervalsSync.errorLabel(_sync.lastError));
             } else {
                 item.setSubLabel("...");
             }
@@ -164,7 +164,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 _restoring = true;
                 item.setSubLabel("1/" + _sync.RESTORE_CHUNKS.toString() + "...");
             } else {
-                item.setSubLabel(uiText(Rez.Strings.MenuSyncFail));
+                item.setSubLabel(IntervalsSync.errorLabel(_sync.lastError));
             }
         } else if (id == :cloud || (HAS_OPTICAL_COMPARE && id == :cloud_diagnostic)) {
             Cloud.go(Cloud.OP_MENU_SELECT, item, null);
@@ -191,7 +191,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (si != null) {
             si.setSubLabel(ok
                 ? (uiText(Rez.Strings.MenuSyncOk))
-                : (uiText(Rez.Strings.MenuSyncFail)));
+                : IntervalsSync.errorLabel(_sync.lastError));
             WatchUi.requestUpdate();
         }
     }
@@ -218,10 +218,13 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                     : Rez.Strings.MenuRestoreNone) as String);
             }
         } else {
+            var errTxt = _fromIntervals
+                ? IntervalsSync.errorLabel(_sync.lastError)
+                : uiText(Rez.Strings.MenuSyncFail);
             if (restoredCount > 0) {
-                ri.setSubLabel("+" + restoredCount.toString() + " (" + (uiText(Rez.Strings.MenuSyncFail)) + ")");
+                ri.setSubLabel("+" + restoredCount.toString() + " (" + errTxt + ")");
             } else {
-                ri.setSubLabel(uiText(Rez.Strings.MenuSyncFail));
+                ri.setSubLabel(errTxt);
             }
         }
         WatchUi.requestUpdate();

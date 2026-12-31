@@ -20,6 +20,17 @@ module Cloud {
     const OP_STATUS = 11;
     const OP_MANUAL_SYNC = 12;
     const OP_DIAGNOSTIC = 13;
+    const OP_SET_STATUS_CB = 14;
+
+    const STATE_OFF = 0;
+    const STATE_UNLINKED = 1;
+    const STATE_OK = 2;
+    const STATE_PENDING = 3;
+    const STATE_PLAN_LIMIT = 4;
+    const STATE_RETRY_FAILED = 5;
+    const STATE_FORBIDDEN = 6;
+    const STATE_OFFLINE = 7;
+    const STATE_AUTH_EXPIRED = 8;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
     }

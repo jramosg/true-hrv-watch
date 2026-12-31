@@ -149,6 +149,16 @@ class IntervalsSync {
     const RESTORE_CHUNK_DAYS = 15;
     const RESTORE_CHUNKS = 5;
 
+    const ERR_NONE = 0;
+    const ERR_DISABLED = 1;
+    const ERR_NO_KEY = 2;
+    const ERR_OFFLINE = 3;
+    const ERR_AUTH = 4;
+    const ERR_RATE_LIMIT = 5;
+    const ERR_NETWORK = 6;
+
+    public var lastError as Number = ERR_NONE;
+
     private const MAX_BATCH = 15;
     private const WELLNESS_FIELDS = "id,TrueHrvRmssd,TrueHrvSdnn,TrueHrvRhr,hrv,hrvSDNN,restingHR,readiness,sleepQuality,fatigue,soreness,stress,comments";
 
@@ -185,10 +195,21 @@ class IntervalsSync {
     public function initialize() {
     }
 
+    public static function errorLabel(err as Number) as String {
+        if (err == ERR_DISABLED) { return Application.loadResource(Rez.Strings.SyncErrDisabled) as String; }
+        if (err == ERR_NO_KEY) { return Application.loadResource(Rez.Strings.SyncErrNoKey) as String; }
+        if (err == ERR_OFFLINE) { return Application.loadResource(Rez.Strings.SyncErrOffline) as String; }
+        if (err == ERR_AUTH) { return Application.loadResource(Rez.Strings.SyncErrAuth) as String; }
+        if (err == ERR_RATE_LIMIT) { return Application.loadResource(Rez.Strings.SyncErrRateLimit) as String; }
+        if (err == ERR_NETWORK) { return Application.loadResource(Rez.Strings.SyncErrNetwork) as String; }
+        return Application.loadResource(Rez.Strings.MenuSyncFail) as String;
+    }
+
     public function syncRecord(rec as HrvModels.DailyRecord, callback as Method?) as Boolean {
         if (_inFlight) {
             return false;
         }
+        lastError = ERR_NONE;
         _batchCount = 0;
         return startUpload(rec, callback, false);
     }
@@ -205,6 +226,7 @@ class IntervalsSync {
         if (_inFlight) {
             return 1;
         }
+        lastError = ERR_NONE;
         _sinceTs = sinceTs;
         var cap = batchCap();
         var pending = HistoryStore.getUnsynced();
@@ -288,7 +310,8 @@ class IntervalsSync {
         if (_inFlight) {
             return false;
         }
-        if (!canConnect()) {
+        lastError = ERR_NONE;
+        if (!checkPreconditions()) {
             return false;
         }
         _restoreCallback = callback;
@@ -303,19 +326,33 @@ class IntervalsSync {
         return fetchNextRestoreChunk();
     }
 
-    private function canConnect() as Boolean {
+    private function checkPreconditions() as Boolean {
         if (!AppConfig.isIntervalsEnabled()) {
+            lastError = ERR_DISABLED;
             return false;
         }
         var apiKey = AppConfig.getIntervalsApiKey();
         if (apiKey.length() == 0) {
+            lastError = ERR_NO_KEY;
             return false;
         }
         var devSettings = System.getDeviceSettings();
         if (!devSettings.phoneConnected) {
+            lastError = ERR_OFFLINE;
             return false;
         }
+        lastError = ERR_NONE;
         return true;
+    }
+
+    private function classifyHttpError(responseCode as Number) as Number {
+        if (responseCode == 401 || responseCode == 403) {
+            return ERR_AUTH;
+        }
+        if (responseCode == 429) {
+            return ERR_RATE_LIMIT;
+        }
+        return ERR_NETWORK;
     }
 
     private function buildBasicAuth(apiKey as String) as String {
@@ -345,7 +382,7 @@ class IntervalsSync {
     }
 
     private function startUpload(rec as HrvModels.DailyRecord, callback as Method?, batchMode as Boolean) as Boolean {
-        if (!canConnect()) {
+        if (!checkPreconditions()) {
             return false;
         }
         _pendingDate = rec.date;
@@ -378,6 +415,7 @@ class IntervalsSync {
             return true;
         } catch (ex) {
             _inFlight = false;
+            lastError = ERR_NETWORK;
             return false;
         }
     }
@@ -413,9 +451,10 @@ class IntervalsSync {
             }
             // No write over a day that could not be read: its notes would be
             // lost. The reading stays unsynced and the next try picks it up.
-            // Never the read's own code: a 200 that is not a list is no
+            // Never the read's own code if 2xx: a 200 that is not a list is no
             // proof the day holds the reading.
-            onWebResponse(-1, null);
+            var failCode = (responseCode == 200 || responseCode == 201 || responseCode == 204) ? -1 : responseCode;
+            onWebResponse(failCode, null);
             return;
         }
         var existing = null as String?;
@@ -571,6 +610,11 @@ class IntervalsSync {
         clearCustomRetry();
 
         var ok = (responseCode == 200 || responseCode == 201 || responseCode == 204);
+        if (ok) {
+            lastError = ERR_NONE;
+        } else {
+            lastError = classifyHttpError(responseCode);
+        }
         var marked = true;
         if (ok && pendingDate.length() > 0) {
             if (_batchMode) {
@@ -597,6 +641,9 @@ class IntervalsSync {
         if (_batchMode || _batchSynced.size() > 0) {
             if (!flushBatch()) {
                 ok = false;
+                if (lastError == ERR_NONE) {
+                    lastError = ERR_NETWORK;
+                }
             }
             clearBatchState();
         }
@@ -612,7 +659,7 @@ class IntervalsSync {
     }
 
     private function fetchNextRestoreChunk() as Boolean {
-        if (!canConnect()) {
+        if (!checkPreconditions()) {
             return false;
         }
         if (_restorePerDayMode) {
@@ -649,6 +696,7 @@ class IntervalsSync {
             return true;
         } catch (ex) {
             _inFlight = false;
+            lastError = ERR_NETWORK;
             return false;
         }
     }
@@ -667,16 +715,20 @@ class IntervalsSync {
 
         var ok = (responseCode == 200);
         if (ok) {
+            lastError = ERR_NONE;
             var chunkRecords = parseWellnessChunk(rawObj);
             restoreSeen += chunkRecords.size();
             if (chunkRecords.size() > 0) {
                 var added = HistoryStore.mergeImportedRecords(chunkRecords);
                 if (added < 0) {
                     ok = false;
+                    lastError = ERR_NETWORK;
                 } else {
                     _restoredTotal += added;
                 }
             }
+        } else {
+            lastError = classifyHttpError(responseCode);
         }
 
         if (ok) {
@@ -758,7 +810,7 @@ class IntervalsSync {
     }
 
     private function fetchRestoreDay(dateStr as String) as Boolean {
-        if (!canConnect()) {
+        if (!checkPreconditions()) {
             return false;
         }
 
@@ -780,6 +832,7 @@ class IntervalsSync {
             return true;
         } catch (ex) {
             _inFlight = false;
+            lastError = ERR_NETWORK;
             return false;
         }
     }
@@ -803,6 +856,7 @@ class IntervalsSync {
             return;
         }
 
+        lastError = classifyHttpError(responseCode);
         finishRestore(false);
     }
 

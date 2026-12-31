@@ -21,6 +21,7 @@ module Cloud {
     const OUTBOX_KEY = "cloud_outbox_v1";
     const OUTBOX_OVERFLOW_KEY = "cloud_outbox_overflow_v1";
     const PLAN_LIMIT_KEY = "cloud_plan_limit_v1";
+    const AUTH_EXPIRED_KEY = "cloud_auth_expired_v1";
     const BACKFILL_KEY = "cloud_backfill_v1";
     const HISTORY_CUTOFF_KEY = "cloud_history_cutoff_v1";
     const MAX_EVENTS = 640;
@@ -45,6 +46,17 @@ module Cloud {
     const OP_STATUS = 11;
     const OP_MANUAL_SYNC = 12;
     const OP_DIAGNOSTIC = 13;
+    const OP_SET_STATUS_CB = 14;
+
+    const STATE_OFF = 0;
+    const STATE_UNLINKED = 1;
+    const STATE_OK = 2;
+    const STATE_PENDING = 3;
+    const STATE_PLAN_LIMIT = 4;
+    const STATE_RETRY_FAILED = 5;
+    const STATE_FORBIDDEN = 6;
+    const STATE_OFFLINE = 7;
+    const STATE_AUTH_EXPIRED = 8;
 
     var _buf as ByteArray? = null;
     var _n as Number = 0;
@@ -63,6 +75,8 @@ module Cloud {
     var _syncItem as WatchUi.MenuItem? = null;
     var _outboxOverflow as Boolean = false;
     var _planLimit as Boolean = false;
+    var _authExpired as Boolean = false;
+    var _statusCb as Method? = null;
 
     function go(op as Number, a as Object?, b as Object?) as Void {
         if (op == OP_BEAT) {
@@ -93,7 +107,18 @@ module Cloud {
             uploadDiagnostic(a as Array, b as Method);
         } else if (op == OP_MANUAL_SYNC) {
             manualSync((a instanceof WatchUi.MenuItem) ? (a as WatchUi.MenuItem) : null);
+        } else if (op == OP_SET_STATUS_CB) {
+            _statusCb = a as Method?;
         }
+    }
+
+    function notifyStatus() as Void {
+        var cb = _statusCb;
+        if (cb != null) {
+            var pending = isLinked() ? readOutbox().size() : 0;
+            cb.invoke(statusCode(pending));
+        }
+        WatchUi.requestUpdate();
     }
 
     function writeStatus(out as Object?) as Void {
@@ -111,32 +136,39 @@ module Cloud {
         }
     }
 
-    // 0=unavailable, 1=unlinked, 2=linked/ok, 3=linked/pending,
-    // 4=linked/plan-limit, 5=linked/error, 6=linked/access denied
+    // 0=off, 1=unlinked, 2=linked/ok, 3=linked/pending,
+    // 4=linked/plan-limit, 5=linked/retry-failed, 6=linked/access denied,
+    // 7=linked/offline, 8=auth-expired
     function statusCode(pending as Number) as Number {
         if (baseUrl().length() == 0) {
-            return 0;
+            return STATE_OFF;
+        }
+        if (hasAuthExpired()) {
+            return STATE_AUTH_EXPIRED;
         }
         if (!isLinked()) {
-            return 1;
+            return STATE_UNLINKED;
         }
         if (hasPlanLimit()) {
-            return 4;
+            return STATE_PLAN_LIMIT;
         }
         if (_forbidden) {
-            return 6;
+            return STATE_FORBIDDEN;
         }
         var s = _sync;
-        if (_backfill != null || (s != null && s.isInFlight())) {
-            return 3;
+        if (s != null && s.isInFlight()) {
+            return STATE_PENDING;
         }
-        if (pending > 0) {
-            if (s != null && s.hasFailed()) {
-                return 5;
+        if (pending > 0 || _backfill != null) {
+            if (!System.getDeviceSettings().phoneConnected) {
+                return STATE_OFFLINE;
             }
-            return 3;
+            if (s != null && s.hasFailed()) {
+                return STATE_RETRY_FAILED;
+            }
+            return STATE_PENDING;
         }
-        return 2;
+        return STATE_OK;
     }
 
     function addMenuItem(menu as WatchUi.Menu2) as Void {
@@ -363,7 +395,11 @@ module Cloud {
         } catch (ex) {
             return false;
         }
+        setAuthExpired(false);
+        setPlanLimit(false);
+        _forbidden = false;
         startBackfill();
+        notifyStatus();
         return true;
     }
 
@@ -589,6 +625,33 @@ module Cloud {
                 Storage.setValue(PLAN_LIMIT_KEY, true);
             } else {
                 Storage.deleteValue(PLAN_LIMIT_KEY);
+            }
+        } catch (ex) {
+        }
+    }
+
+    function hasAuthExpired() as Boolean {
+        if (_authExpired) {
+            return true;
+        }
+        try {
+            var v = Storage.getValue(AUTH_EXPIRED_KEY);
+            if (v instanceof Boolean && (v as Boolean)) {
+                _authExpired = true;
+                return true;
+            }
+        } catch (ex) {
+        }
+        return false;
+    }
+
+    function setAuthExpired(flag as Boolean) as Void {
+        _authExpired = flag;
+        try {
+            if (flag) {
+                Storage.setValue(AUTH_EXPIRED_KEY, true);
+            } else {
+                Storage.deleteValue(AUTH_EXPIRED_KEY);
             }
         } catch (ex) {
         }
@@ -1082,6 +1145,10 @@ module Cloud {
         if (_forbidden) {
             return uiText(Rez.Strings.MenuSyncFail);
         }
+        var s = _sync;
+        if (s != null && s.hasFailed() && pending > 0) {
+            return uiText(Rez.Strings.CloudQueuedRetry);
+        }
         if (pending > 0) {
             return pending.toString() + " " + uiText(Rez.Strings.CloudPending);
         }
@@ -1091,6 +1158,9 @@ module Cloud {
     function menuLabel() as String {
         if (baseUrl().length() == 0) {
             return uiText(Rez.Strings.CloudNoServer);
+        }
+        if (hasAuthExpired()) {
+            return uiText(Rez.Strings.CloudAuthExpired);
         }
         if (!isLinked()) {
             return uiText(Rez.Strings.CloudNotLinked);
@@ -1103,11 +1173,12 @@ module Cloud {
     function unlinkConfirmed() as Void {
         var item = _unlinkItem;
         _unlinkItem = null;
+        setAuthExpired(false);
         clearToken();
         if (item != null) {
             item.setSubLabel(menuLabel());
         }
-        WatchUi.requestUpdate();
+        notifyStatus();
     }
 
     function onMenuSelect(item as WatchUi.MenuItem) as Void {
@@ -1133,7 +1204,8 @@ module Cloud {
             );
             return;
         }
-        WatchUi.pushView(new CloudLinkView(), new CloudLinkDelegate(item), WatchUi.SLIDE_LEFT);
+        var view = new CloudLinkView();
+        WatchUi.pushView(view, new CloudLinkDelegate(view, item), WatchUi.SLIDE_LEFT);
     }
 }
 
@@ -1195,6 +1267,7 @@ class CloudSync {
         if (!System.getDeviceSettings().phoneConnected) {
             Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
             scheduleRetry();
+            Cloud.notifyStatus();
             return;
         }
         var options = {
@@ -1226,7 +1299,7 @@ class CloudSync {
         if (_retries >= MAX_RETRIES) {
             _failed = true;
             Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
-            WatchUi.requestUpdate();
+            Cloud.notifyStatus();
             return;
         }
         _retries += 1;
@@ -1284,31 +1357,32 @@ class CloudSync {
             }
             if (Cloud.readOutbox().size() == 0) {
                 Cloud.finishSyncItem(Rez.Strings.MenuSyncOk);
-                WatchUi.requestUpdate();
+                Cloud.notifyStatus();
             } else {
                 Cloud.refreshSyncItem();
-                WatchUi.requestUpdate();
+                Cloud.notifyStatus();
                 flush();
             }
         } else if (responseCode == 401) {
             _failed = false;
             cancelRetry();
             Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
+            Cloud.setAuthExpired(true);
             Cloud.clearToken();
-            WatchUi.requestUpdate();
+            Cloud.notifyStatus();
         } else if (responseCode == 402) {
             _failed = false;
             cancelRetry();
             Cloud._forbidden = false;
             Cloud.setPlanLimit(true);
             Cloud.finishSyncItem(Rez.Strings.CloudPlanLimit);
-            WatchUi.requestUpdate();
+            Cloud.notifyStatus();
         } else if (responseCode == 403) {
             cancelRetry();
             Cloud.setPlanLimit(false);
             Cloud._forbidden = true;
             Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
-            WatchUi.requestUpdate();
+            Cloud.notifyStatus();
         } else {
             Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
             scheduleRetry();
@@ -1408,7 +1482,9 @@ class CloudRestore {
         if (responseCode == 401) {
             var cb = _cb;
             _cb = null;
+            Cloud.setAuthExpired(true);
             Cloud.clearToken();
+            Cloud.notifyStatus();
             if (cb != null) {
                 cb.invoke(true, false, _added, _idx, _chunks);
             }
@@ -1668,7 +1744,9 @@ class CloudBackfill {
         }
         if (responseCode == 401) {
             _records = null;
+            Cloud.setAuthExpired(true);
             Cloud.clearToken();
+            Cloud.notifyStatus();
         } else if (responseCode == 402) {
             _records = null;
             Cloud._forbidden = false;
@@ -1699,6 +1777,6 @@ class CloudBackfill {
             // Wait out the backend's one-minute window, also when offline.
             retry();
         }
-        WatchUi.requestUpdate();
+        Cloud.notifyStatus();
     }
 }
