@@ -65,16 +65,12 @@ class SummaryView extends WatchUi.View {
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
-        Theme.enableAA(dc);
-
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var cx = w / 2;
-        var cy = h / 2;
-        var minDim = (w < h) ? w : h;
-
-        dc.setColor(Theme.BG, Theme.BG);
-        dc.clear();
+        var g = Theme.prepareCanvas(dc, false);
+        var w = g[0];
+        var h = g[1];
+        var cx = g[2];
+        var cy = g[3];
+        var minDim = g[4];
 
         if (_page == 0) {
             drawMainPage(dc, cx, cy, h, minDim);
@@ -153,39 +149,11 @@ class SummaryView extends WatchUi.View {
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
-        var y = (h * 0.25f).toNumber();
-        var step = (h * 0.092f).toNumber();
+        var rows = [] as Array<Array<String> >;
+        appendDetailsRows(rows, false);
+        drawRowList(dc, leftX, rightX, (h * 0.25f).toNumber(), (h * 0.092f).toNumber(), rows, -1, null);
 
-        drawRow(dc, leftX, rightX, y, todayLabel(), BaselineEngine.displayValue(_status.decToday, _status.metric));
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryBaseline7d),
-            BaselineEngine.displayValue(_status.decBase7, _status.metric));
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryNormal60d),
-            BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric));
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.FitSdnnLabel), _result.sdnn.format("%.1f") + " ms");
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.FitPnn50Label), _result.pnn50.format("%.1f") + "%");
-
-        if (_record.tags != 0) {
-            Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
-            y += step;
-            var tStr = HrvModels.formatTagsShort(_record.tags);
-            if (tStr.length() > 14) {
-                var sub = tStr.substring(0, 14);
-                if (sub != null) { tStr = sub; }
-            }
-            drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryTags), tStr);
-        }
-
-        var fitTxt = _fitSaved
-            ? (uiText(Rez.Strings.SummaryFitSaved))
-            : (uiText(Rez.Strings.SummaryFitOff));
+        var fitTxt = formatFitText();
         var cs = cloudStatus();
         var syncTxt = syncStatusLabel(cs);
 
@@ -235,33 +203,9 @@ class SummaryView extends WatchUi.View {
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
-        var y = (h * 0.28f).toNumber();
-        var step = (h * 0.112f).toNumber();
-
-        var cvTxt = _status.cv7Valid
-            ? (_status.cv7.format("%.1f") + "%")
-            : (uiText(Rez.Strings.SummaryCvNa));
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryCv7), cvTxt);
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        var ratioTxt = (_result.meanRr > 0.0f)
-            ? (((_result.rmssd / _result.meanRr) * 100.0f).format("%.1f") + "%")
-            : "--";
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryRmssdRr), ratioTxt);
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryRhr7d),
-            _status.rhr7d.format("%.1f") + " bpm");
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        var rhr60Txt = (_status.daysCollected >= 2)
-            ? (_status.rhrMean60d.format("%.1f") + "+/-" + _status.rhrSd60d.format("%.1f"))
-            : (_status.rhrMean60d.format("%.1f") + " bpm");
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryRhr60d), rhr60Txt);
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryBaselineDays),
-            _status.daysCollected.toString());
+        var rows = [] as Array<Array<String> >;
+        appendContextRows(rows);
+        drawRowList(dc, leftX, rightX, (h * 0.28f).toNumber(), (h * 0.112f).toNumber(), rows, -1, null);
     }
 
     private function drawOrthoPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
@@ -278,35 +222,101 @@ class SummaryView extends WatchUi.View {
         var y = (h * (hasOrthoRef ? 0.25f : 0.28f)).toNumber();
         var step = (h * (hasOrthoRef ? 0.096f : 0.112f)).toNumber();
 
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummarySupine),
-            _result.rmssd.format("%.0f") + "ms / " + _result.rhr.format("%.0f") + "bpm");
-        y = nextRow(dc, leftX, rightX, y, step);
+        var rows = [] as Array<Array<String> >;
+        appendOrthoRows(rows, false);
 
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryStanding),
-            _result.standRmssd.format("%.0f") + "ms / " + _result.standHr.format("%.0f") + "bpm");
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryPeakHr),
-            _result.peakStandHr.toString() + " bpm");
-        y = nextRow(dc, leftX, rightX, y, step);
-
-        var sign = (_result.orthoDeltaHr >= 0.0f) ? "+" : "";
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryDeltaHr),
-            sign + _result.orthoDeltaHr.format("%.0f") + " bpm");
-
+        var cmpTxt = null as String?;
         if (hasOrthoRef) {
             var dDiff = Math.round(_result.orthoDeltaHr - _status.orthoDhrMean60d).toNumber();
             var dSign = (dDiff > 0) ? "+" : "";
-            var cmpTxt = dSign + dDiff.toString() + " " + (uiText(Rez.Strings.SummaryOrthoVsAvg));
-            y += (step * 0.85f).toNumber();
-            dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(rightX, y, Graphics.FONT_XTINY, cmpTxt, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            cmpTxt = dSign + dDiff.toString() + " " + uiText(Rez.Strings.SummaryOrthoVsAvg);
         }
+        drawRowList(dc, leftX, rightX, y, step, rows, hasOrthoRef ? 3 : -1, cmpTxt);
+    }
 
-        y = nextRow(dc, leftX, rightX, y, step);
+    private function appendDetailsRows(rows as Array<Array<String> >, compact as Boolean) as Void {
+        rows.add([todayLabel(), BaselineEngine.displayValue(_status.decToday, _status.metric)]);
+        rows.add([uiText(Rez.Strings.SummaryBaseline7d),
+            BaselineEngine.displayValue(_status.decBase7, _status.metric)]);
+        rows.add([uiText(Rez.Strings.SummaryNormal60d),
+            BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric)]);
+        rows.add([uiText(Rez.Strings.FitSdnnLabel), _result.sdnn.format("%.1f") + " ms"]);
+        rows.add([uiText(Rez.Strings.FitPnn50Label), _result.pnn50.format("%.1f") + "%"]);
+        if (_record.tags != 0) {
+            var tStr = HrvModels.formatTagsShort(_record.tags);
+            if (!compact && tStr.length() > 14) {
+                var sub = tStr.substring(0, 14);
+                if (sub != null) { tStr = sub; }
+            }
+            rows.add([uiText(Rez.Strings.SummaryTags), tStr]);
+        }
+    }
 
-        drawRow(dc, leftX, rightX, y, uiText(Rez.Strings.SummaryOrthoRatio),
-            _result.orthoRmssdRatio.format("%.2f") + "x");
+    private function appendContextRows(rows as Array<Array<String> >) as Void {
+        var cvTxt = _status.cv7Valid
+            ? (_status.cv7.format("%.1f") + "%")
+            : uiText(Rez.Strings.SummaryCvNa);
+        rows.add([uiText(Rez.Strings.SummaryCv7), cvTxt]);
+
+        var ratioTxt = (_result.meanRr > 0.0f)
+            ? (((_result.rmssd / _result.meanRr) * 100.0f).format("%.1f") + "%")
+            : "--";
+        rows.add([uiText(Rez.Strings.SummaryRmssdRr), ratioTxt]);
+        rows.add([uiText(Rez.Strings.SummaryRhr7d), _status.rhr7d.format("%.1f") + " bpm"]);
+
+        var rhr60Txt = (_status.daysCollected >= 2)
+            ? (_status.rhrMean60d.format("%.1f") + "+/-" + _status.rhrSd60d.format("%.1f"))
+            : (_status.rhrMean60d.format("%.1f") + " bpm");
+        rows.add([uiText(Rez.Strings.SummaryRhr60d), rhr60Txt]);
+        rows.add([uiText(Rez.Strings.SummaryBaselineDays), _status.daysCollected.toString()]);
+    }
+
+    private function appendOrthoRows(rows as Array<Array<String> >, compact as Boolean) as Void {
+        var sep = compact ? "ms/" : "ms / ";
+        var unit = compact ? "" : "bpm";
+        rows.add([uiText(Rez.Strings.SummarySupine),
+            _result.rmssd.format("%.0f") + sep + _result.rhr.format("%.0f") + unit]);
+        rows.add([uiText(Rez.Strings.SummaryStanding),
+            _result.standRmssd.format("%.0f") + sep + _result.standHr.format("%.0f") + unit]);
+        rows.add([uiText(Rez.Strings.SummaryPeakHr),
+            _result.peakStandHr.toString() + " bpm"]);
+        var sign = (_result.orthoDeltaHr >= 0.0f) ? "+" : "";
+        rows.add([uiText(Rez.Strings.SummaryDeltaHr),
+            sign + _result.orthoDeltaHr.format("%.0f") + " bpm"]);
+        rows.add([uiText(Rez.Strings.SummaryOrthoRatio),
+            _result.orthoRmssdRatio.format("%.2f") + "x"]);
+    }
+
+    private function formatFitText() as String {
+        return _fitSaved
+            ? uiText(Rez.Strings.SummaryFitSaved)
+            : uiText(Rez.Strings.SummaryFitOff);
+    }
+
+    private function drawRowList(
+        dc as Graphics.Dc,
+        leftX as Number,
+        rightX as Number,
+        startY as Number,
+        step as Number,
+        rows as Array<Array<String> >,
+        subIdx as Number,
+        subText as String?
+    ) as Void {
+        var y = startY;
+        var count = rows.size();
+        for (var i = 0; i < count; i++) {
+            drawRow(dc, leftX, rightX, y, rows[i][0], rows[i][1]);
+            if (subText != null && i == subIdx) {
+                y += (step * 0.85f).toNumber();
+                dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(rightX, y, Graphics.FONT_XTINY, subText, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+            if (i < count - 1) {
+                Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+                y += step;
+            }
+        }
     }
 
     // Every row of the details, context and orthostatic pages as [label, value],
@@ -323,34 +333,12 @@ class SummaryView extends WatchUi.View {
     (:solar)
     private function compactRows() as Array<Array<String> > {
         var rows = [] as Array<Array<String> >;
-        rows.add([todayLabel(), BaselineEngine.displayValue(_status.decToday, _status.metric)]);
-        rows.add([uiText(Rez.Strings.SummaryBaseline7d),
-            BaselineEngine.displayValue(_status.decBase7, _status.metric)]);
-        rows.add([uiText(Rez.Strings.SummaryNormal60d),
-            BaselineEngine.displayRange(_status.decSwcLow, _status.decSwcHigh, _status.metric)]);
-        rows.add([uiText(Rez.Strings.FitSdnnLabel), _result.sdnn.format("%.1f") + " ms"]);
-        rows.add([uiText(Rez.Strings.FitPnn50Label), _result.pnn50.format("%.1f") + "%"]);
-        if (_record.tags != 0) {
-            rows.add([uiText(Rez.Strings.SummaryTags), HrvModels.formatTagsShort(_record.tags)]);
-        }
-        rows.add([uiText(Rez.Strings.SummaryCv7),
-            _status.cv7Valid ? (_status.cv7.format("%.1f") + "%") : (uiText(Rez.Strings.SummaryCvNa))]);
-        rows.add([uiText(Rez.Strings.SummaryRmssdRr),
-            (_result.meanRr > 0.0f) ? (((_result.rmssd / _result.meanRr) * 100.0f).format("%.1f") + "%") : "--"]);
-        rows.add([uiText(Rez.Strings.SummaryRhr7d), _status.rhr7d.format("%.1f") + " bpm"]);
-        rows.add([uiText(Rez.Strings.SummaryRhr60d),
-            _status.rhrMean60d.format("%.1f") + " bpm"]);
-        rows.add([uiText(Rez.Strings.SummaryBaselineDays), _status.daysCollected.toString()]);
+        appendDetailsRows(rows, true);
+        appendContextRows(rows);
         if (_result.isOrthostatic) {
-            var sign = (_result.orthoDeltaHr >= 0.0f) ? "+" : "";
-            rows.add([uiText(Rez.Strings.SummarySupine), _result.rmssd.format("%.0f") + "ms/" + _result.rhr.format("%.0f")]);
-            rows.add([uiText(Rez.Strings.SummaryStanding), _result.standRmssd.format("%.0f") + "ms/" + _result.standHr.format("%.0f")]);
-            rows.add([uiText(Rez.Strings.SummaryPeakHr), _result.peakStandHr.toString() + " bpm"]);
-            rows.add([uiText(Rez.Strings.SummaryDeltaHr), sign + _result.orthoDeltaHr.format("%.0f") + " bpm"]);
-            rows.add([uiText(Rez.Strings.SummaryOrthoRatio), _result.orthoRmssdRatio.format("%.2f") + "x"]);
+            appendOrthoRows(rows, true);
         }
-        rows.add([_fitSaved ? (uiText(Rez.Strings.SummaryFitSaved)) : (uiText(Rez.Strings.SummaryFitOff)),
-            syncStatusLabel(cloudStatus())]);
+        rows.add([formatFitText(), syncStatusLabel(cloudStatus())]);
         return rows;
     }
 
@@ -371,12 +359,6 @@ class SummaryView extends WatchUi.View {
             if (inset < 0) { inset = 0; }
             drawRow(dc, 10 + inset, w - 10 - inset, y, rows[first + i][0], rows[first + i][1]);
         }
-    }
-
-    private function nextRow(dc as Graphics.Dc, left as Number, right as Number,
-            y as Number, step as Number) as Number {
-        Theme.drawDivider(dc, left, right, y + (step / 2));
-        return y + step;
     }
 
     private function drawRow(dc as Graphics.Dc, lx as Number, rx as Number, y as Number, label as String, val as String) as Void {
