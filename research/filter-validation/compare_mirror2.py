@@ -40,7 +40,7 @@ def fuzz_stream(rng):
     out = []
     x = rng.uniform(550, 1500)
     ph = rng.random()
-    for i in range(n):
+    for _i in range(n):
         if style == "walk":
             x += rng.gauss(0, 25); x = min(max(x, 400), 1800); v = x
         elif style == "rsa":
@@ -68,7 +68,7 @@ for name in S:
         streams.append((name, gen.clean_stream(spec["clean"])))
         if spec["stream"] is not None: streams.append((name, spec["stream"]))
 rng = random.Random("fuzz")
-for i in range(n_fz): streams.append(("fuzz", fuzz_stream(rng)))
+for _i in range(n_fz): streams.append(("fuzz", fuzz_stream(rng)))
 
 tot_beats = 0
 for label, f32 in (("port in float64 vs RefHrvCalc (logic check)", False),
@@ -80,14 +80,14 @@ for label, f32 in (("port in float64 vs RefHrvCalc (logic check)", False),
             ra, rr_, rp, rart, rtot = run_ref(thr, st)
             pa, pr_, pp, part, ptot = run_port(thr, st, f32)
             tot_beats += len(ra)
-            nd = sum(1 for x, y in zip(ra, pa) if x != y)
+            nd = sum(1 for x, y in zip(ra, pa, strict=False) if x != y)
             rel = abs(rr_ - pr_) / rr_ if rr_ > 0 else abs(pr_)
             if nd or rel > 1e-6 or rp != pp or rart != part:
                 div_streams += 1; div_beats += nd; byname[name.split('_')[0]] += 1
                 if rel > 1e-6: rm_div += 1
                 maxrel = max(maxrel, rel)
                 if len(ex) < 3:
-                    i = next((k for k, (x, y) in enumerate(zip(ra, pa)) if x != y), None)
+                    i = next((k for k, (x, y) in enumerate(zip(ra, pa, strict=False)) if x != y), None)
                     ex.append((name, thr, nd, i, rr_, pr_))
     print(f"[{label}] streams x thr compared: {len(streams)*3}, beats: {tot_beats}")
     print(f"   diverging stream-runs: {div_streams}, differing accept/reject decisions: {div_beats}, rMSSD differing >1e-6 rel: {rm_div}, max rel rMSSD diff: {maxrel:.3g}")

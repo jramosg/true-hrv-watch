@@ -2,7 +2,7 @@
 V0 = current engine (Python mirror of BaselineEngine.evaluate, includes every rule).
 V1..V3 = simplified alternatives that use the same baseline definitions (60-day mean/SD of prior eligible days, SD floor 0.08).
 Usage: python3 -B rule_tradeoff.py [repo root]"""
-import collections, importlib.util, math, os, random, sys
+import importlib.util, math, os, random, sys
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 root = sys.argv[1] if len(sys.argv) > 1 else os.path.abspath(os.path.join(HERE, "..", ".."))

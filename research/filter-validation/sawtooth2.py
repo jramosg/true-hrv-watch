@@ -1,4 +1,4 @@
-import collections, os, random, statistics as st, sys
+import os, random, statistics as st, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_study as R, gen

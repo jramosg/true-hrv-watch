@@ -56,7 +56,7 @@ def analyze_file(path):
     print(f"\n=== {label}  elapsed={elapsed_ms / 1000:.1f}s  records={len(recs)}")
     print("  session fields:", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in dev.items()})
 
-    valid = [(ti, r) for ti, r in zip(t, rr) if r is not None and r < 65000]
+    valid = [(ti, r) for ti, r in zip(t, rr, strict=False) if r is not None and r < 65000]
     last_change = None
     for i in range(1, len(valid)):
         if valid[i][1] != valid[i - 1][1]:
@@ -115,7 +115,7 @@ def render_plot(items, out_path):
         return
 
     fig, axes = plt.subplots(len(items), 1, figsize=(11, 3.1 * len(items)), sharex=False, squeeze=False)
-    for ax_row, item in zip(axes, items):
+    for ax_row, item in zip(axes, items, strict=False):
         ax = ax_row[0]
         valid = item["valid"]
         t = item["t"]
@@ -131,7 +131,7 @@ def render_plot(items, out_path):
             label="rr_interval (recorded)",
         )
         ax2 = ax.twinx()
-        ax2.plot([ti for ti, h in zip(t, hr) if h], [h for h in hr if h], color="#e63946", lw=1, label="HR (watch)")
+        ax2.plot([ti for ti, h in zip(t, hr, strict=False) if h], [h for h in hr if h], color="#e63946", lw=1, label="HR (watch)")
         ax2.set_ylabel("HR bpm", color="#e63946")
         rmssd_s = f"{dev['rmssd']:.1f}" if isinstance(dev.get("rmssd"), (int, float)) else "n/a"
         art_s = f"{dev['artifacts']:.1f}%" if isinstance(dev.get("artifacts"), (int, float)) else "n/a"

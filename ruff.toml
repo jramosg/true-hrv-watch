@@ -1,0 +1,19 @@
+line-length = 88
+target-version = "py311"
+# Archival exploratory scripts in research/ are linted separately with
+# `ruff check --select F,B,E9 research` (explicit paths override extend-exclude).
+extend-exclude = ["research"]
+
+[lint]
+# Cloud-parity rule set (matching true-hrv-cloud/backend/pyproject.toml).
+# "S" is the Bandit security rule set.
+select = ["E", "F", "I", "B", "UP", "SIM", "S"]
+# Asserts are used throughout verification tests and helpers (S101).
+ignore = ["S101"]
+
+[lint.per-file-ignores]
+# Release version helper invokes local git/python subprocesses and formats wide strings.
+"scripts/*" = ["E501", "S603", "S607"]
+# Verification suite uses long assertions/regexes, random synthetic RR data,
+# and stdlib xml.etree.ElementTree on local repository XML files.
+"tests/*" = ["E501", "S311", "S314"]

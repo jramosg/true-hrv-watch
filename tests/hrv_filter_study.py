@@ -132,10 +132,9 @@ def generate_rr_series(
     mean_hr = 60000.0 / mean_rr_ms
 
     while t < duration_sec:
-        mod = (
-            rsa_amp_frac * math.sin(2.0 * math.pi * freq_resp * t + phase_resp)
-            + lf_amp_frac * math.sin(2.0 * math.pi * freq_lf * t + phase_lf)
-        )
+        mod = rsa_amp_frac * math.sin(
+            2.0 * math.pi * freq_resp * t + phase_resp
+        ) + lf_amp_frac * math.sin(2.0 * math.pi * freq_lf * t + phase_lf)
         if hr_domain:
             hr = mean_hr / (1.0 + mod)
             rr = (60000.0 / hr) + rng.gauss(0.0, noise_sd_ms)
@@ -160,7 +159,14 @@ def inject_artifacts(rng, clean_rrs, scenario_tag="mixed"):
         return rrs, []
 
     if scenario_tag == "mixed":
-        cycle = ["ectopic_full", "missed", "outlier", "burst2", "ectopic_partial", "burst3"]
+        cycle = [
+            "ectopic_full",
+            "missed",
+            "outlier",
+            "burst2",
+            "ectopic_partial",
+            "burst3",
+        ]
     else:
         cycle = [scenario_tag]
 
@@ -202,7 +208,11 @@ def inject_artifacts(rng, clean_rrs, scenario_tag="mixed"):
                 i += 2
                 next_slot = i + 9
             elif kind == "outlier":
-                factor = rng.uniform(0.45, 0.65) if rng.random() < 0.5 else rng.uniform(1.35, 1.80)
+                factor = (
+                    rng.uniform(0.45, 0.65)
+                    if rng.random() < 0.5
+                    else rng.uniform(1.35, 1.80)
+                )
                 art_records.append((len(out), "outlier"))
                 out.append(rrs[i] * factor)
                 i += 1
@@ -210,7 +220,11 @@ def inject_artifacts(rng, clean_rrs, scenario_tag="mixed"):
             elif kind in ("burst2", "burst3"):
                 blen = 2 if kind == "burst2" else 3
                 for b in range(blen):
-                    factor = rng.uniform(0.45, 0.65) if (b % 2 == 0) else rng.uniform(1.38, 1.80)
+                    factor = (
+                        rng.uniform(0.45, 0.65)
+                        if (b % 2 == 0)
+                        else rng.uniform(1.38, 1.80)
+                    )
                     art_records.append((len(out), kind))
                     out.append(rrs[i + b] * factor)
                 i += blen
@@ -222,14 +236,20 @@ def inject_artifacts(rng, clean_rrs, scenario_tag="mixed"):
     return out, art_records
 
 
-def eval_filter_on_series(calc_factory, thresh_pct, clean_rrs, contam_rrs=None, art_records=None):
+def eval_filter_on_series(
+    calc_factory, thresh_pct, clean_rrs, contam_rrs=None, art_records=None
+):
     gt_rmssd = compute_clean_rmssd(clean_rrs)
 
     c_clean = calc_factory(thresh_pct)
     accepted_clean = [c_clean.add_beat(rr) for rr in clean_rrs]
     res_clean = c_clean.compute()
-    clean_rej_rate = (len(clean_rrs) - sum(1 for a in accepted_clean if a)) / len(clean_rrs)
-    clean_bias_pct = ((res_clean["rmssd"] - gt_rmssd) / gt_rmssd) * 100.0 if gt_rmssd > 0 else 0.0
+    clean_rej_rate = (len(clean_rrs) - sum(1 for a in accepted_clean if a)) / len(
+        clean_rrs
+    )
+    clean_bias_pct = (
+        ((res_clean["rmssd"] - gt_rmssd) / gt_rmssd) * 100.0 if gt_rmssd > 0 else 0.0
+    )
 
     stats = {
         "gt_rmssd": gt_rmssd,
@@ -270,7 +290,11 @@ def eval_filter_on_series(calc_factory, thresh_pct, clean_rrs, contam_rrs=None, 
         tpr = tp / total_art if total_art > 0 else 0.0
         fnr = fn / total_art if total_art > 0 else 0.0
         contam_fpr = fp / clean_total_in_contam if clean_total_in_contam > 0 else 0.0
-        contam_bias_pct = ((res_contam["rmssd"] - gt_rmssd) / gt_rmssd) * 100.0 if gt_rmssd > 0 else 0.0
+        contam_bias_pct = (
+            ((res_contam["rmssd"] - gt_rmssd) / gt_rmssd) * 100.0
+            if gt_rmssd > 0
+            else 0.0
+        )
 
         stats.update(
             {
@@ -296,7 +320,7 @@ def build_scenarios():
             scenarios.append(
                 {
                     "group": "paced_6bpm",
-                    "label": f"6/min RR={int(mean_rr)} amp={int(amp*100)}%",
+                    "label": f"6/min RR={int(mean_rr)} amp={int(amp * 100)}%",
                     "mean_rr": mean_rr,
                     "resp_bpm": 6.0,
                     "rsa_amp": amp,
@@ -410,7 +434,9 @@ def run_study(calc_factory, title):
                     hr_domain=sc["hr_domain"],
                 )
                 contam, art_records = inject_artifacts(rng, clean, "mixed")
-                st = eval_filter_on_series(calc_factory, thresh, clean, contam, art_records)
+                st = eval_filter_on_series(
+                    calc_factory, thresh, clean, contam, art_records
+                )
                 gt_list.append(st["gt_rmssd"])
                 clean_rej_list.append(st["clean_rej_rate"] * 100.0)
                 clean_bias_list.append(st["clean_bias_pct"])
@@ -439,11 +465,14 @@ def run_study(calc_factory, title):
         parts = []
         for k in sorted(type_totals):
             ktp, ktot = type_totals[k]
-            parts.append(f"{k}: {ktp}/{ktot} ({ktp/ktot*100.0:.1f}%)")
+            parts.append(f"{k}: {ktp}/{ktot} ({ktp / ktot * 100.0:.1f}%)")
         print("   ", " | ".join(parts))
 
 
 if __name__ == "__main__":
     run_study(LegacyHrvCalc, "BEFORE: Original 5-beat Filter (LegacyHrvCalc)")
     print()
-    run_study(RefHrvCalc, "AFTER: Updated 11-beat MAD + Trend + Comp-Pause Filter (RefHrvCalc)")
+    run_study(
+        RefHrvCalc,
+        "AFTER: Updated 11-beat MAD + Trend + Comp-Pause Filter (RefHrvCalc)",
+    )

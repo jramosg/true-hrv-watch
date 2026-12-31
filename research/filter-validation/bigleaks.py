@@ -1,7 +1,7 @@
 import collections, os, random, statistics as st, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import run_study as R, gen
+import run_study as R
 S = R.scenarios()
 thr = int(sys.argv[1]); mindev = float(sys.argv[2]); show = int(sys.argv[3])
 cnt = collections.Counter(); shown = 0
