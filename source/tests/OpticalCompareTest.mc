@@ -327,6 +327,7 @@ function cloudPayloadIncludesOpticalBlockWhenPresentAndOmitsNulls(logger as Test
     Properties.setValue("cloudApiBase", "https://api.example.test");
     Storage.setValue(Cloud.TOKEN_KEY, "token");
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
 
     var rec = new HrvModels.DailyRecord();
     rec.date = "2026-04-01";
@@ -393,6 +394,7 @@ function cloudPayloadIncludesOpticalBlockWhenPresentAndOmitsNulls(logger as Test
     var offOk = !pOff.hasKey("optical");
 
     Storage.deleteValue(Cloud.OUTBOX_KEY);
+    Cloud.invalidateCaches();
     return cleanOk && flaggedOk && offOk;
 }
 

@@ -61,8 +61,25 @@ module Cloud {
     var _unlinkItem as WatchUi.MenuItem? = null;
     // The settings item whose sublabel tracks a manual sync until completion.
     var _syncItem as WatchUi.MenuItem? = null;
+    var _outboxCount as Number = -1;
     var _outboxOverflow as Boolean = false;
+    var _outboxOverflowLoaded as Boolean = false;
     var _planLimit as Boolean = false;
+    var _planLimitLoaded as Boolean = false;
+    var _tokenLoaded as Boolean = false;
+    var _cachedToken as String = "";
+    var _cachedTokenBase as String = "";
+
+    function invalidateCaches() as Void {
+        _outboxCount = -1;
+        _outboxOverflow = false;
+        _outboxOverflowLoaded = false;
+        _planLimit = false;
+        _planLimitLoaded = false;
+        _cachedToken = "";
+        _cachedTokenBase = "";
+        _tokenLoaded = false;
+    }
 
     function go(op as Number, a as Object?, b as Object?) as Void {
         if (op == OP_BEAT) {
@@ -104,8 +121,9 @@ module Cloud {
         if (arr.size() < 1) {
             return;
         }
-        var pending = isLinked() ? readOutbox().size() : 0;
-        arr[0] = statusCode(pending);
+        var linked = isLinked();
+        var pending = linked ? outboxCount() : 0;
+        arr[0] = statusCodeFor(linked, pending);
         if (arr.size() >= 2) {
             arr[1] = pending;
         }
@@ -114,10 +132,14 @@ module Cloud {
     // 0=unavailable, 1=unlinked, 2=linked/ok, 3=linked/pending,
     // 4=linked/plan-limit, 5=linked/error, 6=linked/access denied
     function statusCode(pending as Number) as Number {
+        return statusCodeFor(isLinked(), pending);
+    }
+
+    function statusCodeFor(linked as Boolean, pending as Number) as Number {
         if (baseUrl().length() == 0) {
             return 0;
         }
-        if (!isLinked()) {
+        if (!linked) {
             return 1;
         }
         if (hasPlanLimit()) {
@@ -360,7 +382,11 @@ module Cloud {
             Storage.setValue(BACKFILL_KEY, [token, base, Time.now().value(), 0]);
             Storage.setValue(TOKEN_BASE_KEY, base);
             Storage.setValue(TOKEN_KEY, token);
+            _cachedToken = token;
+            _cachedTokenBase = base;
+            _tokenLoaded = true;
         } catch (ex) {
+            _tokenLoaded = false;
             return false;
         }
         startBackfill();
@@ -400,26 +426,36 @@ module Cloud {
     }
 
     function getToken() as String {
-        try {
-            var v = Storage.getValue(TOKEN_KEY);
-            if (v instanceof String && v.length() > 0) {
-                var base = baseUrl();
-                if (base.length() == 0) {
-                    return "";
+        var base = baseUrl();
+        if (base.length() == 0) {
+            return "";
+        }
+        if (!_tokenLoaded) {
+            _cachedToken = "";
+            _cachedTokenBase = "";
+            try {
+                var v = Storage.getValue(TOKEN_KEY);
+                if (v instanceof String && v.length() > 0) {
+                    var owner = Storage.getValue(TOKEN_BASE_KEY);
+                    if (owner == null) {
+                        // Migrate old links, using their saved server when still available.
+                        var pending = Storage.getValue(BACKFILL_KEY);
+                        owner = (pending instanceof Array && pending.size() == 4
+                            && v.equals(pending[0])) ? pending[1] : base;
+                        Storage.setValue(TOKEN_BASE_KEY, owner as String);
+                    }
+                    if (owner instanceof String) {
+                        _cachedToken = v as String;
+                        _cachedTokenBase = owner as String;
+                    }
                 }
-                var owner = Storage.getValue(TOKEN_BASE_KEY);
-                if (owner == null) {
-                    // Migrate old links, using their saved server when still available.
-                    var pending = Storage.getValue(BACKFILL_KEY);
-                    owner = (pending instanceof Array && pending.size() == 4
-                        && v.equals(pending[0])) ? pending[1] : base;
-                    Storage.setValue(TOKEN_BASE_KEY, owner as String);
-                }
-                if (base.equals(owner)) {
-                    return v as String;
-                }
+                _tokenLoaded = true;
+            } catch (ex) {
+                return "";
             }
-        } catch (ex) {
+        }
+        if (_cachedToken.length() > 0 && base.equals(_cachedTokenBase)) {
+            return _cachedToken;
         }
         return "";
     }
@@ -429,8 +465,14 @@ module Cloud {
     // The fields to skip belong to that account too.
     function clearToken() as Void {
         _probed = false;
+        _outboxCount = 0;
         _outboxOverflow = false;
+        _outboxOverflowLoaded = true;
         _planLimit = false;
+        _planLimitLoaded = true;
+        _cachedToken = "";
+        _cachedTokenBase = "";
+        _tokenLoaded = true;
         _forbidden = false;
         var bf = _backfill;
         if (bf != null) {
@@ -457,6 +499,7 @@ module Cloud {
             Storage.deleteValue(AppConfig.CHECKIN_CONFIG_STORE);
             Storage.deleteValue(AppConfig.CUSTOM_SKIP_STORE);
         } catch (ex) {
+            invalidateCaches();
         }
     }
 
@@ -541,9 +584,10 @@ module Cloud {
     // --- Outbox ---
 
     function hasOutboxOverflow() as Boolean {
-        if (_outboxOverflow) {
-            return true;
+        if (_outboxOverflowLoaded) {
+            return _outboxOverflow;
         }
+        _outboxOverflowLoaded = true;
         try {
             var v = Storage.getValue(OUTBOX_OVERFLOW_KEY);
             if (v instanceof Boolean && (v as Boolean)) {
@@ -551,12 +595,15 @@ module Cloud {
                 return true;
             }
         } catch (ex) {
+            _outboxOverflowLoaded = false;
         }
+        _outboxOverflow = false;
         return false;
     }
 
     function setOutboxOverflow(flag as Boolean) as Void {
         _outboxOverflow = flag;
+        _outboxOverflowLoaded = true;
         try {
             if (flag) {
                 Storage.setValue(OUTBOX_OVERFLOW_KEY, true);
@@ -568,9 +615,10 @@ module Cloud {
     }
 
     function hasPlanLimit() as Boolean {
-        if (_planLimit) {
-            return true;
+        if (_planLimitLoaded) {
+            return _planLimit;
         }
+        _planLimitLoaded = true;
         try {
             var v = Storage.getValue(PLAN_LIMIT_KEY);
             if (v instanceof Boolean && (v as Boolean)) {
@@ -578,12 +626,15 @@ module Cloud {
                 return true;
             }
         } catch (ex) {
+            _planLimitLoaded = false;
         }
+        _planLimit = false;
         return false;
     }
 
     function setPlanLimit(flag as Boolean) as Void {
         _planLimit = flag;
+        _planLimitLoaded = true;
         try {
             if (flag) {
                 Storage.setValue(PLAN_LIMIT_KEY, true);
@@ -633,20 +684,30 @@ module Cloud {
         return trimmed;
     }
 
+    function outboxCount() as Number {
+        if (_outboxCount < 0) {
+            _outboxCount = readOutbox().size();
+        }
+        return _outboxCount;
+    }
+
     function writeOutbox(box as Array) as Boolean {
         var dropped = false;
         while (box.size() > 0) {
             try {
                 Storage.setValue(OUTBOX_KEY, box);
+                _outboxCount = box.size();
                 return !dropped;
             } catch (ex) {
                 dropped = true;
                 if (box.size() <= 1) {
+                    _outboxCount = -1;
                     return false;
                 }
                 box = trimOutbox(box);
             }
         }
+        _outboxCount = -1;
         return false;
     }
 
@@ -697,25 +758,32 @@ module Cloud {
         try {
             var v = Storage.getValue(OUTBOX_KEY);
             if (v instanceof Array) {
-                return v as Array;
+                var arr = v as Array;
+                _outboxCount = arr.size();
+                return arr;
             }
         } catch (ex) {
         }
+        _outboxCount = 0;
         return [] as Array;
     }
 
     function dropOldest() as Boolean {
         var box = readOutbox();
         if (box.size() == 0) {
+            _outboxCount = 0;
             setOutboxOverflow(false);
             return true;
         }
         try {
             if (box.size() == 1) {
                 Storage.deleteValue(OUTBOX_KEY);
+                _outboxCount = 0;
                 setOutboxOverflow(false);
             } else {
-                Storage.setValue(OUTBOX_KEY, box.slice(1, null));
+                var next = box.slice(1, null);
+                Storage.setValue(OUTBOX_KEY, next);
+                _outboxCount = next.size();
             }
             return true;
         } catch (ex) {
@@ -984,7 +1052,7 @@ module Cloud {
                     || Storage.getValue(AppConfig.CUSTOM_SKIP_STORE) == null);
             } catch (ex) {
             }
-            if (readOutbox().size() == 0 || missingSkip) {
+            if (outboxCount() == 0 || missingSkip) {
                 _probed = true;
                 restore(null, true);
             }
@@ -1027,7 +1095,7 @@ module Cloud {
             }
             return;
         }
-        if (readOutbox().size() == 0) {
+        if (outboxCount() == 0) {
             _syncItem = null;
             flush();
             if (System.getDeviceSettings().phoneConnected && _restore == null) {
@@ -1071,7 +1139,7 @@ module Cloud {
     // --- Settings menu ---
 
     function syncMenuLabel() as String {
-        var pending = readOutbox().size();
+        var pending = outboxCount();
         if (hasOutboxOverflow()) {
             return uiText(Rez.Strings.CloudOutboxOverflow)
                 + " (" + pending.toString() + "/" + MAX_OUTBOX.toString() + ")";
@@ -1282,7 +1350,7 @@ class CloudSync {
             if (responseCode == 422) {
                 Cloud.finishSyncItem(Rez.Strings.MenuSyncFail);
             }
-            if (Cloud.readOutbox().size() == 0) {
+            if (Cloud.outboxCount() == 0) {
                 Cloud.finishSyncItem(Rez.Strings.MenuSyncOk);
                 WatchUi.requestUpdate();
             } else {

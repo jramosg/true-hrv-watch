@@ -4,8 +4,33 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 class TrendsView extends WatchUi.View {
+    private var _recent as Array<HrvModels.DailyRecord> = [] as Array<HrvModels.DailyRecord>;
+    private var _status as HrvModels.BaselineStatus? = null;
+    private var _cacheVersion as Number = -1;
+    private var _cacheMetric as Number = -1;
+
     public function initialize() {
         View.initialize();
+    }
+
+    public function onShow() as Void {
+        refreshData();
+    }
+
+    // Drop the full history before drawing and loading string resources.
+    private function refreshData() as Void {
+        var ver = HistoryStore.version();
+        var metric = AppConfig.getReadinessMetric();
+        if (_cacheVersion == ver && _cacheMetric == metric) {
+            return;
+        }
+        _recent = [] as Array<HrvModels.DailyRecord>;
+        _status = null;
+        var all = HistoryStore.loadAll();
+        _recent = HistoryStore.recentOf(all, 14);
+        _status = BaselineEngine.computeLatestStatus(all);
+        _cacheVersion = ver;
+        _cacheMetric = metric;
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
@@ -21,9 +46,9 @@ class TrendsView extends WatchUi.View {
         dc.clear();
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
-        var all = HistoryStore.loadAll();
-        var recent = HistoryStore.recentOf(all, 14);
-        var status = BaselineEngine.computeLatestStatus(all);
+        refreshData();
+        var recent = _recent;
+        var status = _status;
 
         // The title counts the plotted points: 7 on 128 KB-class watches, up to 14 elsewhere.
         var shown = recent.size();

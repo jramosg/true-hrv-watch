@@ -960,8 +960,10 @@ def check_low_memory_history_cap():
     if not into or "loadAll" in into or "saveAll(all)" not in into:
         fail("HistoryStore.saveRecordInto must reuse the given history (no loadAll) and end in saveAll")
     t_upd = mc_function_body(trends, "onUpdate") or ""
-    if t_upd.count("HistoryStore.loadAll()") != 1 or "getRecent" in trends or "HistoryStore.recentOf(all, 14)" not in t_upd:
-        fail("TrendsView.onUpdate must load the history once and derive the last 14 with HistoryStore.recentOf")
+    t_ref = mc_function_body(trends, "refreshData") or ""
+    if "HistoryStore.loadAll()" in t_upd or t_ref.count("HistoryStore.loadAll()") != 1 \
+            or "getRecent" in trends or "HistoryStore.recentOf(all, 14)" not in t_ref:
+        fail("TrendsView must load history once inside refreshData() with HistoryStore.recentOf(all, 14) and never call loadAll() directly in onUpdate()")
     for rel in ("source/ui/HomeView.mc", "source/ui/InsightsView.mc", "source/ui/HistoryView.mc"):
         if read(rel).count("HistoryStore.loadAll()") > 2:
             fail(f"{rel} loads the history more than once per action")
@@ -5570,6 +5572,348 @@ def check_reserved_codes_parity():
         ok(f"AppConfig.RESERVED_CODES parity verified ({len(actual)} codes)")
 
 
+def check_derived_view_state_caching():
+    """Static invariants and behavioral mirrors for derived view state caching,
+    HistoryStore generation counter, GlanceView caching, and Cloud outbox count."""
+    errors_before = len(ERRORS)
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+
+    hist = read("source/storage/HistoryStore.mc")
+    home = read("source/ui/HomeView.mc")
+    trends = read("source/ui/TrendsView.mc")
+    glance = read("source/ui/GlanceView.mc")
+    cloud = read("source/cloud/Cloud.mc")
+    stub = read("source/cloud/CloudStub.mc")
+
+    # 1. HistoryStore generation counter incremented on every STORAGE_KEY mutation, no :glance dependency.
+    if "var _version as Number = 0;" not in hist or "function version() as Number" not in hist:
+        fail("HistoryStore must define _version counter and version() getter")
+    if "(:glance)" in hist:
+        fail("HistoryStore must remain free of :glance annotations")
+    for fn in ("saveHistoryOnly", "clearAll", "trimStoredToCap"):
+        body = mc_function_body(hist, fn) or ""
+        if "_version += 1;" not in body:
+            fail(f"HistoryStore.{fn} must increment _version += 1 on mutation")
+
+    # 2. HomeView caches only derived metrics (latest, status, consistency) keyed by version, metric, date.
+    h_upd = mc_function_body(home, "onUpdate") or ""
+    h_show = mc_function_body(home, "onShow") or ""
+    h_ref = mc_function_body(home, "refreshMetrics") or ""
+    for forbidden in ("HistoryStore.loadAll()", "Storage.getValue", "BaselineEngine.evaluate", "InsightsEngine.computeConsistency"):
+        if forbidden in h_upd:
+            fail(f"HomeView.onUpdate must not call {forbidden} directly")
+    if "refreshMetrics();" not in h_upd or "refreshMetrics();" not in h_show:
+        fail("HomeView must call refreshMetrics() from onShow() and onUpdate()")
+    for req in (
+        "HistoryStore.version()",
+        "AppConfig.getReadinessMetric()",
+        "HistoryStore.formatDateKey(Time.now())",
+        "_cacheVersion == ver && _cacheMetric == metric && _cacheDate.equals(todayKey)",
+        "HistoryStore.loadAll()",
+        "BaselineEngine.evaluate(latest, history)",
+        "InsightsEngine.computeConsistency(history, todayKey)",
+    ):
+        if req not in h_ref:
+            fail(f"HomeView.refreshMetrics missing {req}")
+    if re.search(r"private\s+var\s+\w+\s+as\s+Array<HrvModels\.DailyRecord>", home):
+        fail("HomeView must not retain the full Array<DailyRecord> across frames")
+
+    # 3. TrendsView caches recent (<=14) and status keyed by version and metric.
+    t_upd = mc_function_body(trends, "onUpdate") or ""
+    t_show = mc_function_body(trends, "onShow") or ""
+    t_ref = mc_function_body(trends, "refreshData") or ""
+    for forbidden in ("HistoryStore.loadAll()", "Storage.getValue", "BaselineEngine.computeLatestStatus"):
+        if forbidden in t_upd:
+            fail(f"TrendsView.onUpdate must not call {forbidden} directly")
+    if "refreshData();" not in t_upd or "refreshData();" not in t_show:
+        fail("TrendsView must call refreshData() from onShow() and onUpdate()")
+    for req in (
+        "HistoryStore.version()",
+        "AppConfig.getReadinessMetric()",
+        "_cacheVersion == ver && _cacheMetric == metric",
+        "HistoryStore.loadAll()",
+        "HistoryStore.recentOf(all, 14)",
+        "BaselineEngine.computeLatestStatus(all)",
+    ):
+        if req not in t_ref:
+            fail(f"TrendsView.refreshData missing {req}")
+
+    # 4. TrueHrvGlanceView reads hrv_glance_v1 outside onUpdate and stays :glance-annotated.
+    g_upd = mc_function_body(glance, "onUpdate") or ""
+    g_init = mc_function_body(glance, "initialize") or ""
+    g_show = mc_function_body(glance, "onShow") or ""
+    g_load = mc_function_body(glance, "loadGlance") or ""
+    if "Storage.getValue" in g_upd:
+        fail("TrueHrvGlanceView.onUpdate must not call Storage.getValue")
+    if "loadGlance();" not in g_init or "loadGlance();" not in g_show:
+        fail("TrueHrvGlanceView must load hrv_glance_v1 in initialize/onShow via loadGlance()")
+    if 'Storage.getValue("hrv_glance_v1")' not in g_load:
+        fail("TrueHrvGlanceView.loadGlance must read hrv_glance_v1")
+    if "HistoryStore" in glance:
+        fail("TrueHrvGlanceView must not reference HistoryStore")
+
+    # 5. Cloud tracks _outboxCount and avoids readOutbox / duplicate Storage reads in writeStatus.
+    c_ws = mc_function_body(cloud, "writeStatus") or ""
+    c_scf = mc_function_body(cloud, "statusCodeFor") or ""
+    c_hpl = mc_function_body(cloud, "hasPlanLimit") or ""
+    c_oc = mc_function_body(cloud, "outboxCount") or ""
+    c_wo = mc_function_body(cloud, "writeOutbox") or ""
+    c_do = mc_function_body(cloud, "dropOldest") or ""
+    c_ct = mc_function_body(cloud, "clearToken") or ""
+    if "readOutbox" in c_ws or "outboxCount()" not in c_ws or "statusCodeFor(linked, pending)" not in c_ws:
+        fail("Cloud.writeStatus must use outboxCount() and statusCodeFor(linked, pending) without calling readOutbox()")
+    if c_ws.count("isLinked()") != 1 or "isLinked()" in c_scf:
+        fail("Cloud.writeStatus must evaluate isLinked() once and pass linked into statusCodeFor()")
+    if "_planLimitLoaded" not in c_hpl:
+        fail("Cloud.hasPlanLimit must cache negative lookups via _planLimitLoaded")
+    if "_outboxCount < 0" not in c_oc or "readOutbox().size()" not in c_oc:
+        fail("Cloud.outboxCount must lazily initialize _outboxCount from readOutbox().size()")
+    for name, body in (("writeOutbox", c_wo), ("dropOldest", c_do), ("clearToken", c_ct)):
+        if "_outboxCount =" not in body:
+            fail(f"Cloud.{name} must keep _outboxCount synchronized")
+    if "function invalidateCaches() as Void" not in cloud:
+        fail("Cloud must provide invalidateCaches() for test-safe cache reset")
+    stub_code = re.sub(r"//[^\n]*", "", stub)
+    if len(re.findall(r"\bfunction\s+", stub_code)) != 1 or "_outboxCount" in stub:
+        fail("CloudStub.mc must remain unchanged with zero cloud cache overhead")
+
+    # 6. Behavioral regression mirror: steady-state redraws do 0 Storage reads; invalidations work.
+    storage = {}
+    storage_reads = [0]
+
+    def s_get(k):
+        storage_reads[0] += 1
+        return storage.get(k)
+
+    def s_set(k, v):
+        storage[k] = v
+
+    def s_del(k):
+        storage.pop(k, None)
+
+    class MirrorHistory:
+        def __init__(self):
+            self.ver = 0
+
+        def save(self, recs):
+            s_set("hrv_history_v1", list(recs))
+            self.ver += 1
+
+        def clear(self):
+            s_del("hrv_history_v1")
+            self.ver += 1
+
+        def load_all(self):
+            return list(s_get("hrv_history_v1") or [])
+
+    class MirrorHome:
+        def __init__(self, store):
+            self.store = store
+            self.cv = -1
+            self.cm = -1
+            self.cd = ""
+            self.latest = None
+
+        def on_update(self, metric, today):
+            if self.cv == self.store.ver and self.cm == metric and self.cd == today:
+                return self.latest
+            hist = self.store.load_all()
+            self.latest = hist[-1] if hist else None
+            self.cv, self.cm, self.cd = self.store.ver, metric, today
+            return self.latest
+
+    class MirrorTrends:
+        def __init__(self, store):
+            self.store = store
+            self.cv = -1
+            self.cm = -1
+            self.recent = []
+
+        def on_update(self, metric):
+            if self.cv == self.store.ver and self.cm == metric:
+                return self.recent
+            self.recent = self.store.load_all()[-14:]
+            self.cv, self.cm = self.store.ver, metric
+            return self.recent
+
+    class MirrorGlance:
+        def __init__(self):
+            self.loaded = False
+            self.text = "Ready to measure"
+            self.load()
+
+        def load(self):
+            g = s_get("hrv_glance_v1")
+            self.text = f"{g['rmssd']} ms" if isinstance(g, dict) else "Ready to measure"
+            self.loaded = True
+
+        def on_show(self):
+            if not self.loaded:
+                self.load()
+
+        def on_hide(self):
+            self.loaded = False
+
+        def on_update(self):
+            return self.text
+
+    class MirrorCloud:
+        def __init__(self):
+            self.base = "https://api.example.test"
+            self.outbox_count = -1
+            self.plan_limit = False
+            self.plan_limit_loaded = False
+            self.token = ""
+            self.token_base = ""
+            self.token_loaded = False
+            self.forbidden = False
+            self.failed = False
+
+        def invalidate(self):
+            self.outbox_count = -1
+            self.plan_limit = False
+            self.plan_limit_loaded = False
+            self.token = ""
+            self.token_base = ""
+            self.token_loaded = False
+
+        def get_token(self):
+            if not self.base:
+                return ""
+            if not self.token_loaded:
+                t = s_get("cloud_token_v1")
+                b = s_get("cloud_token_base_v1")
+                if isinstance(t, str) and t and isinstance(b, str):
+                    self.token, self.token_base = t, b
+                self.token_loaded = True
+            return self.token if (self.token and self.base == self.token_base) else ""
+
+        def has_plan_limit(self):
+            if self.plan_limit_loaded:
+                return self.plan_limit
+            self.plan_limit_loaded = True
+            self.plan_limit = bool(s_get("cloud_plan_limit_v1"))
+            return self.plan_limit
+
+        def outbox_cnt(self):
+            if self.outbox_count < 0:
+                box = s_get("cloud_outbox_v1")
+                self.outbox_count = len(box) if isinstance(box, list) else 0
+            return self.outbox_count
+
+        def enqueue(self, item):
+            box = list(s_get("cloud_outbox_v1") or [])
+            box.append(item)
+            s_set("cloud_outbox_v1", box)
+            self.outbox_count = len(box)
+
+        def drop_oldest(self):
+            box = list(s_get("cloud_outbox_v1") or [])
+            if len(box) <= 1:
+                s_del("cloud_outbox_v1")
+                self.outbox_count = 0
+            else:
+                s_set("cloud_outbox_v1", box[1:])
+                self.outbox_count = len(box) - 1
+
+        def clear_token(self):
+            s_del("cloud_outbox_v1")
+            s_del("cloud_token_v1")
+            s_del("cloud_token_base_v1")
+            s_del("cloud_plan_limit_v1")
+            self.outbox_count = 0
+            self.plan_limit = False
+            self.plan_limit_loaded = True
+            self.token = ""
+            self.token_base = ""
+            self.token_loaded = True
+            self.forbidden = False
+
+        def write_status(self):
+            if not self.base:
+                return (0, 0)
+            linked = bool(self.get_token())
+            pending = self.outbox_cnt() if linked else 0
+            if not linked:
+                return (1, 0)
+            if self.has_plan_limit():
+                return (4, pending)
+            if self.forbidden:
+                return (6, pending)
+            if pending > 0:
+                return (5 if self.failed else 3, pending)
+            return (2, 0)
+
+    store = MirrorHistory()
+    store.save([{"date": "2026-04-01", "rmssd": 50}])
+    s_set("hrv_glance_v1", {"rmssd": 50})
+    s_set("cloud_token_v1", "tok")
+    s_set("cloud_token_base_v1", "https://api.example.test")
+
+    hv = MirrorHome(store)
+    tv = MirrorTrends(store)
+    gv = MirrorGlance()
+    cl = MirrorCloud()
+
+    # Initial loads
+    assert hv.on_update(0, "2026-04-01")["rmssd"] == 50
+    assert len(tv.on_update(0)) == 1
+    gv.on_show()
+    assert gv.on_update() == "50 ms"
+    assert cl.write_status() == (2, 0)
+
+    # Steady-state redraws: ZERO Storage.getValue calls across all 4 views!
+    reads_before = storage_reads[0]
+    for _ in range(5):
+        hv.on_update(0, "2026-04-01")
+        tv.on_update(0)
+        gv.on_update()
+        cl.write_status()
+    assert storage_reads[0] == reads_before, "Steady-state redraws must execute zero Storage.getValue calls"
+
+    # Invalidation: metric change, history mutation, midnight rollover
+    hv.on_update(1, "2026-04-01")
+    assert storage_reads[0] == reads_before + 1
+    tv.on_update(1)
+    assert storage_reads[0] == reads_before + 2
+    hv.on_update(1, "2026-04-02")  # midnight rollover
+    assert storage_reads[0] == reads_before + 3
+    store.save([{"date": "2026-04-01", "rmssd": 50}, {"date": "2026-04-02", "rmssd": 60}])
+    assert hv.on_update(1, "2026-04-02")["rmssd"] == 60
+    assert len(tv.on_update(1)) == 2
+    store.clear()
+    assert hv.on_update(1, "2026-04-02") is None
+    assert len(tv.on_update(1)) == 0
+
+    # Cloud status codes 0..6 and zero Storage reads on redraw after enqueue/drop/clear
+    cl.enqueue({"id": 1})
+    cl.enqueue({"id": 2})
+    reads_before = storage_reads[0]
+    assert cl.write_status() == (3, 2)
+    cl.failed = True
+    assert cl.write_status() == (5, 2)
+    cl.failed = False
+    cl.forbidden = True
+    assert cl.write_status() == (6, 2)
+    cl.forbidden = False
+    cl.plan_limit = True
+    cl.plan_limit_loaded = True
+    assert cl.write_status() == (4, 2)
+    cl.plan_limit = False
+    assert storage_reads[0] == reads_before, "Cloud.writeStatus must not read Storage on redraws"
+    cl.drop_oldest()
+    assert cl.write_status() == (3, 1)
+    cl.drop_oldest()
+    assert cl.write_status() == (2, 0)
+    cl.clear_token()
+    assert cl.write_status() == (1, 0)
+    cl.base = ""
+    assert cl.write_status() == (0, 0)
+
+    if len(ERRORS) == errors_before:
+        ok("Derived view state caching, HistoryStore version, GlanceView cache, and Cloud outbox count verified")
+
+
 if __name__ == "__main__":
     watch_ids = check_xml_and_resources() or set()
     check_monkeyc_hygiene(watch_ids)
@@ -5590,6 +5934,7 @@ if __name__ == "__main__":
     check_cloud_pairing_backfill_and_plan_limits()
     check_cloud_manual_sync_and_queue_count()
     check_backfill_cache_config_hoist_and_sort_early_exit()
+    check_derived_view_state_caching()
     check_search_diagnostics_and_sensor_label()
     check_ble_prefix_verification_bound()
     check_mid_session_reconnect()

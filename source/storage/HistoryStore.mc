@@ -22,6 +22,12 @@ module HistoryStore {
     const LOW_MEMORY_BYTES = 262144;
     const LOW_MEMORY_MAX_RECORDS = 7;
 
+    var _version as Number = 0;
+
+    function version() as Number {
+        return _version;
+    }
+
     // Maximum number of daily records this device keeps in Storage.
     function maxRecords() as Number {
         if (System.getSystemStats().totalMemory >= LOW_MEMORY_BYTES) {
@@ -55,6 +61,7 @@ module HistoryStore {
                 var kept = (raw as Array<Storage.ValueType>).slice(n - cap, n);
                 raw = null; // free the dropped entries before writing back
                 Storage.setValue(STORAGE_KEY, kept);
+                _version += 1;
             }
         } catch (ex) {
         }
@@ -245,6 +252,7 @@ module HistoryStore {
         }
         try {
             Storage.setValue(STORAGE_KEY, raw);
+            _version += 1;
             return true;
         } catch (ex) {
             return false;
@@ -468,6 +476,7 @@ module HistoryStore {
     function clearAll() as Void {
         try {
             Storage.deleteValue(STORAGE_KEY);
+            _version += 1;
         } catch (ex) {
         }
         try {
