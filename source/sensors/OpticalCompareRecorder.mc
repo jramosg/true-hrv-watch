@@ -74,8 +74,11 @@ class OpticalCompareRecorder {
     private var _setup as Number = 0;
     private var _hardwareActive as Boolean = false;
     private var _eventsActive as Boolean = false;
-    private var _preRecordCallbacks as Number = 0;
+    private var _hrEnabled as Boolean = false;
+    private var _onboardTypeEnabled as Boolean = false;
+    private var _preRecordBeatSeen as Boolean = false;
     private var _warmupRearmed as Boolean = false;
+    private var _startRearmed as Boolean = false;
     private var _recording as Boolean = false;
     private var _finalized as Boolean = false;
     private var _captureRr as Boolean = false;
@@ -159,63 +162,103 @@ class OpticalCompareRecorder {
         }
     }
 
+    private function enableHeartRateHardware() as Boolean {
+        var ready = false;
+        if ((Sensor has :setEnabledSensors) && (Sensor has :SENSOR_HEARTRATE)) {
+            try {
+                var enabled = Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
+                if (enabled != null && enabled.indexOf(Sensor.SENSOR_HEARTRATE) >= 0) {
+                    _hrEnabled = true;
+                    ready = true;
+                }
+            } catch (ex) {
+            }
+        }
+        // EnableSensorType runs after setEnabledSensors so it is not cleared.
+        if ((Sensor has :enableSensorType) && (Sensor has :SENSOR_ONBOARD_HEARTRATE)) {
+            try {
+                if (Sensor.enableSensorType(Sensor.SENSOR_ONBOARD_HEARTRATE)) {
+                    _onboardTypeEnabled = true;
+                    ready = true;
+                }
+            } catch (ex) {
+            }
+        }
+        return ready;
+    }
+
+    private function disableHeartRateHardware() as Void {
+        if (_onboardTypeEnabled && (Sensor has :disableSensorType)
+                && (Sensor has :SENSOR_ONBOARD_HEARTRATE)) {
+            try {
+                Sensor.disableSensorType(Sensor.SENSOR_ONBOARD_HEARTRATE);
+            } catch (ex) {
+            }
+            _onboardTypeEnabled = false;
+        }
+        if (_hrEnabled && (Sensor has :setEnabledSensors)) {
+            try {
+                Sensor.setEnabledSensors([]);
+            } catch (ex) {
+            }
+            _hrEnabled = false;
+        }
+    }
+
     public function start() as Void {
         if (_hardwareActive) {
             return;
         }
         _hardwareActive = true;
         _eventsActive = false;
-        _preRecordCallbacks = 0;
+        _hrEnabled = false;
+        _onboardTypeEnabled = false;
+        _preRecordBeatSeen = false;
         _warmupRearmed = false;
+        _startRearmed = false;
         _setup = 0;
         checkPairing();
-        try {
-            if ((Sensor has :enableSensorType) && (Sensor has :SENSOR_ONBOARD_HEARTRATE)) {
-                if (Sensor.enableSensorType(Sensor.SENSOR_ONBOARD_HEARTRATE)) {
-                    _setup |= ONBOARD;
-                    bindListener();
-                }
-            }
-        } catch (ex) {
+        if (enableHeartRateHardware()) {
+            _setup |= ONBOARD;
+            bindListener();
         }
     }
 
     public function rearmListener() as Void {
-        if (!_hardwareActive || (_setup & ONBOARD) == 0 || !(Sensor has :registerSensorDataListener)) {
+        if (!_hardwareActive || (_setup & ONBOARD) == 0
+                || !(Sensor has :registerSensorDataListener)) {
             return;
         }
-        var hadListener = ((_setup & LISTENER) != 0);
-        if (hadListener && (Sensor has :unregisterSensorDataListener)) {
+        if ((_setup & LISTENER) != 0 && (Sensor has :unregisterSensorDataListener)) {
             try {
                 Sensor.unregisterSensorDataListener();
                 _setup &= ~LISTENER;
             } catch (ex) {
             }
         }
-        if ((Sensor has :enableSensorType) && (Sensor has :SENSOR_ONBOARD_HEARTRATE)) {
+        if (_eventsActive && (Sensor has :enableSensorEvents)) {
             try {
-                if (!Sensor.enableSensorType(Sensor.SENSOR_ONBOARD_HEARTRATE)) {
-                    if (hadListener && (_setup & LISTENER) == 0) {
-                        bindListener();
-                    }
-                    return;
-                }
+                Sensor.enableSensorEvents(null);
+                _eventsActive = false;
             } catch (ex) {
-                if (hadListener && (_setup & LISTENER) == 0) {
-                    bindListener();
-                }
-                return;
             }
         }
-        bindListener();
+        disableHeartRateHardware();
+        if (enableHeartRateHardware()) {
+            _setup |= ONBOARD;
+            bindListener();
+        } else {
+            _setup &= ~ONBOARD;
+        }
     }
 
     public function stop() as Void {
         _recording = false;
         _rrBuf = null;
         _rrCount = 0;
-        _preRecordCallbacks = 0;
+        _preRecordBeatSeen = false;
         _warmupRearmed = false;
+        _startRearmed = false;
         if (!_hardwareActive) {
             return;
         }
@@ -233,25 +276,27 @@ class OpticalCompareRecorder {
             } catch (ex) {
             }
         }
-        if ((_setup & ONBOARD) != 0 && (Sensor has :disableSensorType)
-                && (Sensor has :SENSOR_ONBOARD_HEARTRATE)) {
-            try {
-                Sensor.disableSensorType(Sensor.SENSOR_ONBOARD_HEARTRATE);
-            } catch (ex) {
+        disableHeartRateHardware();
+    }
+
+    public function hasOpticalBeat() as Boolean {
+        return _recording ? (_calc.getValidBeats() > 0) : _preRecordBeatSeen;
+    }
+
+    public function recordPreRecordCallback(batch as Array<Number>?) as Void {
+        if (_preRecordBeatSeen || batch == null) {
+            return;
+        }
+        for (var i = 0; i < batch.size(); i++) {
+            if (HrvCalculator.isValidRr(batch[i].toFloat())) {
+                _preRecordBeatSeen = true;
+                return;
             }
         }
     }
 
-    public function hasPreRecordCallbacks() as Boolean {
-        return _preRecordCallbacks > 0;
-    }
-
-    public function onPreRecordCallback() as Void {
-        _preRecordCallbacks += 1;
-    }
-
     public function checkWarmupRearm(elapsedSec as Number, warmupSec as Number) as Boolean {
-        if (_recording || _warmupRearmed || _preRecordCallbacks > 0 || warmupSec < 10) {
+        if (_recording || _warmupRearmed || _preRecordBeatSeen || warmupSec < 10) {
             return false;
         }
         var triggerSec = (warmupSec >= 20) ? 10 : 5;
@@ -259,6 +304,15 @@ class OpticalCompareRecorder {
             return false;
         }
         _warmupRearmed = true;
+        rearmListener();
+        return true;
+    }
+
+    public function tryStartRearm() as Boolean {
+        if (_recording || _startRearmed || _preRecordBeatSeen) {
+            return false;
+        }
+        _startRearmed = true;
         rearmListener();
         return true;
     }
@@ -317,8 +371,9 @@ class OpticalCompareRecorder {
     public function resetWindow() as Void {
         _recording = false;
         _finalized = false;
-        _preRecordCallbacks = 0;
+        _preRecordBeatSeen = false;
         _warmupRearmed = false;
+        _startRearmed = false;
         _calc.reset();
         _match.reset();
         _rrBuf = null;
@@ -332,14 +387,13 @@ class OpticalCompareRecorder {
     }
 
     public function onOpticalData(data as Sensor.SensorData) as Void {
-        if (!_recording) {
-            onPreRecordCallback();
-            return;
-        }
-        var at = System.getTimer() - _windowStartMs;
         var hr = data.heartRateData;
         var batch = (hr != null) ? hr.heartBeatIntervals : null;
-        recordOpticalCallback(batch, at);
+        if (!_recording) {
+            recordPreRecordCallback(batch);
+            return;
+        }
+        recordOpticalCallback(batch, System.getTimer() - _windowStartMs);
     }
 
     public function recordOpticalCallback(batch as Array<Number>?, atMs as Number) as Void {
@@ -571,11 +625,12 @@ class OpticalCompareRecorder {
     public function stop() as Void {}
     public function resetWindow() as Void {}
     public function observeStrapBeat(rr as Float) as Void {}
-    public function hasPreRecordCallbacks() as Boolean { return false; }
+    public function hasOpticalBeat() as Boolean { return false; }
     public function rearmListener() as Void {}
+    public function tryStartRearm() as Boolean { return false; }
     public function setCaptureRr(enabled as Boolean) as Void {}
     public function beginRecording(seconds as Number) as Void {}
     public function endRecording() as Void {}
-    public function checkWarmupRearm(elapsed as Number, warmup as Number) as Void {}
+    public function checkWarmupRearm(elapsed as Number, warmup as Number) as Boolean { return false; }
     public function populateResult(res as HrvModels.HrvMeasurementResult) as Void {}
 }

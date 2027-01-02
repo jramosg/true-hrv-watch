@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Optical Compare enables the heart-rate sensor with `setEnabledSensors` and
+  `enableSensorType`, re-arms both sensor and listener during warm-up and after
+  recording starts when no valid pre-record beats arrive, and shows live `OHR`
+  status on the warm-up and recording badge.
+
 ## [1.11.1] - 2026-12-30
 
 ### Fixed

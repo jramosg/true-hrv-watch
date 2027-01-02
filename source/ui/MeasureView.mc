@@ -462,9 +462,7 @@ class MeasureView extends WatchUi.View {
         }
         var opt = _optical;
         if (HAS_OPTICAL_COMPARE && opt != null) {
-            if (!opt.hasPreRecordCallbacks()) {
-                opt.rearmListener();
-            }
+            opt.tryStartRearm();
             var cloudState = [0] as Array<Number>;
             Cloud.go(Cloud.OP_STATUS, cloudState, null);
             opt.setCaptureRr(_diagnostic || cloudState[0] >= 2);
@@ -1114,9 +1112,16 @@ class MeasureView extends WatchUi.View {
         }
         if (Theme.compact(dc)) { return; }
         var badge = (_sensorLabel.length() > 0) ? _sensorLabel : _sensorSource;
-        if (badge.length() > 18) {
-            var sub = badge.substring(0, 18);
+        var opt = _optical;
+        var opticalLive = HAS_OPTICAL_COMPARE && opt != null
+            && (_state == STATE_WARMUP || _state == STATE_RECORDING);
+        var limit = opticalLive ? 14 : 18;
+        if (badge.length() > limit) {
+            var sub = badge.substring(0, limit);
             if (sub != null) { badge = sub; }
+        }
+        if (opticalLive && opt != null) {
+            badge = badge + (opt.hasOpticalBeat() ? " • OHR" : " • --");
         }
         Theme.drawLabel(dc, (h * 0.14f).toNumber(), Theme.MUTED, badge, null);
     }

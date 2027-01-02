@@ -399,13 +399,22 @@ function cloudPayloadIncludesOpticalBlockWhenPresentAndOmitsNulls(logger as Test
 (:test, :regular)
 function opticalPreRecordTrackingAndWarmupRearmBehavior(logger as Test.Logger) as Boolean {
     var rec = new OpticalCompareRecorder(20);
-    var startZero = !rec.hasPreRecordCallbacks();
+    var startZero = !rec.hasOpticalBeat();
+
+    // Empty/null/invalid batches are not valid beats.
+    rec.recordPreRecordCallback(null);
+    rec.recordPreRecordCallback([] as Array<Number>);
+    rec.recordPreRecordCallback([0] as Array<Number>);
+    var invalidIgnored = !rec.hasOpticalBeat();
 
     // 30 s warmup triggers once at 10 s, not at 9 s, 15 s, or 30 s.
     var noEarly30 = !rec.checkWarmupRearm(9, 30);
     var fireAt10 = rec.checkWarmupRearm(10, 30);
     var noRepeat15 = !rec.checkWarmupRearm(15, 30);
     var noAtEnd30 = !rec.checkWarmupRearm(30, 30);
+    // Start re-arm still fires once without a real beat, then never repeats.
+    var fireStart = rec.tryStartRearm();
+    var noRepeatStart = !rec.tryStartRearm();
 
     // 15 s warmup triggers once at 5 s, not at 4 s or 15 s.
     var recMid = new OpticalCompareRecorder(20);
@@ -419,27 +428,46 @@ function opticalPreRecordTrackingAndWarmupRearmBehavior(logger as Test.Logger) a
     var fireAt5 = recShort.checkWarmupRearm(5, 10);
     var noAtEnd10 = !recShort.checkWarmupRearm(10, 10);
 
-    // Any pre-record callback (even with empty/null intervals) skips warmup re-arm.
+    // A valid pre-record beat suppresses warmup and start re-arm even when
+    // later batches are empty.
     var recActive = new OpticalCompareRecorder(20);
-    recActive.onPreRecordCallback();
-    var sawCallback = recActive.hasPreRecordCallbacks();
+    recActive.recordPreRecordCallback([0, 1000] as Array<Number>);
+    var sawBeat = recActive.hasOpticalBeat();
+    recActive.recordPreRecordCallback([] as Array<Number>);
+    recActive.recordPreRecordCallback(null);
     var skipWhenFlowing = !recActive.checkWarmupRearm(10, 30);
+    var skipStartWhenFlowing = !recActive.tryStartRearm();
 
-    // 0 s warmup never triggers.
+    // 0 s warmup skips warmup re-arm but start re-arm fires once.
     var recZero = new OpticalCompareRecorder(20);
     var skipZeroWarmup = !recZero.checkWarmupRearm(0, 0);
+    var zeroStartFire = recZero.tryStartRearm();
+    var zeroStartNoRepeat = !recZero.tryStartRearm();
 
-    // resetWindow() clears pre-record callbacks and permits re-arm again.
+    // tryStartRearm() is a no-op while recording is active.
+    var recRecording = new OpticalCompareRecorder(20);
+    recRecording.beginWindow(60000, 0);
+    var noStartWhileRecording = !recRecording.tryStartRearm();
+    recRecording.endWindow();
+
+    // resetWindow() clears pre-record beats and both tripped re-arm flags.
     recActive.resetWindow();
-    var resetClears = !recActive.hasPreRecordCallbacks();
-    var refiresAfterReset = recActive.checkWarmupRearm(10, 30);
+    var resetClears = !recActive.hasOpticalBeat();
+    rec.resetWindow();
+    var refiresWarmupAfterReset = rec.checkWarmupRearm(10, 30);
+    var refiresStartAfterReset = rec.tryStartRearm();
 
     logger.debug("preRecord start=" + startZero + " fire10=" + fireAt10 + " fire5=" + fireAt5
-        + " fire5For15=" + fireAt5For15 + " sawCb=" + sawCallback + " resetClears=" + resetClears);
-    return startZero && noEarly30 && fireAt10 && noRepeat15 && noAtEnd30
+        + " fire5For15=" + fireAt5For15 + " sawBeat=" + sawBeat + " resetClears=" + resetClears);
+    return startZero && invalidIgnored
+        && noEarly30 && fireAt10 && noRepeat15 && noAtEnd30
+        && fireStart && noRepeatStart
         && noEarly15 && fireAt5For15 && noAtEnd15
-        && noEarly10 && fireAt5 && noAtEnd10 && sawCallback && skipWhenFlowing
-        && skipZeroWarmup && resetClears && refiresAfterReset;
+        && noEarly10 && fireAt5 && noAtEnd10
+        && sawBeat && skipWhenFlowing && skipStartWhenFlowing
+        && skipZeroWarmup && zeroStartFire && zeroStartNoRepeat
+        && noStartWhileRecording
+        && resetClears && refiresWarmupAfterReset && refiresStartAfterReset;
 }
 
 (:test, :regular)
@@ -463,8 +491,9 @@ function opticalStartRearmAndStopSensorLifecycle(logger as Test.Logger) as Boole
     logger.debug("sensorLifecycle start=" + setupStart + " rearm=" + setupRearm + " before=" + setupBefore);
     var listenerPreserved = ((setupStart & OpticalCompareRecorder.ONBOARD) != 0)
         && ((setupStart & OpticalCompareRecorder.LISTENER) != 0)
+        && ((setupRearm & OpticalCompareRecorder.ONBOARD) != 0)
         && ((setupRearm & OpticalCompareRecorder.LISTENER) != 0);
-    return listenerPreserved && !rec.hasPreRecordCallbacks();
+    return listenerPreserved && !rec.hasOpticalBeat();
 }
 
 (:test, :regular)
